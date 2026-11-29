@@ -489,7 +489,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     <div class="field"><label>策略</label>
       <select id="pl-strat">
         <option>打工型強勢日</option><option>打工型日拉回</option>
-        <option>上班族強勢週</option><option>上班族週趨勢</option>
+        <option>上班族起漲週</option><option>上班族週趨勢</option>
         <option>老闆型廉價收購</option><option>老闆型週拉回</option>
         <option>自己挑</option><option>配股</option><option>認股</option><option>存股</option>
       </select>
@@ -795,19 +795,19 @@ function load(){
   if(!S.positions||!S.positions.length){
     const today='2026-05-25';
     S.positions=[
-      {id:1,name:'聯發科',code:'2454',acct:'華南',strat:'上班族強勢週',wind:'強風',
+      {id:1,name:'聯發科',code:'2454',acct:'華南',strat:'上班族起漲週',wind:'強風',
        date:today,lots:[{price:2531.09,qty:200,date:today}],
        cur:4245,stop:'跌破五日線',memo:'',batch:''},
-      {id:2,name:'欣興',code:'3037',acct:'華南',strat:'上班族強勢週',wind:'強風',
+      {id:2,name:'欣興',code:'3037',acct:'華南',strat:'上班族起漲週',wind:'強風',
        date:today,lots:[{price:968.37,qty:200,date:today}],
        cur:990,stop:'跌破五日線',memo:'',batch:''},
       {id:3,name:'臻鼎-KY',code:'4958',acct:'華南',strat:'老闆型廉價收購',wind:'強風',
        date:today,lots:[{price:471.17,qty:1000,date:today}],
        cur:529,stop:'跌破自己設定的均線',memo:'資買',batch:''},
-      {id:4,name:'信驊',code:'5274',acct:'華南',strat:'上班族強勢週',wind:'強風',
+      {id:4,name:'信驊',code:'5274',acct:'華南',strat:'上班族起漲週',wind:'強風',
        date:today,lots:[{price:11696,qty:1,date:today}],
        cur:17725,stop:'跌破五日線',memo:'',batch:''},
-      {id:5,name:'尖點',code:'8021',acct:'華南',strat:'上班族強勢週',wind:'強風',
+      {id:5,name:'尖點',code:'8021',acct:'華南',strat:'上班族起漲週',wind:'強風',
        date:today,lots:[{price:127,qty:15,date:today}],
        cur:464,stop:'跌破五日線',memo:'',batch:''},
     ];
@@ -819,7 +819,7 @@ function load(){
 // ── 風度設定 ──────────────────────────────────────────────
 const WCFG={
   '強風':{dot:'var(--sf)',cls:'w-強風',adv:'sf',dotCls:'wd-sf',
-    advice:'強風：積極追漲 / 積極布局。月線以上，漲勢容易延續。打工型、上班族強勢週最適合積極操作。',lim:80},
+    advice:'強風：積極追漲 / 積極布局。月線以上，漲勢容易延續。打工型、上班族型最適合積極操作。',lim:80},
   '陣風':{dot:'var(--gf)',cls:'w-陣風',adv:'gf',dotCls:'wd-陣風',
     advice:'陣風：謹慎試單或波段布局。月線以下，漲勢不易延續，容易回檔。老闆型可小量布局。',lim:60},
   '亂流':{dot:'var(--lt)',cls:'w-亂流',adv:'lt',dotCls:'wd-亂流',
@@ -1043,7 +1043,7 @@ function renderWindStat(){
 // 資料：中繼 a=wind（櫃買/加權每日收盤、月線 ma20、當日風度），盤中用 a=quote 的指數即時價蓋掉今天。
 // 循環與指針是用「指數離月線多遠」估算的，和放風箏 APP 的演算法不一定完全相同。
 const WD={tab:'g',idx:'otc',range:22,series:null,live:{},time:''};
-const WD_BAND=0.03;   // 月線上下 3% 當作循環交界的上下緣
+const WD_BAND=0.02;   // 月線上下 2% 是循環交界（2026/6~11 和 APP 歷史線圖逐日比對一致）
 const WD_SPAN=0.06;   // 指針滿格 = 離月線 ±6%
 const WD_DOT={'強風':'var(--sf)','陣風':'var(--gf)','亂流':'var(--lt)','無風':'var(--nw)'};
 function wdToday(){const t=new Date();return t.getFullYear()+'/'+String(t.getMonth()+1).padStart(2,'0')+'/'+String(t.getDate()).padStart(2,'0');}
@@ -1072,7 +1072,10 @@ function setWindDashTab(t){WD.tab=t;renderWindDash();}
 function setWindDashIdx(k){WD.idx=k;renderWindDash();}
 function setWindDashRange(n){WD.range=n;renderWindDash();}
 
+let _cycShown='';
 function renderWindDash(){
+  const _cy=windCycle()+restNow();   // 循環變了，買賣建議跟著重算
+  if(_cy!==_cycShown){_cycShown=_cy;try{renderOverview();calcWater();renderAlerts();renderPositions();renderPlans();}catch(e){}}
   const body=document.getElementById('wind-dash-body');if(!body)return;
   ['g','h'].forEach(x=>{const b=document.getElementById('wdt-'+x);if(b)b.classList.toggle('on',WD.tab===x);});
   const head=document.getElementById('wind-dash-head'),foot=document.getElementById('wind-dash-foot');
@@ -1086,7 +1089,7 @@ function renderWindDash(){
   head.innerHTML=box('櫃買',lo)+box('加權',lt);
   body.innerHTML=WD.tab==='g'?wdGauge(lo,lt):wdHistory();
   const dt=(lo&&lo.live)?`即時 ${WD.time||''}`:`收盤 ${lo?lo.date:''}`;
-  foot.innerHTML=`資料：${dt}｜循環與指針依「指數離月線距離」估算（±${WD_BAND*100}% 為交界），可能與 APP 略有差異
+  foot.innerHTML=`資料：${dt}｜循環與指針依「指數離月線距離」估算（±${WD_BAND*100}% 為交界，和 APP 歷史線圖相同）
     <button class="wd-pill" style="margin-left:6px" onclick="windDashRefresh(this)">⟳ 更新</button>`;
 }
 
@@ -1259,7 +1262,7 @@ async function getBars(code){
   const res=data?.chart?.result?.[0];
   if(!res?.timestamp)return null;
   const q=res.indicators.quote[0],bars=[];
-  res.timestamp.forEach((t,i)=>{if(q.close[i]!=null){const d=new Date((t+8*3600)*1000).toISOString().slice(0,10);bars.push({d,c:q.close[i],l:q.low&&q.low[i]!=null?q.low[i]:q.close[i]});}});
+  res.timestamp.forEach((t,i)=>{if(q.close[i]!=null){const d=new Date((t+8*3600)*1000).toISOString().slice(0,10);bars.push({d,c:q.close[i],l:q.low&&q.low[i]!=null?q.low[i]:q.close[i],h:q.high&&q.high[i]!=null?q.high[i]:q.close[i],v:(q.volume&&q.volume[i])||0});}});
   IND_CACHE[code]={t:Date.now(),bars};
   return bars;
 }
@@ -1281,6 +1284,15 @@ function indicators(bars,cur){
   x.wC=w.at(-1);x.wP=w.at(-2);
   const wh=_osc(w);x.wH=wh&&wh.slice(-3);
   const mh=_osc(m);x.mH=mh&&mh.slice(-2);
+  // 老闆型起點：量縮（成交量連3天越來越小）、整理平台（近5天收盤都在5%區間內）。盤中那根量不完整，不算
+  const vb=bars.filter(b=>b.v),v=vb.slice(-4).filter(b=>b.d!==today||new Date().getHours()>=14).slice(-3).map(b=>b.v),c5=cl.slice(-5);
+  x.shrink=v.length===3&&v[2]<v[1]&&v[1]<v[0];x.plat=Math.max(...c5)/Math.min(...c5)-1<=0.05;
+  x.reds=0;for(let i=cl.length-1;i>0&&cl[i]>cl[i-1];i--)x.reds++;   // 連續第幾根上漲
+  // 月KD（9,3,3）
+  const mb=new Map();bars.forEach(b=>{const k=b.d.slice(0,7),o=mb.get(k)||{h:-Infinity,l:Infinity};o.h=Math.max(o.h,b.h??b.c);o.l=Math.min(o.l,b.l??b.c);o.c=b.c;mb.set(k,o);});
+  const ml=[...mb.values()];let kk=50,dd=50;const kd=[];
+  ml.forEach((o,i)=>{if(i<8)return;const g=ml.slice(i-8,i+1),hi=Math.max(...g.map(z=>z.h)),lo=Math.min(...g.map(z=>z.l));kk=kk*2/3+(hi>lo?(o.c-lo)/(hi-lo)*100:50)/3;dd=dd*2/3+kk/3;kd.push([kk,dd]);});
+  x.kdDead=kd.length>1&&kd.at(-2)[0]>=kd.at(-2)[1]&&kd.at(-1)[0]<kd.at(-1)[1];
   x.w5=_sma(w,5);x.m5=_sma(m,5);   // 五週線、五月線
   return x;
 }
@@ -1292,7 +1304,7 @@ function stratKey(s){
   if(s.includes('日拉回'))return'D1';
   if(s.includes('強勢日'))return'D2';
   if(s.includes('週趨勢'))return'W1';
-  if(s.includes('強勢週'))return s.includes('打工')?'D2':'W2';
+  if(s.includes('起漲週')||s.includes('強勢週'))return s.includes('打工')?'D2':'W2';   // 強勢週＝起漲週舊名
   if(s.includes('週拉回'))return'B1';
   if(s.includes('廉價'))return'B2';
   if(s.includes('老闆'))return'B1';
@@ -1301,14 +1313,16 @@ function stratKey(s){
 // 試算表的顏色：上班族 #ff9900、老闆 #0dd2a5、成值 #666666；打工型試算表沒有，用紫色
 const XC={W:'#ff9900',B:'#0dd2a5',V:'#666666',D:'#7c3aed'};
 const skColor=sk=>XC[(sk||'')[0]]||'var(--txt2)';
-const SK_NAME={D1:'打工型日拉回',D2:'打工型強勢日',W1:'上班族週趨勢',W2:'上班族強勢週',B1:'老闆型週拉回',B2:'老闆型廉價收購',G1:'成長型龍頭風箏',G2:'成長型成長期風箏',S:'存股'};
-// ── 循環（課程第五章）：月線以上＝強風/亂流＝易漲；月線以下＝陣風/無風＝易跌；來回穿越＝不確定 ──
+const SK_NAME={D1:'打工型日拉回',D2:'打工型強勢日',W1:'上班族週趨勢',W2:'上班族起漲週',B1:'老闆型週拉回',B2:'老闆型廉價收購',G1:'成長型龍頭風箏',G2:'成長型成長期風箏',S:'存股'};
+// ── 循環：APP 風度儀表板的強風循環／循環交界／無風循環 ──
 function windCycle(){
+  // 和儀表板、APP 同一套：櫃買收盤離月線 ±2%。指數還沒載入才用近10天風度估
+  const ro=WD.series&&wdRows('otc').at(-1);if(ro&&ro.ma20)return wdCycle(ro);
   const L=(S.windLog||[]).slice(-10);if(!L.length)return'循環交界';
   const up=L.filter(l=>l.wind==='強風'||l.wind==='亂流').length;
-  return up>=7?'易漲循環':up<=3?'易跌循環':'循環交界';
+  return up>=7?'強風循環':up<=3?'無風循環':'循環交界';
 }
-// 易跌循環後第一次出現強風（課程第七章：主角色回歸）
+// 無風循環後第一次出現強風（課程第七章：主角色回歸）
 function firstGaleAfterDown(){
   const L=(S.windLog||[]);if(L.length<6)return false;
   const last=L.at(-1);if(!last||last.wind!=='強風')return false;
@@ -1316,16 +1330,10 @@ function firstGaleAfterDown(){
   const upPrev=prev.filter(l=>l.wind==='強風'||l.wind==='亂流').length;
   return upPrev<=3&&!prev.slice(-5).some(l=>l.wind==='強風');
 }
-// 老闆型分批筆數（課程：強風3筆、無風5筆、很差8~10筆）
-function batchText(){const c=windCycle();return c==='易漲循環'?'3筆':c==='循環交界'?'5筆':'5筆（盤很爛8~10筆）';}
+// 老闆型分批筆數（APP 策略文：強風3~5、交界5~10、無風10~15）
+function batchText(){const c=windCycle();return c==='強風循環'?'3~5筆':c==='循環交界'?'5~10筆':'10~15筆（也可暫停加碼）';}
 // 易跌（無風）循環：打工型、上班族型休息；易跌後第一次強風＝主角色回歸，不算休息
-function restNow(){return windCycle()==='易跌循環'&&!firstGaleAfterDown();}
-// 日拉回停損用：買進前5個交易日漲最多（至少5%）的那根紅K
-function bigRed(bars,day){
-  const B=bars.filter(b=>b.d<day);let best=null;
-  for(let i=Math.max(1,B.length-5);i<B.length;i++){const g=B[i].c/B[i-1].c-1;if(g>=0.05&&B[i].l&&(!best||g>best.g))best={g,l:B[i].l,d:B[i].d};}
-  return best;
-}
+function restNow(){return windCycle()==='無風循環'&&!firstGaleAfterDown();}
 
 // ── 我的角色（課程第七章：主角色 50~100%，副角色 0~30%，最多40%）──
 const ROLES=['打工型','上班族型','老闆型','成長型','被動型'];
@@ -1341,10 +1349,10 @@ function setRole(k,v){let r={};try{r=JSON.parse(localStorage.getItem('fz_role')|
 // 副角色（副本）今天該做什麼：依副角色本身的策略和循環
 function subAdvice(sub,cyc,back){
   if(back)return`易跌後第一次強風：${sub}副本自己決定續抱，或賣掉併回主角色`;
-  const down=cyc==='易跌循環',up=cyc==='易漲循環';
-  if(sub==='老闆型')return down?'開啟副本：用約3成資金做老闆型，好公司跌到月線～季線之間（月MACD往上）或大跌5%以上才分批，跌破季線不買；分5筆，盤很爛8~10筆，尾盤12點後買':
-    up?'老闆型副本：好公司在上漲，等拉回再買（分3筆），不追':'老闆型副本：拉回再分批，分5筆';
-  if(sub==='成長型')return down?(S.wind==='無風'?'開啟副本：用約3成資金做成長型（龍頭風箏分批往下買，不設停損）':`成長型副本：今天${S.wind}，龍頭風箏只在無風買，先等`):
+  const down=cyc==='無風循環',up=cyc==='強風循環';
+  if(sub==='老闆型')return down?'開啟副本：用約3成資金做老闆型，好公司跌到月線～季線之間（月MACD往上）或大跌5%以上才分批，跌破季線不買；分10~15筆，也可以暫停加碼':
+    up?'老闆型副本：好公司在上漲，等拉回再買（分3~5筆），不追':'老闆型副本：拉回再分批，分5~10筆';
+  if(sub==='成長型')return down?'開啟副本：用約3成資金做成長型（龍頭風箏：有利空、在季線以下才買，分至少10筆，不設停損）':
     up?'成長型副本：續抱，不加碼':'成長型副本：先觀察，龍頭風箏檔數變多再準備';
   if(sub==='被動型')return'被動型副本：照計畫定期定額';
   return up?`${sub}副本：拿2~3成資金參與${sub==='上班族型'?'（週趨勢）':''}`:`${sub}副本：休息`;
@@ -1357,26 +1365,26 @@ function roleAdvice(){
   if(trader){
     if(back){lvl='go';lim=70;act=`易跌後第一次強風 → ${main}回歸！拿原本沒用的七成資金，照${main}策略開始找標的`;
       subAct=`${sub}副本：自己決定續抱，或賣掉併回主角色`;}
-    else if(cyc==='易漲循環'){lvl='go';lim=100;act=`${main}的行情：積極照策略買（勝率高，標的多時可接近滿水位）`;
+    else if(cyc==='強風循環'){lvl='go';lim=100;act=`${main}的行情：積極照策略買（勝率高，標的多時可接近滿水位）`;
       subAct=`${sub}副本：休息，不用開`;}
     else if(cyc==='循環交界'){lvl='mid';lim=50;act=`行情不確定（勝率約3~4成）：${main}小部位試單，嚴守停損`;
       subAct=`${sub}副本：先觀察，龍頭風箏檔數變多再準備`;}
-    else{lvl='stop';lim=30;act=`易跌循環：${main}不買新股、手上的照停損走光，主角色空手`;
+    else{lvl='stop';lim=30;act=`無風循環：${main}不買新股、手上的照停損走光，主角色空手`;
       subAct=`開啟副本：用約3成資金做${sub}${sub==='成長型'?'（龍頭風箏分批往下買，不設停損）':''}`;}
     if(main==='打工型'&&w==='無風')act+='；打工型無風一定休息';
   }else if(main==='老闆型'){
-    lim=cyc==='易跌循環'?80:cyc==='循環交界'?70:60;
-    lvl=cyc==='易漲循環'?'mid':'go';
-    act=cyc==='易漲循環'?`老闆型：好公司多在上漲，等拉回再買，分${batchText()}，等待時間短`:
+    lim=cyc==='無風循環'?80:cyc==='循環交界'?70:60;
+    lvl=cyc==='強風循環'?'mid':'go';
+    act=cyc==='強風循環'?`老闆型：好公司多在上漲，等拉回再買，分${batchText()}，等待時間短`:
         cyc==='循環交界'?`老闆型：拉回分批布局，分${batchText()}`:`交易者離場了，老闆型開始分批低接，分${batchText()}慢慢買`;
-    subAct=cyc==='易漲循環'?`${sub}副本：拿2~3成資金參與（上班族週趨勢，不做打工型）`:`${sub}副本：休息`;
+    subAct=cyc==='強風循環'?`${sub}副本：拿2~3成資金參與（上班族週趨勢，不做打工型）`:`${sub}副本：休息`;
   }else if(main==='成長型'){
-    lim=cyc==='易跌循環'?80:60;lvl=w==='無風'?'go':'mid';
-    act=w==='無風'?'崩盤是成長型的機會：龍頭風箏分批往下買（破底＋利空買一筆），不設停損':'成長型：抱著，等下一次無風／崩盤；成長期風箏出現可分3~5筆';
-    subAct=cyc==='易漲循環'?`${sub}副本：拿2~3成資金參與上班族週趨勢`:`${sub}副本：休息`;
+    lim=cyc==='無風循環'?80:60;lvl=cyc==='無風循環'?'go':'mid';
+    act=cyc==='無風循環'?'崩盤是成長型的機會：龍頭風箏有利空、在季線以下才買，分至少10筆（新利空、破底、每跌15%擇一），不設停損':'成長型：抱著，等下一次無風／崩盤；成長期風箏出現可分5~10筆';
+    subAct=cyc==='強風循環'?`${sub}副本：拿2~3成資金參與上班族週趨勢`:`${sub}副本：休息`;
   }else{
     lim=100;lvl='mid';act='被動型：照計畫定期定額，不看短線';
-    subAct=cyc==='易跌循環'?`${sub}副本：拿2~3成資金分批低接`:`${sub}副本：等拉回再說`;
+    subAct=cyc==='無風循環'?`${sub}副本：拿2~3成資金分批低接`:`${sub}副本：等拉回再說`;
   }
   subAct=subAdvice(sub,cyc,back);
   return{main,sub,cyc,lvl,act,subAct,lim};
@@ -1396,12 +1404,41 @@ function holdRules(p,x){
   if(maxSince>0){peak=Math.max(P,(maxSince/avgPrice-1)*100);flown=peak>=10;}
   const u5=p.cur<x.ma5,u10=p.cur<x.ma10,u20=p.cur<x.ma20;
   const wkDown=x.wC<x.wP,wMacdDn=x.wH&&x.wH[2]<x.wH[1];
-  // 放出風箏後的共同賣法
-  const afterKite=()=>{
-    if(peak>=12&&P<=11)R('sell',(P>=8?`最高賺過${peak.toFixed(1)}%，快跌回+10% → 一律賺錢先賣`:`放出風箏後（最高+${peak.toFixed(1)}%）已跌回${P>=0?'+':''}${P.toFixed(1)}% → 跌破+10%就該賣，立刻處理`));
-    if(wkDown)R(fri?'sell':'warn',`本週收盤低於上週五${fri?' → 停利':'（週五收盤確認）'}`);
-    if(u5)R('sell',`跌破5日線（${x.ma5.toFixed(1)}）→ 停利`);
-    if(!r.some(z=>z.lvl==='sell'||z.lvl==='warn'))R('ok','風箏飛中：守5日線、週五高於上週五');
+  // APP 策略文：停損、停利都是「擇一」。有選就照你選的那條，沒選就任一條碰到都提醒
+  const near=v=>v!=null?`（${v.toFixed(1)}）`:'',wkT=fri?'':'，週五收盤確認';
+  const C={
+    ma5:{re:/五日線|5日線|5日/,hit:u5,t:`跌破5日線${near(x.ma5)}`},
+    ma10:{re:/十日線|10日/,hit:u10,t:`跌破10日線${near(x.ma10)}`},
+    ma20:{re:/月線/,hit:u20,t:`跌破月線${near(x.ma20)}`},
+    ma60:{re:/季線|自己設定的均線/,hit:x.ma60&&p.cur<x.ma60,t:`跌破季線${near(x.ma60)}`},
+    fri:{re:/低於上週五/,hit:wkDown,wk:1,t:`本週收盤低於上週五${wkT}`},
+    wm:{re:/週MACD/,hit:wMacdDn,wk:1,t:`週MACD柱往下${wkT}`},
+    mm:{re:/月MACD/,hit:x.mH&&x.mH[1]<x.mH[0],mon:1,t:'月MACD柱縮短'},
+    p7:{re:/-?7%/,hit:P<=-7,t:`虧損${Math.abs(P).toFixed(1)}%，超過7%`},
+    p5:{re:/-5%/,hit:P<=-5,t:`虧損${Math.abs(P).toFixed(1)}%，超過5%`},
+    d3:{re:/[3三](個交易日|天)/,hit:days>=3&&(S_==='D2'?P<=2:peak<5),t:S_==='D2'?`買進${days}天還脫離不了成本`:`買進${days}天沒發動下一波`},
+    win:{re:/有賺錢就/,hit:P>0,t:`已經賺${P.toFixed(1)}%`},
+    yoy:{re:/營收/,hit:false,t:''},
+    tp10:{re:/10%賣出/,hit:P>=10,t:'獲利達10%'},
+  };
+  const EXIT={D2:['d3','p7'],D1:['d3','ma5'],W2:['fri','ma10'],W1:['fri','ma10'],B1:['ma60','mm'],B2:['ma60','mm']};
+  const TAKE={D2:['ma5','ma10'],D1:['ma5','ma10'],W2:['wm','ma5','ma10','ma20'],W1:['wm','ma5','ma10'],B1:['ma10','ma20','fri'],B2:['ma10','ma20','fri']};
+  const exitRules=()=>{
+    const take=P>=10,txt=(take?p.profit:p.stop)||'',list=(take?TAKE:EXIT)[S_]||['ma5','p5'];
+    // 先比對週／月MACD、季線這些長的詞，免得「月線」誤認
+    const order=['yoy','wm','mm','fri','d3','tp10','win','p7','p5','ma60','ma10','ma5','ma20'],num=/^[\d,.]+$/.test(txt)?parseFloat(txt.replace(/,/g,'')):0;
+    const pick=/10日\/月線/.test(txt)?null:order.find(k=>C[k].re.test(txt)),kind=take?'停利':'停損';
+    const end=(()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth()+1,0).getDate()-t.getDate()<=2;})();
+    if(!take&&peak>=10)R('warn',`最高賺過${peak.toFixed(1)}%，已跌回10%以下，改看停損`);
+    if(num)R((take?p.cur>=num:p.cur<=num)?'sell':'ok',(take?p.cur>=num:p.cur<=num)?`碰到你設的${kind}價 ${num} → 出場`:`守你設的${kind}價 ${num}`);
+    else if(pick){
+      const c=C[pick],wait=(c.wk&&!fri)||(c.mon&&!end);
+      R(c.hit?(wait?'warn':'sell'):'ok',c.hit?`${c.t}${c.mon&&!end?'，月底再確認':''}（你選的${kind}）${wait?'':' → 出場'}`:`守你選的${kind}：${txt}`);
+    }
+    list.filter(k=>num||pick?k!==pick:true).forEach(k=>{const c=C[k];if(!c.hit)return;const wait=(c.wk&&!fri)||(c.mon&&!end),mine=!num&&!pick;
+      R(mine?(wait?'warn':'sell'):'',`${c.t}${c.mon&&!end?'，月底再確認':''}${mine?(wait?'':` → ${kind}`):'（策略文另一種，參考）'}`);});
+    if(!num&&!pick&&!r.some(z=>z.lvl==='sell'||z.lvl==='warn'))R('ok',take?'獲利10%以上，守停利條件（擇一）':'還沒碰到停損條件（擇一）');
+    if(!num&&!pick)R('',`還沒選${kind}條件：點進來選一個`);
   };
   if(S_==='S'){
     R('ok','存股：長期持有，不做停損停利');
@@ -1412,59 +1449,31 @@ function holdRules(p,x){
   }
   if(S_==='G1'||S_==='G2'){
     R('ok',`${SK_NAME[S_]}：價值投資，不設停損，重點是把成本買漂亮`);
-    if(S_==='G1'&&P<0&&S.wind!=='無風')R('','龍頭風箏只在無風加碼，今天先等');
-    if(S_==='G1'&&P<0&&S.wind==='無風')R('buy','還在跌 → 照計畫分批（破底＋利空買一筆，或每週五尾盤買一筆）');
-    if(S_==='G2'&&(u10||(x.dH&&x.dH[2]>x.dH[1]&&x.dH[1]<=x.dH[0])))R('buy',u10?'上漲中跌破10日線 → 可再買一筆':'日MACD轉往上 → 可再買一筆');
-    if(P>=50){const mDn=x.mH&&x.mH[1]<x.mH[0],m5=x.m5&&p.cur<x.m5;
-      if(mDn||m5)R('warn',`已賺${P.toFixed(0)}%，${mDn?'月MACD往下':'跌破五月線'} → 長線停利點到了（自己決定）`);
-      else R('','長線停利：月MACD往下或跌破五月線再考慮，全面利多時分批賣');}
+    const down=windCycle()==='無風循環',newLow=since.length>1&&p.cur<=Math.min(...since.slice(0,-1).map(b=>b.c));
+    if(S_==='G1'){
+      if(P<0&&!down)R('','龍頭風箏在無風循環才加碼，先等');
+      else if(down&&x.ma60&&p.cur>=x.ma60)R('','還在季線以上，不算低檔，先等');
+      else if(down&&(P<=-15||newLow))R('buy',`${P<=-15?`庫存跌${(-P).toFixed(0)}%`:'股價再破底'} → 可買一筆（至少分10筆；先確認新聞有利空）`);
+      else if(down&&P<0)R('','等新的利空、再破底，或庫存每跌15%再買一筆');
+    }else if(P<=-8)R('buy',`庫存跌${(-P).toFixed(0)}% → 可買一筆（每跌8~10%一筆，分5~10筆）`);
+    else if(wMacdDn)R(fri?'buy':'',fri?'週MACD往下的週五 → 尾盤可買一筆（和「每跌8~10%」擇一）':'週MACD往下：週五尾盤可買一筆（擇一）');
+    if(P>0)R(x.kdDead?'warn':'',x.kdDead?'月KD死亡交叉 → 停利點到了':'停利：月KD死亡交叉，或有賺錢都可以賣');
     return{r,P,days,flown};
   }
   const boss=S_[0]==='B';
   if(!S_){
     R('','策略未對應，用通用規則');
-    if(flown)afterKite();
-    else{if(P<=-5)R('sell',`虧損${Math.abs(P).toFixed(1)}%`);R(u5?'warn':'ok',u5?'跌破5日線':'在5日線上');}
+    exitRules();
     return{r,P,days,flown};
   }
-  if(S_==='D1'||S_==='D2'||S_==='W2'){
-    if(flown)afterKite();
-    else{
-      // 還沒放出風箏：跌破紅K（日拉回看買進前那根大漲紅K）、-5%、3天不漲（未達+5%）就走；不用均線停損
-      const bd=p.date&&(S_==='D1'?bigRed(x.bars,p.date):x.bars.find(b=>b.d===p.date)),bl=bd&&bd.l;
-      if(bl&&p.cur<bl)R('sell',`跌破${S_==='D1'?`買進前大漲紅K（${bd.d.slice(5).replace('-','/')}，`:'買進當天紅K（'}低點${bl.toFixed(1)}）→ 停損`);
-      if(P<=-5)R('sell',`虧損${Math.abs(P).toFixed(1)}%，達-5% → 停損`);
-      if(days>=3&&peak<5)R('sell',`買進${days}天沒漲到+5% → 不等了`);
-      if(!r.some(z=>z.lvl==='sell'))R('ok',`還沒放出風箏（${P>=0?'+':''}${P.toFixed(1)}%）：守紅K、-5%、3天要漲`);
-    }
-  }
-  if(S_==='W1'){
-    if(flown)afterKite();
-    else{
-      // 週趨勢還沒放出風箏：週MACD柱往下、週五低於上週五、跌破五週線
-      if(wMacdDn)R(fri?'sell':'warn',`週MACD柱往下${fri?' → 出場':'（週五確認）'}`);
-      if(wkDown)R(fri?'sell':'warn',`本週收盤低於上週五${fri?' → 出場':'（週五確認）'}`);
-      if(x.w5&&p.cur<x.w5)R(fri?'sell':'warn',`跌破五週線（${x.w5.toFixed(1)}）${fri?' → 出場':'（週五確認）'}`);
-      if(!r.some(z=>z.lvl==='sell'||z.lvl==='warn'))R('ok','還沒放出風箏：週MACD往上、週五高於上週五');
-    }
-  }
+  exitRules();
   if(!boss){
-    if(P<=-10)R('sell',`虧損${Math.abs(P).toFixed(1)}%，短線策略的停損早就該觸發了`);
+    if(P<=-10&&!r.some(z=>z.lvl==='sell'))R('warn',`虧損${Math.abs(P).toFixed(1)}%，短線策略的停損早就該觸發了，檢查你選的停損`);
     if(days!=null&&days>20)R('warn',`已持有${days}個交易日，超過短線策略的週期`);
   }
   if(boss){
-    if(flown){
-      if(peak>=12&&P<=11)R('sell',(P>=8?`最高賺過${peak.toFixed(1)}%，快跌回+10% → 一律賺錢先賣`:`放出風箏後（最高+${peak.toFixed(1)}%）已跌回${P>=0?'+':''}${P.toFixed(1)}% → 跌破+10%就該賣，立刻處理`));
-      if(wkDown)R(fri?'sell':'warn',`本週收盤低於上週五${fri?' → 停利':'（週五確認）'}`);
-      if(wMacdDn)R(fri?'sell':'warn',`週MACD柱往下${fri?' → 停利':'（週五確認）'}`);
-    }else{
-      if(x.ma60&&p.cur<x.ma60)R('sell',`跌破季線（${x.ma60.toFixed(1)}）→ 出場`);
-      else if(u20)R('warn',`跌破月線（${x.ma20.toFixed(1)}）（守月線者出場）`);
-    }
-    if(x.mH){const t=new Date(),end=new Date(t.getFullYear(),t.getMonth()+1,0).getDate()-t.getDate()<=2,shrink=x.mH[1]<x.mH[0];
-      R(shrink?(end?'sell':'warn'):'ok',shrink?`月MACD柱往下${end?' → 月底確認，離場':'（月底再確認）'}`:'月MACD柱沒往下');}
     if(P>=5)R('','已賺5%以上，原則不加碼');
-    else if(P<=-5&&x.mH&&x.mH[1]<x.mH[0])R('','月MACD往下，先不加碼');
+    else if(P<=-5&&x.mH&&x.mH[1]<x.mH[0])R('','月MACD在縮短，月底確認前先不加碼');
     else if(P<=-5&&!r.some(z=>z.lvl==='sell'))R('buy',`低於成本${(-P).toFixed(1)}% → 可加碼一批（${windCycle()} 分${batchText()}）`);
   }
   return{r,P,days,flown};
@@ -1473,40 +1482,43 @@ function holdRules(p,x){
 function entryRules(sk,x,stratLabel){
   const r=[],R=(lvl,t)=>r.push({lvl,t}),w=S.wind,cyc=windCycle();
   const boss=sk[0]==='B',trader=sk[0]==='D'||sk[0]==='W';
-  // 休息：無風循環（課程 6-2、6-3），或當天無風
-  const rest=trader&&restNow(),still=trader&&w==='無風'&&sk!=='W1',turb=(sk==='D2'||sk==='W2')&&w==='亂流';
+  // 休息：無風循環；打工型另看當天風度（強勢日：亂流、無風勿介入）。上班族型只看循環
+  const rest=trader&&restNow(),still=sk[0]==='D'&&(w==='無風'||(sk==='D2'&&w==='亂流')),
+    care=(sk==='D1'&&w==='亂流')||(sk==='W1'&&cyc==='循環交界');
   if(rest)R('rest',`無風循環：${sk[0]==='D'?'打工型':'上班族型'}休息，不買（名單先觀察）`);
-  else if(still)R('rest',`今天無風：${stratLabel}休息，不買`);
-  else if(turb)R('warn','亂流：打工、上班族適合強風／陣風，先不要急著買');
+  else if(still)R('rest',`今天${w}：${stratLabel}休息，不買`);
+  else if(care)R('warn',sk==='D1'?'亂流：日拉回建議強風、陣風再介入':'循環交界：週趨勢建議強風循環再介入');
   if(!x){R('warn','抓不到K線');return r;}
   // 休息或亂流時，條件符合也只列出來觀察，不當成買點
-  const B=(ok,yes,no)=>ok?(rest||still||turb?R('',yes.replace(/ → .*$/,'')+'（只觀察）'):R('buy',yes)):R('',no);
-  const p=x.price,down=p<x.prev,wUp=x.wH&&x.wH[2]>x.wH[1],low5=p<=x.ma5*1.02;
+  const B=(ok,yes,no)=>ok?(rest||still||care?R('',yes.replace(/ → .*$/,'')+'（只觀察）'):R('buy',yes)):R('',no);
+  const p=x.price,down=p<x.prev,wUp=x.wH&&x.wH[2]>x.wH[1],zone=down&&p<=x.ma5&&p>=x.ma10;
   const up=x.low20?p/x.low20-1:0,far=(sk==='D1'||sk==='D2')&&up>0.2;
   if(far)R('warn',`離起漲點已漲${(up*100).toFixed(0)}%（超過20%），波動大，別追`);
-  if(sk==='D1'){const br=x.bars&&x.bars.length&&bigRed(x.bars,x.bars.at(-1).d),under=br&&p<br.l;   // 買在停損線下面等於一買就要停損
-    if(under)R('warn',`已跌破前面大漲紅K低點（${br.l.toFixed(1)}），是停損的位置，不買`);
-    else B(down&&!far,'今天下跌、離起漲點20%內 → 可以分批',down?'離起漲點太遠':'等下跌的日子再買');}
-  if(sk==='D2')B(!down&&!far,'紅K、離起漲點20%內 → 可試（10點後）',down?'今天綠K':'離起漲點太遠');
-  if(sk==='W1'){const turn=x.wH&&x.wH[2]>0&&(x.wH[1]<=0||x.wH[0]<=0);
-    if(!turn)R('',x.wH&&x.wH[2]>0?'週MACD已紅多週，成本風險較高':'週MACD柱未翻紅');
-    else B(down&&low5,'週翻紅第1-2週＋拉回到5日線附近或以下 → 可買（尾盤12~13點後）','週翻紅，等下跌到5日線附近');}
-  if(sk==='W2'){const dt=x.dH&&x.dH[2]>0&&(x.dH[1]<=0||x.dH[0]<=0),wk=wUp&&x.wH[2]>0;
-    B(dt&&wk,'日MACD剛翻紅＋週MACD大於0往上 → 可試（10點後或尾盤1點後）',dt?'日翻紅但週MACD沒有大於0往上':'日MACD柱未剛翻紅');}
+  if(sk==='D1'){const n5=Math.abs(p/x.ma5-1)<=0.02;
+    if(p<x.ma5*0.98)R('warn',`已跌破5日線（${x.ma5.toFixed(1)}），是停損的位置，不買`);
+    else B(down&&n5&&!far,'下跌到5日線附近 → 可買，分2筆',!down?'等下跌的日子再買':far?'離起漲點太遠':`等拉回5日線附近（${x.ma5.toFixed(1)}）`);}
+  if(sk==='D2'){const late=x.reds>=3;
+    if(late)R('warn',`連續第${x.reds}根上漲，第3根以上風險較高`);
+    B(!down&&!far&&!late,`第${x.reds||1}根紅K、離起漲點20%內 → 可試（10點後）`,down?'今天綠K':far?'離起漲點太遠':'只買第1~2根');}
+  if(sk==='W1'||sk==='W2'){
+    if(p<x.ma10)R('warn',`已跌破10日線（${x.ma10.toFixed(1)}），是停損的位置，不買`);
+    else B(zone,`下跌到5~10日線之間（${x.ma10.toFixed(1)}~${x.ma5.toFixed(1)}） → 可建立成本${sk==='W2'&&cyc==='循環交界'?'（交界要等比較久）':''}`,p>x.ma5?`等下跌到5~10日線之間（${x.ma10.toFixed(1)}~${x.ma5.toFixed(1)}），不追漲`:'等下跌的日子再買');}
   if(boss){const drop5=x.prev&&p/x.prev-1<=-0.05,under=p<x.ma20,
-      broke=x.ma60&&p<x.ma60,mDn=x.mH&&x.mH[1]<x.mH[0],noW=sk==='B2'&&!(x.wH&&x.wH[2]<x.wH[1]);
+      broke=x.ma60&&p<x.ma60,mDn=x.mH&&x.mH[1]<x.mH[0],
+      sig=[drop5&&'大跌5%以上',under&&!broke&&'在月線～季線之間',x.shrink&&'量縮',x.plat&&'整理平台'].filter(Boolean);
     if(broke)R('warn',`跌破季線（${x.ma60.toFixed(1)}），是停損的位置，不買`);
-    if(mDn)R('warn','月MACD往下，大趨勢不對，不買');
+    if(mDn)R('warn','月MACD柱在縮短，月底才確認，先注意');
     if(!x.mH)R('warn','月線資料不足，月MACD請自己確認');
-    if(noW)R('','廉價收購要等週MACD往下的拉回');
-    if(!broke&&!mDn&&!noW)R(under||drop5?'buy':'',under||drop5?`${drop5?'大跌5%以上':'在月線～季線之間'} → 可開始分批（${cyc} 分${batchText()}）`:`在月線上（${x.ma20.toFixed(1)}），等綠K/量縮/整理平台`);}
+    if(!broke){const ok=down&&sig.length;
+      R(ok&&!mDn?'buy':'',ok?`${sig.join('、')}${mDn?'（只觀察）':` → 可開始分批（${cyc} 分${batchText()}）`}`:!down?'買綠不買紅，等下跌的日子':`等跌到月線（${x.ma20.toFixed(1)}）～季線之間，或量縮、整理平台、大跌5%`);}}
   return r;
 }
 // 成值TOP6：看符合哪些短線人格（老闆型要看營收，不在這裡判斷）
 function fitPersonas(x){
   return ['D2','D1','W2','W1'].map(sk=>{const r=entryRules(sk,x,SK_NAME[sk]);
     const c=x.bars,wk15=sk!=='D1'||(c.length>6&&c.at(-2).c/c.at(-7).c-1>=0.15);   // 日拉回：前一週要漲15%以上
-    const ok=wk15&&r.some(z=>z.lvl==='buy')&&!r.some(z=>z.lvl==='sell');
+    const wkOk=sk==='W1'?x.wH&&x.wH[2]>0&&(x.wH[1]<=0||x.wH[0]<=0):sk==='W2'?x.wH&&x.wH[2]>0&&x.wH[2]>x.wH[1]:true;   // TOP6 沒經過 APP 篩選，週線要先往上
+    const ok=wk15&&wkOk&&r.some(z=>z.lvl==='buy')&&!r.some(z=>z.lvl==='sell');
     const why=(r.find(z=>z.lvl==='buy')||r.find(z=>z.lvl==='sell')||r.find(z=>z.lvl==='warn')||r[r.length-1]||{t:''}).t;return{sk,ok,why};});
 }
 function verdictOf(r){
@@ -1532,14 +1544,14 @@ async function evalAllCands(){
   for(const [k,sk] of groups)for(const name of (d[k]||[])){
     const code=(typeof STOCK_MAP_STATIC!=='undefined'&&STOCK_MAP_STATIC[name])||'';
     if(!code||code==='0'){out.push({name,v:'代號待查'});continue;}
-    try{const x=indicators(await getBars(code));const v=sk==='FIT'?(x&&fitPersonas(x).some(f=>f.ok)?'可以試試':restNow()||S.wind==='無風'?'休息':'觀望'):verdictOf(entryRules(sk,x,SK_NAME[sk])).t;
+    try{const x=indicators(await getBars(code));const v=sk==='FIT'?(x&&fitPersonas(x).some(f=>f.ok)?'可以試試':restNow()?'休息':'觀望'):verdictOf(entryRules(sk,x,SK_NAME[sk])).t;
       const ex=out.find(o=>o.name===name);if(ex){if(v==='可以試試')ex.v=v;}else out.push({name,v});}catch(e){}
   }
   if(key!==CAND_SRC)return;   // 風度中途更新，用新的那次
   CAND_V=out;renderOverview();
 }
 // ── 策略檔數（讀試算表 D~I）──────────────────── CLAUDE
-// 課程第六章-1：強勢日、強勢週 0~3 檔＝行情很差的警訊；跳到 20~70 檔＝噴出行情的起點
+// 課程第六章-1：強勢日、起漲週 0~3 檔＝行情很差的警訊；跳到 20~70 檔＝噴出行情的起點
 const KITE_SHEET_ID='12xaBbT8dcnJF3FzMQqUpV0kCc0h7XfUfDWSSG2HH-nI';
 let CNT={rows:[],t:''};
 const CNT_GROUPS={'打工型':[['d','強勢日'],['e','日拉回']],'上班族型':[['f','起漲週'],['g','週趨勢']],'成長型':[['l','龍頭'],['c','成長期']]};
@@ -1627,7 +1639,7 @@ function renderOverview(){
     (v==='該出場'?g.sell:v==='注意'?g.warn:v==='可以試試'?g.buy:g.hold).push(tag);
   });
   const cyc=windCycle(),w=S.wind||'—',last=(S.windLog||[]).at(-1);
-  const cycC=cyc==='易漲循環'?'var(--sf)':cyc==='易跌循環'?'var(--nw)':'var(--amb)';
+  const cycC=cyc==='強風循環'?'var(--sf)':cyc==='無風循環'?'var(--nw)':'var(--amb)';
   const wc=k=>(WCFG[k]&&WCFG[k].cls)||'';
   const cb=CAND_V.filter(c=>c.v==='可以試試').map(c=>`${esc(c.name)}<span style="opacity:.6">・候選</span>`),cr=CAND_V.filter(c=>c.v==='休息').length,cw=CAND_V.length-cb.length-cr;
   const buyList=g.buy.concat(cb);
@@ -1726,7 +1738,7 @@ function openPreCheck(){
         <div><label style="${lab}">帳戶</label><select id="pc-acct" style="${inp}"><option>華南</option><option>凱基</option></select></div>
         <div style="grid-column:1/-1"><label style="${lab}">這筆的人格（留空＝自動判斷）</label><select id="pc-sk" style="${inp}">
           <option value="">自動判斷</option><option value="D1">打工型・日拉回</option><option value="D2">打工型・強勢日</option>
-          <option value="W1">上班族・週趨勢</option><option value="W2">上班族・強勢週</option>
+          <option value="W1">上班族・週趨勢</option><option value="W2">上班族・起漲週</option>
           <option value="B1">老闆型・週拉回</option><option value="B2">老闆型・廉價收購</option><option value="S">存股／ETF</option></select></div>
       </div>
       <button id="pc-go" style="width:100%;margin:12px 0;min-height:46px;border:0;border-radius:10px;background:#0e9f6e;color:#fff;font-size:16px;font-weight:700;cursor:pointer">體檢</button>
@@ -1746,11 +1758,11 @@ function autoSk(code,name){
   if(has('boss_cheap_buy'))return['B2','今天候選・廉價收購'];
   if(has('worker_day_pullback'))return['D1','今天候選・日拉回'];
   if(has('worker_day_strong'))return['D2','今天候選・強勢日'];
-  if(has('worker_strong_week'))return['W2','今天候選・強勢週'];
+  if(has('worker_strong_week'))return['W2','今天候選・起漲週'];
   if(has('worker_week_trend'))return['W1','今天候選・週趨勢'];
   if(has('top6_volume'))return['D2','今天候選・成值排行'];
   if(/^00/.test(code))return['S','ETF'];
-  return['W2','不在候選名單，先用上班族強勢週'];
+  return['W2','不在候選名單，先用上班族起漲週'];
 }
 async function runPreCheck(){
   const out=document.getElementById('pc-out');
@@ -1775,8 +1787,9 @@ async function runPreCheck(){
     // 1 大環境
     if(!stock){
       if(short&&restNow())X('無風循環，休息',`${sk[0]==='D'?'打工型':'上班族型'}現在不買（勝率${sk[0]==='D'?'可能不到1成':'不到2成'}）；真的要練習，課程說只用 1/5~1/3 的資金`);
-      else if(short&&w==='無風'&&sk!=='W1')X('今天無風',`${SK_NAME[sk]}休息，不買`);
-      else if((sk==='D2'||sk==='W2')&&w==='亂流')W('亂流',`${SK_NAME[sk]}適合強風／陣風`);
+      else if(sk[0]==='D'&&(w==='無風'||(sk==='D2'&&w==='亂流')))X(`今天${w}`,`${SK_NAME[sk]}休息，不買`);
+      else if(sk==='D1'&&w==='亂流')W('亂流','日拉回建議強風、陣風再介入');
+      else if(sk==='W1'&&cyc==='循環交界')W('循環交界','週趨勢建議強風循環再介入');
       else O('風度',`今天${w}・${cyc}`);
     }
     // 2 停損中還加碼
@@ -1793,7 +1806,7 @@ async function runPreCheck(){
       else O('存股','長期持有，照計畫分批');
       if(x&&price<x.ma20)O('跌破月線',`月線 ${x.ma20.toFixed(2)}，存股可分批`);
     }else if(x){
-      const r=entryRules(sk,Object.assign({},x,{price}),SK_NAME[sk]).filter(z=>z.lvl!=='rest'&&!/^亂流/.test(z.t));
+      const r=entryRules(sk,Object.assign({},x,{price}),SK_NAME[sk]).filter(z=>z.lvl!=='rest'&&!/^(亂流|循環交界)：/.test(z.t));
       r.forEach(z=>z.lvl==='buy'?O('進場條件',z.t):z.lvl==='sell'?X('進場條件',z.t):/只觀察/.test(z.t)?I('進場條件',z.t):W('進場條件未齊',z.t));
       if(sk==='W1'&&price/x.ma5-1>0.05)W('追太高',`買價離5日線 ${(price/x.ma5*100-100).toFixed(1)}%`);
       if(boss&&x.prev&&price>x.prev)W('不是買的日子','老闆型買綠不買紅：今天是紅K，等下跌或跌5%以上再買');
@@ -1801,22 +1814,21 @@ async function runPreCheck(){
     // 5 時段
     const mm=new Date().getHours()*60+new Date().getMinutes();
     if(sk==='D2'&&mm<600)W('時段','打工型強勢日建議 10:00 後再觀察');
-    if(sk==='W2'&&mm<600)W('時段','上班族強勢週 10:00 後再出手，怕波動就 12~13 點後');
-    if(sk==='W1'&&mm<720)W('時段','週趨勢等尾盤 12~13 點後再買');
+    if((sk==='W1'||sk==='W2')&&mm<720)I('時段','上班族型只買下跌，尾盤 12~13 點後波動比較小');
     if(boss&&mm<720)I('時段','老闆型習慣尾盤 12 點後買');
     // 6 選股依據
     if(!stock){const inC=Object.values({a:candData?.worker_strong_week,b:candData?.worker_week_trend,c:candData?.boss_week_pullback,d:candData?.boss_cheap_buy,e:candData?.top6_volume}).some(l=>(l||[]).includes(name));
       inC?O('選股依據',`在 ${candData.date} 候選名單`):W('不在候選名單','不是放風箏篩出的標的，確認營收 YoY>30% 或成值夠大');}
     // 7 資金上限
     if(qty&&price){const cap=acct==='凱基'?S.water?.kg:S.water?.hn,amt=price*qty+(hold?hold.cur*calcAvg(hold.lots).totalQty:0);
-      if(boss&&cap){const lim=cap/5;amt>lim?X('超過單檔上限',`${acct}資金 ${Math.round(cap).toLocaleString()}／5＝${Math.round(lim).toLocaleString()}，這筆後共 ${Math.round(amt).toLocaleString()}`):O('單檔上限',`這筆後 ${Math.round(amt).toLocaleString()}／上限 ${Math.round(lim).toLocaleString()}`);}
+      if(boss&&cap){const lim=cap/5;amt>lim?X('超過單檔上限',`${acct}資金 ${Math.round(cap).toLocaleString()}／5＝${Math.round(lim).toLocaleString()}，這筆後共 ${Math.round(amt).toLocaleString()}`):amt>cap/10?W('單檔超過10%',`這筆後 ${Math.round(amt).toLocaleString()}，保守做法是 10%（${Math.round(cap/10).toLocaleString()}），上限 20%`):O('單檔上限',`這筆後 ${Math.round(amt).toLocaleString()}／上限 ${Math.round(lim).toLocaleString()}`);}
       else I('金額',`約 ${Math.round(price*qty).toLocaleString()} 元`);}
     // 8 停損線 / 分批
     if(x&&!stock){
-      if(sk[0]==='D'||sk==='W2'){const br=sk==='D1'&&bigRed(x.bars,x.bars.at(-1).d>=new Date(Date.now()+8*36e5).toISOString().slice(0,10)?x.bars.at(-1).d:'9999');
-        I('停損線',`跌破${sk==='D1'?`前面那根大漲紅K${br?`（${br.d.slice(5).replace('-','/')} 低點 ${br.l.toFixed(2)}）`:''}`:'買進當天紅K'}，或虧損5%（${(price*0.95).toFixed(2)}），或3天沒漲到+5%；不用均線停損`);}
-      if(sk==='W1')I('停損線',`週MACD往下、週五收盤低於上週五，或跌破五週線${x.w5?`（${x.w5.toFixed(2)}）`:''}`);
-      if(boss&&x.ma60)I('停損線',`跌破季線（${x.ma60.toFixed(2)}），或月底確認月MACD往下`);
+      if(sk==='D2')I('停損線（擇一）',`3天還脫離不了成本（±2%），或虧損7%（${(price*0.93).toFixed(2)}）`);
+      if(sk==='D1')I('停損線（擇一）',`3天沒發動下一波，或跌破5日線（${x.ma5.toFixed(2)}）；分2筆買`);
+      if(sk==='W1'||sk==='W2')I('停損線（擇一）',`週五收盤低於上週五，或跌破10日線（${x.ma10.toFixed(2)}）`);
+      if(boss&&x.ma60)I('停損線（擇一）',`跌破季線（${x.ma60.toFixed(2)}）、月底確認月MACD縮短，或營收年增變負（請自己看）`);
       if(boss)I('分批筆數',`${cyc}：建議分 ${batchText()}，每筆間隔 -5%~-15%`);
     }
     const bad=items.some(i=>i.k==='x'),warn=items.some(i=>i.k==='w');
@@ -2012,7 +2024,7 @@ function autoFillName(code){
 const STRAT_LIST=[
   {v:'打工型強勢日',  c:'#ecc94b',bg:'rgba(236,201,75,0.12)'},
   {v:'打工型日拉回',  c:'#ecc94b',bg:'rgba(236,201,75,0.12)'},
-  {v:'上班族強勢週',  c:'#f6ad55',bg:'rgba(246,173,85,0.15)'},
+  {v:'上班族起漲週',  c:'#f6ad55',bg:'rgba(246,173,85,0.15)'},
   {v:'上班族週趨勢',  c:'#f6ad55',bg:'rgba(246,173,85,0.15)'},
   {v:'老闆型廉價收購',c:'#4fd1c5',bg:'rgba(79,209,197,0.12)'},
   {v:'老闆型週拉回',  c:'#4fd1c5',bg:'rgba(79,209,197,0.12)'},
@@ -2066,6 +2078,7 @@ function onStratCheck(boxId,cb){
   }
 }
 function setStratPills(boxId,val){
+  val=(val||'').replace('上班族強勢週','上班族起漲週');
   const vals=(val||'').split(',').map(v=>v.trim()).filter(Boolean);
   document.querySelectorAll(`#${boxId} input`).forEach(cb=>{
     cb.checked=vals.includes(cb.value);
@@ -2116,9 +2129,9 @@ function renderCandidates(){
     const seen=new Set();stocks=all.filter(s=>{if(seen.has(s.name))return false;seen.add(s.name);return true;});
     subtitle='強勢日 + 日拉回';
   }else if(candTab==='worker'){
-    const all=[...(candData.worker_strong_week||[]).map(n=>({name:n,strat:'強勢週'})),...(candData.worker_week_trend||[]).map(n=>({name:n,strat:'週趨勢'}))];
+    const all=[...(candData.worker_strong_week||[]).map(n=>({name:n,strat:'起漲週'})),...(candData.worker_week_trend||[]).map(n=>({name:n,strat:'週趨勢'}))];
     const seen=new Set();stocks=all.filter(s=>{if(seen.has(s.name))return false;seen.add(s.name);return true;});
-    subtitle='強勢週 + 週趨勢';
+    subtitle='起漲週 + 週趨勢';
   }else if(candTab==='boss'){
     const all=[...(candData.boss_week_pullback||[]).map(n=>({name:n,strat:'週拉回'})),...(candData.boss_cheap_buy||[]).map(n=>({name:n,strat:'廉價收購'}))];
     const seen=new Set();stocks=all.filter(s=>{if(seen.has(s.name))return false;seen.add(s.name);return true;});
@@ -2133,7 +2146,7 @@ function renderCandidates(){
       const code=STOCK_MAP_STATIC[s.name]||'';
       const sc=s.strat;
       const isPart=sc==='強勢日'||sc==='日拉回';
-      const isWorker=sc==='強勢週'||sc==='週趨勢';
+      const isWorker=sc==='起漲週'||sc==='週趨勢';
       const isBoss=sc==='週拉回'||sc==='廉價收購';
       const badgeC='#fff';
       const badgeBg=isPart?'#7c3aed':isWorker?'#ff9900':isBoss?'#0dd2a5':'#666666';
@@ -2166,12 +2179,12 @@ async function evalCandidates(){
       try{const x=indicators(await getBars(code));
         if(!x){el.textContent='抓不到K線';continue;}
         const f=fitPersonas(x),ok=f.filter(z=>z.ok);
-        el.innerHTML=(ok.length?ok.map(z=>`<div><b style="color:${skColor(z.sk)}">✓ ${SK_NAME[z.sk]}</b> <span style="color:var(--txt2)">${z.why}</span></div>`).join(''):restNow()||S.wind==='無風'?`<b style="color:var(--nw)">休息</b> <span style="color:var(--txt2)">${restNow()?'無風循環':'今天無風'}：打工型、上班族型不買，先觀察</span>`:`<span style="color:var(--txt3)">目前沒有符合的人格</span>`)
+        el.innerHTML=(ok.length?ok.map(z=>`<div><b style="color:${skColor(z.sk)}">✓ ${SK_NAME[z.sk]}</b> <span style="color:var(--txt2)">${z.why}</span></div>`).join(''):restNow()?`<b style="color:var(--nw)">休息</b> <span style="color:var(--txt2)">無風循環：打工型、上班族型不買，先觀察</span>`:`<span style="color:var(--txt3)">目前沒有符合的人格</span>`)
           +`<div style="color:var(--txt3);font-size:11px;margin-top:2px">現價 ${x.price}｜5日 ${x.ma5.toFixed(1)}・月線 ${x.ma20.toFixed(1)}</div>`;}
       catch(e){el.textContent='';}
       continue;
     }
-    const sk=st.includes('強勢週')?'W2':st.includes('週趨勢')?'W1':st.includes('週拉回')?'B1':st.includes('廉價')?'B2':st.includes('日拉回')?'D1':'D2';
+    const sk=st.includes('起漲週')?'W2':st.includes('週趨勢')?'W1':st.includes('週拉回')?'B1':st.includes('廉價')?'B2':st.includes('日拉回')?'D1':'D2';
     const label=st.startsWith('成值')?'打工型強勢日（成值排行）':SK_NAME[sk];
     try{
       const x=indicators(await getBars(code));
@@ -2219,9 +2232,9 @@ async function loadCandTech(name,code,strat,tid,period){
       const macdUp=hist.at(-1)>hist.at(-2),near5=(cur-m5)/m5*100,aboveMa20=cur>m20;
       let judge='',jc='var(--txt2)';
       try{const x=indicators(await getBars(code)),f=strat.startsWith('成值');
-        const sk=strat.includes('強勢週')?'W2':strat.includes('週趨勢')?'W1':strat.includes('週拉回')?'B1':strat.includes('廉價')?'B2':strat.includes('日拉回')?'D1':'D2';
+        const sk=strat.includes('起漲週')?'W2':strat.includes('週趨勢')?'W1':strat.includes('週拉回')?'B1':strat.includes('廉價')?'B2':strat.includes('日拉回')?'D1':'D2';
         const ok=f&&x?fitPersonas(x).filter(z=>z.ok):[],v=verdictOf(entryRules(sk,x,SK_NAME[sk]));
-        judge=f?(ok.length?'可以試試：'+ok.map(z=>SK_NAME[z.sk]).join('、'):restNow()||S.wind==='無風'?'休息':'觀望'):v.t==='續抱／觀望'?'觀望':v.t;
+        judge=f?(ok.length?'可以試試：'+ok.map(z=>SK_NAME[z.sk]).join('、'):restNow()?'休息':'觀望'):v.t==='續抱／觀望'?'觀望':v.t;
         jc=f?(ok.length?'var(--grn)':'var(--txt2)'):v.c;
       }catch(e){judge='判斷失敗';}
       const W=Math.min(window.innerWidth-16,680),KH=220,MH=80,YPAD=46,PAD=6;
@@ -2315,34 +2328,34 @@ function closeModal(id){document.getElementById(id).classList.add('hidden');}
 
 // ── 停損選項依策略動態更新 ──────────────────────────────
 const STOP_OPTS={
-  '打工型強勢日':['跌破當天買進的紅K','虧損達 -5% 就走','3天不漲且未達+5%就走','自訂…'],
-  '打工型日拉回':['跌破前面那一根大漲的紅K','虧損達 -5% 就走','3天不漲且未達+5%就走','自訂…'],
-  '上班族強勢週':['跌破當天買進的紅K','虧損達 -5% 就走','三天不漲就走','自訂…'],
-  '上班族週趨勢':['週MACD柱往下（週五確認）','週五收盤低於上週五','跌破週線五日線','自訂…'],
-  '老闆型廉價收購':['跌破自己設定的均線','月MACD柱縮短（月底確認）','自訂…'],
-  '老闆型週拉回':['跌破自己設定的均線','週MACD柱往下','自訂…'],
+  '打工型強勢日':['3天脫離不了成本（±2%）','虧損達7%','有賺錢就賣','自訂…'],
+  '打工型日拉回':['3天沒發動下一波','跌破5日線','有賺錢就離開','自訂…'],
+  '上班族起漲週':['週五收盤低於上週五','跌破10日線','有賺錢就賣','自訂…'],
+  '上班族週趨勢':['週五收盤低於上週五','跌破10日線','有賺錢就賣','自訂…'],
+  '老闆型廉價收購':['跌破季線','月MACD柱縮短（月底確認）','營收年增率變負','自訂…'],
+  '老闆型週拉回':['跌破季線','月MACD柱縮短（月底確認）','營收年增率變負','自訂…'],
   '自己挑股票':['跌破五日線','虧損達 -5%','跌破月線(20MA)','自訂…'],
   '配股':['依原持倉策略','自訂…'],
   '存股':['不停損（長期持有）','自訂…'],
 };
 const PROFIT_OPTS={
-  '打工型強勢日':['收盤跌破五日線','收盤跌破十日線','獲利達10%賣出','有賺錢就賣','自訂…'],
-  '打工型日拉回':['收盤跌破五日線','收盤跌破十日線','獲利達10%賣出','有賺錢就賣','自訂…'],
-  '上班族強勢週':['收盤跌破五日線','收盤跌破十日線','獲利達10%賣出','有賺錢就賣','自訂…'],
-  '上班族週趨勢':['週MACD柱開始往下','跌破月線(20MA)','獲利達10%賣出','有賺錢就賣','自訂…'],
-  '老闆型廉價收購':['守一條均線(10日/月線)','週五收盤低於上週五','有賺錢就賣光','自訂…'],
-  '老闆型週拉回':['守一條均線(10日/月線)','週五收盤低於上週五','有賺錢就賣光','自訂…'],
+  '打工型強勢日':['收盤跌破5日線','收盤跌破10日線','有賺錢就賣','自訂…'],
+  '打工型日拉回':['收盤跌破5日線','收盤跌破10日線','有賺錢就賣','自訂…'],
+  '上班族起漲週':['週MACD柱往下（週五確認）','跌破5日線','跌破10日線','跌破月線(20MA)','自訂…'],
+  '上班族週趨勢':['週MACD柱往下（週五確認）','跌破5日線','跌破10日線','有賺錢就賣','自訂…'],
+  '老闆型廉價收購':['跌破10日線','跌破月線','週五收盤低於上週五','有賺錢就賣','自訂…'],
+  '老闆型週拉回':['跌破10日線','跌破月線','週五收盤低於上週五','有賺錢就賣','自訂…'],
   '自己挑股票':['收盤跌破五日線','跌破月線(20MA)','獲利達10%賣出','有賺錢就賣','自訂…'],
   '配股':['依原持倉策略','自訂…'],
   '存股':['不停利（長期持有）','自訂…'],
 };
 const TIMING_OPTS={
   '打工型強勢日':['10點以後再買','看到就買進','選買得下去的價格','確認離起漲點不太遠'],
-  '打工型日拉回':['看到拉回就買','選買得下去的位置','離起漲點20%以內'],
-  '上班族強勢週':['10點以後找買點','尾盤1點後買進','13:25掛最後一盤','不要追漲停'],
-  '上班族週趨勢':['尾盤1點後買進','當天尾盤是下跌時買','靠近或跌破五日線買','不要一開盤衝'],
-  '老闆型廉價收購':['尾盤12點後買進','盤中看到大跌-5%以上','分批買不一次全下','量縮整理時進場'],
-  '老闆型週拉回':['尾盤12點後買進','盤中大跌-5%以上','月線到季線之間分批','量縮後進場'],
+  '打工型日拉回':['拉回5日線附近','分2筆買','離起漲點20%以內'],
+  '上班族起漲週':['下跌到5~10日線之間','尾盤12~13點後','不追漲'],
+  '上班族週趨勢':['下跌到5~10日線之間','尾盤12~13點後','不追漲'],
+  '老闆型廉價收購':['月線到季線之間分批','盤中大跌-5%以上','量縮','整理平台'],
+  '老闆型週拉回':['月線到季線之間分批','盤中大跌-5%以上','量縮','整理平台'],
 };
 function updateStopOptions(){
   const strat=document.getElementById('p-strat')?.value||'';
@@ -2428,7 +2441,7 @@ function openEdit(id){
   document.getElementById('e-note').value=p.memo||'';
   document.getElementById('e-add-date').value=new Date().toISOString().split('T')[0];
   // 停利/停損下拉（依策略填選項，再選到目前值或設自訂）
-  const strat=p.strat||'';
+  const strat=(p.strat||'').replace('上班族強勢週','上班族起漲週');
   const stopOpts=STOP_OPTS[strat]||['自訂…'];
   const profitOpts=PROFIT_OPTS[strat]||['自訂…'];
   const stopSel=document.getElementById('e-stop-sel');
@@ -2879,7 +2892,7 @@ function updatePrice(id){
 function getHints(p,pct){
   const h=[];
   if(S.wind==='無風')h.push({c:'red',t:'無風：考慮縮部位'});
-  if(pct<=-5)h.push({c:'red',t:`虧${Math.abs(pct).toFixed(1)}% 確認停損!`});
+  if(pct<=-5)h.push({c:'red',t:`虧${Math.abs(pct).toFixed(1)}% 確認停損`});
   if(pct>=10)h.push({c:'grn',t:'獲利≥10% 停利保護'}); // 停利=紅底(grn在台股習慣是紅)
   // 獲利>20%不顯示停損提示，停損=綠底
   if(p.stop&&pct<20)h.push({c:'nwt',t:'停損：'+p.stop});
@@ -2890,14 +2903,14 @@ function getHints(p,pct){
 
 function closeCheckMsg(p){
   const pct=(p.cur-p.buy)/p.buy*100;const s=p.strat;const msgs=[];
-  if(pct<=-5)msgs.push('🚨 虧損已達 -5%，策略建議直接出場！');
+  if(pct<=-7)msgs.push('🚨 虧損已達 -7%，確認你選的停損！');
   if(s.includes('打工')||s.includes('上班族')){
-    msgs.push('確認今天有無跌破當天買進的紅K？');
-    if(pct>=10)msgs.push('獲利≥10%！確認當週五是否低於上週五。');
+    msgs.push('確認你選的停損條件有沒有碰到。');
+    if(pct>=10)msgs.push('獲利≥10%！改看你選的停利條件。');
   }
   if(s.includes('老闆')){
     msgs.push('確認月MACD柱趨勢，縮短則考慮減倉。');
-    if(pct>=10)msgs.push('獲利≥10%！確認週MACD柱是否開始縮短。');
+    if(pct>=10)msgs.push('獲利≥10%！確認10日線／月線、週五有沒有低於上週五。');
   }
   if(S.wind==='無風'||S.wind==='陣風')msgs.push(`目前${S.wind}，漲勢不易延續，可考慮提早出場。`);
   return msgs;
@@ -3034,20 +3047,14 @@ function renderPositions(){
         let msg=p.profit;
         if(pct>=20){
           // 20%以上改顯示策略進階條件
-          if(s.includes('打工')||s.includes('上班族'))msg='獲利已達20%+ — 確認週五收盤是否低於上週五，是則出場';
-          else if(s.includes('老闆'))msg='獲利已達20%+ — 確認月MACD柱是否開始縮短';
+          msg=`獲利已達20%+ — 守你選的停利：${p.profit}`;
         }
         html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--sf-bg);color:var(--sf);border:1px solid rgba(255,34,34,.2)">⚠ ${p.name} 停利：${msg}</div>`;
       } else if(pct>=10&&!p.profit){
         // 沒設停利但已達10%，用預設策略邏輯
         const s=p.strat||'';
         let msg='獲利≥10%，確認停利條件';
-        if(pct>=20){
-          if(s.includes('打工')||s.includes('上班族'))msg='獲利已達20%+ — 確認週五收盤是否低於上週五';
-          else if(s.includes('老闆'))msg='獲利已達20%+ — 確認月MACD柱是否縮短';
-        } else {
-          if(s.includes('打工')||s.includes('上班族'))msg='獲利≥10% — 確認今天有無跌破當天買進的紅K';
-        }
+        msg=`獲利${pct>=20?'已達20%+':'≥10%'}，還沒選停利條件，點進來選一個`;
         html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--sf-bg);color:var(--sf);border:1px solid rgba(255,34,34,.2)">⚡ ${p.name}：${msg}</div>`;
       }
     } else {
@@ -3056,8 +3063,8 @@ function renderPositions(){
         html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--nw-bg);color:var(--nw);border:1px solid rgba(29,185,84,.3)">🔔 ${p.name} 已觸及停損目標 $${stopTarget}，現價 $${p.cur}</div>`;
       else if(p.stop&&!stopTarget)
         html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--nw-bg);color:var(--nw);border:1px solid rgba(29,185,84,.2)">⚠ ${p.name} 停損：${p.stop}，請確認</div>`;
-      else if(pct<=-5&&!p.stop)
-        html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--nw-bg);color:var(--nw);border:1px solid rgba(29,185,84,.3)">🚨 ${p.name} 虧損已達${pct.toFixed(1)}%，建議直接出場</div>`;
+      else if(pct<=-7&&!p.stop)
+        html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--nw-bg);color:var(--nw);border:1px solid rgba(29,185,84,.3)">🚨 ${p.name} 虧損${Math.abs(pct).toFixed(1)}%，還沒選停損條件，請處理</div>`;
     }
   });
 
@@ -3135,53 +3142,53 @@ const STRAT_DEF={
     sell_b:['不設停損（長期持有）'],
     sell_a:['不設停利（長期持有）'],
     warn:'存股用閒錢，不要用短線的停損停利來判斷。'},
-  '上班族強勢週':{emoji:'📅',sub:'成值40%、營收60%｜週期：數週～月',
-    key:'買在日線起點（日MACD翻紅第1-2根）。越晚參與成本風險越高。',
-    buy:['確認日MACD、週MACD趨勢往上','10點以後找買點，或尾盤1點後（13:25掛最後一盤）','不要追漲，不要一開盤衝進'],
-    sell_b:['跌破當天買進的紅K','虧損達 -5% 就走','三天不漲就走（不用均線停損）'],
-    sell_a:['快跌回+10%→一律賺錢先賣','當週價格未再創新高','當週五尾盤低於上週五','跌破五日線'],
-    warn:'賣飛是必然的！賣出就找下一檔，不要想著買回來。'},
+  '上班族起漲週':{emoji:'📅',sub:'成值40%、營收60%｜週期：數週～月',
+    key:'買拉回策略：在剛起漲的幾週內建立好成本，不追漲。',
+    buy:['循環：強風等得短、交界等較久、無風沒耐心就避開','以營收創高為主','只買下跌：5日線~10日線之間建立成本'],
+    sell_b:['（擇一）週五收盤低於上週五','收盤跌破10日線','有賺錢就賣'],
+    sell_a:['（擇一）週MACD柱往下（週五為準）','跌破5日線或10日線（守獲利）','跌破月線（拚大波段）'],
+    warn:'股票從名單消失不代表要賣，照停損停利做。'},
   '上班族週趨勢':{emoji:'📈',sub:'成值40%、營收60%｜週期：數週～月，不看盤',
-    key:'買在週線起點（週MACD翻紅第1-2週）。',
-    buy:['確認週MACD在上漲趨勢（翻紅第1~2週）','尾盤12~13點後買進，或當天尾盤是下跌的','靠近五日線、甚至跌破五日線買','不要看到大漲追進，不要一開盤衝'],
-    sell_b:['週MACD柱往下走（縮短）','週五收盤低於上週五','跌破週線五日線'],
-    sell_a:['快跌回+10%→賺錢先賣','當週價格未再創新高','當週五尾盤低於上週五','跌破自己設定的均線'],
-    warn:'加碼：週趨勢往上時，日線拉回5/10日線都可加碼。'},
+    key:'大方向已確立但還沒明顯漲，買拉回參與。',
+    buy:['強風循環時介入','以營收創高為主','買下跌：5日線~10日線之間建立成本，不追漲'],
+    sell_b:['（擇一）週五收盤低於上週五','收盤跌破10日線','有賺錢就賣'],
+    sell_a:['（擇一）週MACD柱往下（週五為準）','跌破5日線或10日線','有賺錢就賣'],
+    warn:'股票從名單消失不代表要賣，照停損停利做。'},
   '打工型強勢日':{emoji:'⚡',sub:'成值80%、營收20%｜週期：日',
     key:'敢買敢賣，買高賣更高。金流最重要，確認成值在前十。',
-    buy:['離起漲點20%以內（第1~2根）才買，越遠波動越大','10點以後再買，不要一開盤衝','看到就買，選一個你買得下去的地方','不要追漲，確認MACD往上'],
-    sell_b:['跌破當天買進的紅K','虧損達-5%就走','3天不漲且未達+5%就走','不要用均線設停損（追高後均線太遠）'],
-    sell_a:['快跌回+10%→一律賺錢先賣','當週五尾盤低於上週五','收盤跌破五日線'],
+    buy:['強風或陣風才介入，亂流、無風勿介入','第1~2根紅K（離起漲點20%內），第3根以上風險較高','10點以後再看','排列營收或成值選最強'],
+    sell_b:['（擇一）3個交易日內脫離不了成本（±1~2%）','虧損達7%','有賺錢就賣'],
+    sell_a:['（擇一）收盤跌破5日線或10日線','有賺錢就賣'],
     warn:'賠錢的源頭都是怕錯過！不確定就試單。不確定感是好事，猶豫才是最佳時機。'},
   '打工型日拉回':{emoji:'↩️',sub:'成值80%、營收20%｜週期：日',
     key:'飆股一定會休息拉回，等拉回再進。',
-    buy:['離起漲點20%以內（第1~2根）才買','當天下跌的時候買','選一個你買得下去的位置進'],
-    sell_b:['跌破前面那一根大漲的紅K','虧損達-5%就走','3天不漲且未達+5%就走'],
-    sell_a:['快跌回+10%→賺錢先賣','當週五尾盤低於上週五','收盤跌破五日線'],
+    buy:['強風或陣風才介入','排列成值選最強','拉回5日線附近買，分2筆'],
+    sell_b:['（擇一）3天內沒發動下一波','跌破5日線','有賺錢就離開'],
+    sell_a:['（擇一）收盤跌破5日線或10日線','有賺錢就賣'],
     warn:'照策略做，不要用漲跌判斷對不對。'},
   '老闆型廉價收購':{emoji:'🏢',sub:'成值20%、營收80%｜週期：數月',
     key:'趁強勢股休息的階段布局，期望它再繼續強勢。分批是降低害怕的心態。',
-    buy:['設定一個持續買入的區間（用時間換空間）','分批建立成本（強風3筆、無風5筆、行情很差8~10筆）','尾盤12點後買進，或盤中看到大跌-5%以上','不要妄想第一筆買到最低點'],
-    sell_b:['跌破自己設定的均線','月MACD柱縮短（月底確認）'],
-    sell_a:['快跌回+10%→賺錢先賣','當週五尾盤低於上週五','週or月MACD柱往下'],
-    warn:'月底確認月MACD是否縮短。沒耐心不要做老闆型。'},
+    buy:['買綠不買紅，月線到季線之間慢慢布局','起點擇一：量縮、整理平台、某天大跌5%以上','分批：強風循環3~5、交界5~10、無風10~15（也可暫停加碼）','一檔上限10~20%；已賺5%不加碼；每跌5~15%加一次'],
+    sell_b:['（擇一）跌破季線（新手用這條）','月底確認月MACD柱縮短','營收年增率變負'],
+    sell_a:['（擇一）守10日線或月線','週五收盤低於上週五','有賺錢就賣'],
+    warn:'環境變差，每批金額要變小、批數變多，或暫停加碼。不開槓桿。'},
   '老闆型週拉回':{emoji:'🏢',sub:'成值20%、營收80%｜週期：數週～數月',
-    key:'月線上揚但日線拉回才進。分批建立好的成本是關鍵。',
-    buy:['月線上揚但日線拉回才考慮進','分批建立成本（風度越差分越多筆）','尾盤12點後買進，或盤中大跌-5%以上'],
-    sell_b:['跌破設定的均線','週MACD柱往下'],
-    sell_a:['快跌回+10%→賺錢先賣','當週五尾盤低於上週五','當週or月MACD柱往下'],
-    warn:'強風3筆，無風5筆，行情很差8~10筆。'},
+    key:'趁強勢股休息布局。兩種老闆型做法一樣，只差篩選條件。',
+    buy:['買綠不買紅，月線到季線之間慢慢布局','起點擇一：量縮、整理平台、某天大跌5%以上','分批：強風循環3~5、交界5~10、無風10~15（也可暫停加碼）','一檔上限10~20%；已賺5%不加碼；每跌5~15%加一次'],
+    sell_b:['（擇一）跌破季線（新手用這條）','月底確認月MACD柱縮短','營收年增率變負'],
+    sell_a:['（擇一）守10日線或月線','週五收盤低於上週五','有賺錢就賣'],
+    warn:'環境變差，每批金額要變小、批數變多，或暫停加碼。不開槓桿。'},
   '成長型龍頭風箏':{emoji:'🐉',sub:'營收90%以上｜週期：數月～數年',
     key:'崩盤（無風）時才會出現。只買產業龍頭、營收創高的好公司，用時間換空間。',
-    buy:['只在無風／崩盤時出現，挑營收創高、YoY最高的1~3檔（例如台積電）','分批往下買：破底＋利空買一筆，或每週五13點買一筆','長時間崩盤分10筆以上；單一事件黑天鵝10筆以內','老闆（董事長）出手買股票時可以多買幾筆'],
+    buy:['無風循環、新聞出現利空、股價在季線以下才開始','產業龍頭、營收年增30%以上','資金分至少10筆','之後擇一：新的利空、再破底、庫存每跌15%買一筆'],
     sell_b:['不設停損（選一定會回來的公司）'],
-    sell_a:['可以一直抱；或全面利多、外資喊很高目標價時分批賣','長線停利：月MACD往下或跌破五月線'],
+    sell_a:['（擇一）月KD死亡交叉','有賺錢都可以賣'],
     warn:'還沒買完就希望它再跌。不要看媒體，看老闆做什麼。副本只用約3成資金。'},
   '成長型成長期風箏':{emoji:'🌱',sub:'營收90%以上｜週期：數月～數年',
     key:'崩盤結束後，底部第一次有金流進來的龍頭公司。',
-    buy:['分3~5筆（長時間崩盤可分5~10筆）','上漲途中每次跌破10日線買一筆，或日MACD每次往上買一筆','不追正在上漲的那幾天；沒買完就噴上去就放過它'],
+    buy:['資金分5~10筆，布局至少3~6個月','擇一：庫存每跌8~10%買一筆，或週MACD往下的每個週五尾盤買一筆','營收年增30%以上'],
     sell_b:['不設停損'],
-    sell_a:['長線停利：月MACD往下或跌破五月線','賺到100%、200%覺得夠了就收進口袋'],
+    sell_a:['（擇一）月KD死亡交叉','有賺錢都可以賣'],
     warn:'買完就忘記它，不在意短期波動。'},
 };
 
@@ -3205,14 +3212,14 @@ function addStratNote(k){
   },30);
 }
 function renderStrat(){
-  const wn={'強風':'目前強風：打工型、上班族強勢週最適合積極操作','陣風':'目前陣風：謹慎試單，老闆型可小量布局','亂流':'目前亂流：嚴守停損，賣飛是必然的，找下一檔','無風':'目前無風：所有策略暫停新增，老闆型極小量分批'}[S.wind];
+  const wn={'強風':'目前強風：打工型、上班族型最適合積極操作','陣風':'目前陣風：謹慎試單，老闆型可小量布局','亂流':'目前亂流：嚴守停損，賣飛是必然的，找下一檔','無風':'目前無風：所有策略暫停新增，老闆型極小量分批'}[S.wind];
   const wn2=restNow()?'無風循環：打工型、上班族型休息；老闆型可分批':wn;
   const wc={'強風':'sf','陣風':'gf','亂流':'lt','無風':'nw'}[S.wind];
   document.getElementById('strat-wind-note').className='alert '+wc;
   document.getElementById('strat-wind-note').textContent=wn2;
   const el=document.getElementById('strat-content');
   // 順序：打工 → 上班族 → 老闆 → 存股；顏色和候選股分頁一致
-  const ORDER=['打工型強勢日','打工型日拉回','上班族強勢週','上班族週趨勢','老闆型廉價收購','老闆型週拉回','成長型龍頭風箏','成長型成長期風箏','存股'];
+  const ORDER=['打工型強勢日','打工型日拉回','上班族起漲週','上班族週趨勢','老闆型廉價收購','老闆型週拉回','成長型龍頭風箏','成長型成長期風箏','存股'];
   const keys=[...ORDER.filter(k=>STRAT_DEF[k]),...Object.keys(STRAT_DEF).filter(k=>!ORDER.includes(k))];
   const colorOf=k=>k.startsWith('打工')?'#7c3aed':k.startsWith('上班族')?'#ff9900':k.startsWith('老闆')?'#0dd2a5':k.startsWith('成長')?'#e03e8c':'#666666';
   el.innerHTML=keys.map((k,i)=>{
