@@ -1320,7 +1320,7 @@ function batchText(){const c=windCycle();return c==='易漲循環'?'3筆':c==='�
 
 // ── 我的角色（課程第七章：主角色 50~100%，副角色 0~30%，最多40%）──
 const ROLES=['打工型','上班族型','老闆型','成長型','被動型'];
-const ROLE_SUB_DEFAULT={'打工型':'成長型','上班族型':'成長型','老闆型':'上班族型','成長型':'上班族型','被動型':'老闆型'};
+const ROLE_SUB_DEFAULT={'打工型':'成長型','上班族型':'老闆型','老闆型':'上班族型','成長型':'上班族型','被動型':'老闆型'};
 function myRole(){
   let r={};try{r=JSON.parse(localStorage.getItem('fz_role')||'{}');}catch(e){}
   const main=ROLES.includes(r.main)?r.main:'上班族型';
@@ -1329,6 +1329,17 @@ function myRole(){
 }
 function setRole(k,v){const r=myRole();r[k]=v;if(k==='main'&&!r._subSet)r.sub=ROLE_SUB_DEFAULT[v];if(k==='sub')r._subSet=1;
   try{localStorage.setItem('fz_role',JSON.stringify(r));}catch(e){}renderOverview();calcWater();}
+// 副角色（副本）今天該做什麼：依副角色本身的策略和循環
+function subAdvice(sub,cyc,back){
+  if(back)return`易跌後第一次強風：${sub}副本自己決定續抱，或賣掉併回主角色`;
+  const down=cyc==='易跌循環',up=cyc==='易漲循環';
+  if(sub==='老闆型')return down?'開啟副本：用約3成資金做老闆型，好公司跌破月線或大跌5%以上才分批，分8~10筆、尾盤12點後買':
+    up?'老闆型副本：好公司在上漲，等拉回再買（分3筆），不追':'老闆型副本：拉回再分批，分5筆';
+  if(sub==='成長型')return down?'開啟副本：用約3成資金做成長型（龍頭風箏分批往下買，不設停損）':
+    up?'成長型副本：續抱，不加碼':'成長型副本：先觀察，龍頭風箏檔數變多再準備';
+  if(sub==='被動型')return'被動型副本：照計畫定期定額';
+  return up?`${sub}副本：拿2~3成資金參與${sub==='上班族型'?'（週趨勢）':''}`:`${sub}副本：休息`;
+}
 // 依「主角色＋循環」給今天的行動、資金上限
 function roleAdvice(){
   const {main,sub}=myRole(),cyc=windCycle(),w=S.wind||'',back=firstGaleAfterDown();
@@ -1358,6 +1369,7 @@ function roleAdvice(){
     lim=100;lvl='mid';act='被動型：照計畫定期定額，不看短線';
     subAct=cyc==='易跌循環'?`${sub}副本：拿2~3成資金分批低接`:`${sub}副本：等拉回再說`;
   }
+  subAct=subAdvice(sub,cyc,back);
   return{main,sub,cyc,lvl,act,subAct,lim};
 }
 
