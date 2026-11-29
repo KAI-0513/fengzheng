@@ -1453,7 +1453,7 @@ function holdRules(p,x){
     if(S_==='G1'){
       if(P<0&&!down)R('','龍頭風箏在無風循環才加碼，先等');
       else if(down&&x.ma60&&p.cur>=x.ma60)R('','還在季線以上，不算低檔，先等');
-      else if(down&&(P<=-15||newLow))R('buy',`${P<=-15?`庫存跌${(-P).toFixed(0)}%`:'股價再破底'} → 可買一筆（至少分10筆；先確認新聞有利空）`);
+      else if(down&&P<0&&(P<=-15||newLow))R('buy',`${P<=-15?`庫存跌${(-P).toFixed(0)}%`:'股價再破底'} → 可買一筆（至少分10筆；先確認新聞有利空）`);
       else if(down&&P<0)R('','等新的利空、再破底，或庫存每跌15%再買一筆');
     }else if(P<=-8)R('buy',`庫存跌${(-P).toFixed(0)}% → 可買一筆（每跌8~10%一筆，分5~10筆）`);
     else if(wMacdDn)R(fri?'buy':'',fri?'週MACD往下的週五 → 尾盤可買一筆（和「每跌8~10%」擇一）':'週MACD往下：週五尾盤可買一筆（擇一）');
@@ -1468,7 +1468,7 @@ function holdRules(p,x){
   }
   exitRules();
   if(!boss){
-    if(P<=-10&&!r.some(z=>z.lvl==='sell'))R('warn',`虧損${Math.abs(P).toFixed(1)}%，短線策略的停損早就該觸發了，檢查你選的停損`);
+    if(P<=-10&&!r.some(z=>z.lvl==='sell'))R('sell',`虧損${Math.abs(P).toFixed(1)}%，停損線之前就跌破過了，站回均線也不算數 → 出場`);
     if(days!=null&&days>20)R('warn',`已持有${days}個交易日，超過短線策略的週期`);
   }
   if(boss){
