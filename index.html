@@ -1547,7 +1547,7 @@ function roleCardHtml(){
   const a=roleAdvice(),w=S.wind||'—';
   const c=a.lvl==='go'?'var(--grn)':a.lvl==='stop'?'#e8590c':'#d4a017';
   const opt=(k,v)=>ROLES.map(r=>`<option ${r===v?'selected':''}>${r}</option>`).join('');
-  const sel='font-size:12px;padding:2px 4px;border-radius:6px;border:1px solid var(--bdr2);background:var(--bg);color:var(--txt)';
+  const sel='width:auto;display:inline-block;min-height:0;height:auto;margin:0;font-size:12px;padding:2px 4px;border-radius:6px;border:1px solid var(--bdr2);background:var(--bg);color:var(--txt)';
   return `<div style="background:var(--bg2);border:1px solid var(--bdr);border-left:4px solid ${c};border-radius:10px;padding:9px 10px;margin-bottom:8px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px">
       <b style="font-size:13px;color:var(--txt)">今天：${w}・${a.cyc}</b>
