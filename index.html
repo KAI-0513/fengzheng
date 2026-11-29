@@ -1501,13 +1501,13 @@ async function evalAllCands(){
 }
 // ── 策略檔數（讀試算表 D~G、AG~AH）──────────────────── CLAUDE
 // 課程第六章-1：強勢日、強勢週 0~3 檔＝行情很差的警訊；跳到 20~70 檔＝噴出行情的起點
-const SHEET_ID='12xaBbT8dcnJF3FzMQqUpV0kCc0h7XfUfDWSSG2HH-nI';
+const KITE_SHEET_ID='12xaBbT8dcnJF3FzMQqUpV0kCc0h7XfUfDWSSG2HH-nI';
 let CNT={rows:[],t:''};
 const CNT_COLS=[['d','打工強勢日'],['e','打工日拉回'],['f','上班族強勢週'],['g','上班族週趨勢'],['l','龍頭風箏'],['c','成長期風箏']];
 async function loadCounts(){
   try{
     const q=encodeURIComponent('select A,B,C,D,E,F,G,AG,AH');
-    const r=await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent('工作表1')}&range=A5:AH1003&tq=${q}`);
+    const r=await fetch(`https://docs.google.com/spreadsheets/d/${KITE_SHEET_ID}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent('工作表1')}&range=A5:AH1003&tq=${q}`);
     if(!r.ok)throw new Error('HTTP '+r.status);
     const num=v=>v===''||v==null?null:(isNaN(+v)?null:+v);
     const rows=(await r.text()).trim().split('\n').map(line=>{
