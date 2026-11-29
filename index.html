@@ -307,6 +307,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       </div>
       <div id="wind-dash-head" class="wd-head"></div>
       <div id="wind-dash-body"><div class="empty" style="padding:12px">載入中…</div></div>
+      <div id="cnt-box"></div>
       <div id="wind-dash-foot" style="font-size:11px;color:var(--txt3);margin-top:6px"></div>
     </div>
     <div class="card"><div class="card-title">今日提醒</div><div id="alerts-container"><div class="empty">目前無特別提醒 🎉</div></div></div>
@@ -1327,7 +1328,7 @@ function myRole(){
   const sub=ROLES.includes(r.sub)?r.sub:ROLE_SUB_DEFAULT[main];
   return{main,sub};
 }
-function setRole(k,v){const r=myRole();r[k]=v;if(k==='main'&&!r._subSet)r.sub=ROLE_SUB_DEFAULT[v];if(k==='sub')r._subSet=1;
+function setRole(k,v){let r={};try{r=JSON.parse(localStorage.getItem('fz_role')||'{}')||{};}catch(e){}r[k]=v;if(k==='main'&&!r._subSet)delete r.sub;if(k==='sub')r._subSet=1;
   try{localStorage.setItem('fz_role',JSON.stringify(r));}catch(e){}renderOverview();calcWater();}
 // 副角色（副本）今天該做什麼：依副角色本身的策略和循環
 function subAdvice(sub,cyc,back){
@@ -1515,7 +1516,8 @@ async function evalAllCands(){
 // 課程第六章-1：強勢日、強勢週 0~3 檔＝行情很差的警訊；跳到 20~70 檔＝噴出行情的起點
 const KITE_SHEET_ID='12xaBbT8dcnJF3FzMQqUpV0kCc0h7XfUfDWSSG2HH-nI';
 let CNT={rows:[],t:''};
-const CNT_COLS=[['d','打工強勢日'],['e','打工日拉回'],['f','上班族起漲週'],['g','上班族週趨勢'],['l','龍頭風箏'],['c','成長期風箏']];
+const CNT_GROUPS={'打工型':[['d','強勢日'],['e','日拉回']],'上班族型':[['f','起漲週'],['g','週趨勢']],'成長型':[['l','龍頭'],['c','成長期']]};
+let CNT_TAB='上班族型';
 async function loadCounts(){
   try{
     const q=encodeURIComponent('select A,B,C,D,E,F,G,AG,AH');
@@ -1528,34 +1530,51 @@ async function loadCounts(){
     }).filter(x=>x.d!=null||x.f!=null);
     CNT={rows:rows.slice(-20),t:syncStamp()};
   }catch(e){CNT.err=e.message;}
-  renderOverview();
+  renderCounts();
 }
-function countSignal(){
-  const R=CNT.rows;if(!R.length)return null;
-  const z=R.at(-1),prev=R.slice(-11,-1);
-  const lowPrev=prev.length&&prev.filter(x=>(x.d??0)<=5&&(x.f??0)<=5).length>=3;
-  if((z.l??0)>=5&&(z.l??0)>Math.max(...prev.map(x=>x.l??0),0))return{c:'var(--grn)',t:`🐉 龍頭風箏 ${z.l} 檔、變多了：崩盤是成長型的長線買點，副本可以開始分批`};
-  if((z.d??0)<=3&&(z.f??0)<=3)return{c:'#e8590c',t:`⚠️ 強勢日 ${z.d??0} 檔、起漲週 ${z.f??0} 檔，都只剩 0~3 檔：行情很差的警訊，交易者空手`};
-  if(lowPrev&&((z.d??0)>=20||(z.f??0)>=20))return{c:'var(--grn)',t:`🚀 檔數從低檔跳上 ${Math.max(z.d??0,z.f??0)} 檔：噴出行情的起點`};
-  if((z.d??0)>30)return{c:'#d4a017',t:`🔥 打工型強勢日 ${z.d} 檔（>30）：過熱，別追高`};
-  if((z.d??0)>=20||(z.f??0)>=20)return{c:'var(--grn)',t:`檔數多（強勢日 ${z.d??0}、起漲週 ${z.f??0}）：好公司都在短線策略，行情好`};
-  return{c:'var(--txt2)',t:`檔數普通（強勢日 ${z.d??0}、起漲週 ${z.f??0}）`};
+// 策略檔數走勢圖（風度循環卡片內）：每條線用自己的刻度；方向＝近5天平均 vs 前5天平均
+function renderCounts(){
+  const box=document.getElementById('cnt-box');if(!box)return;
+  const R=CNT.rows;
+  if(!R.length){box.innerHTML=CNT.err?`<div style="font-size:12px;color:var(--txt3);margin-top:10px">策略檔數讀取失敗：${CNT.err}</div>`:'';return;}
+  const W=Math.max(280,(box.clientWidth||600)-22),B=W-12,H=120,avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const data=CNT_GROUPS[CNT_TAB].map(([k,n])=>({n,a:R.filter(r=>r[k]!=null).map(r=>({d:r.date.slice(5),v:r[k]}))}));
+  const X=(i,n)=>12+i*(B-12)/(n-1);
+  const card=({n,a})=>{
+    const L=a.length,head=s=>`<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-size:14px;color:var(--txt)">${n}</b><b style="font-size:24px;color:var(--txt)">${L?a[L-1].v:'—'}</b>${s}</div>`;
+    const wrap=s=>`<div class="cnt-p" style="background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:9px 10px;margin-top:8px">${s}</div>`;
+    const info=s=>`<span class="cnt-t" style="font-size:12px;color:var(--txt2)">${s}</span>`;
+    if(L<2)return wrap(head(info(L?`只有 ${a[0].d} 一天，還看不出方向`:'還沒有紀錄')));
+    let c='var(--txt3)',w='',note='滿 10 天才判斷方向';
+    if(L>=10){const v=a.map(z=>z.v),x=avg(v.slice(-5)),y=avg(v.slice(-10,-5)),d=x-y;
+      [c,w]=d>=.5?['var(--sf)','▲ 變多']:d<=-.5?['var(--nw)','▼ 變少']:['var(--txt3)','－ 持平'];
+      note=`近5天平均 ${x.toFixed(1)}，前5天 ${y.toFixed(1)}`;}
+    const mx=Math.max(1,...a.map(z=>z.v)),Y=v=>98-v/mx*76,hi=a.findIndex(z=>z.v===mx);
+    const pts=a.map((z,i)=>X(i,L).toFixed(1)+','+Y(z.v).toFixed(1)).join(' ');
+    const ticks=[...new Set([0,Math.round((L-1)/2),L-1])],anc=i=>i===0?'start':i===L-1?'end':'middle';
+    return wrap(head((w?`<b style="font-size:15px;color:${c}">${w}</b>`:'')+info(note))+
+    `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;touch-action:pan-y" role="img" aria-label="${n}近${L}天走勢">
+      ${L>=10?`<rect x="${X(L-5,L)}" y="10" width="${B-X(L-5,L)}" height="88" style="fill:${c}" fill-opacity=".1"/>`:''}
+      <line x1="12" x2="${B}" y1="98" y2="98" style="stroke:var(--bdr2)"/>
+      <polygon points="12,98 ${pts} ${B},98" style="fill:var(--blu)" fill-opacity=".1"/>
+      <polyline points="${pts}" fill="none" style="stroke:var(--blu)" stroke-width="2" stroke-linejoin="round"/>
+      ${hi>=0?`<text x="${X(hi,L)}" y="${Y(mx)-6}" text-anchor="${anc(hi)}" font-size="12" style="fill:var(--txt2)">最高 ${mx}</text>`:''}
+      <circle cx="${B}" cy="${Y(a[L-1].v)}" r="4" style="fill:var(--blu)"/>
+      <line class="cnt-l" y1="10" y2="98" style="stroke:var(--txt3)" visibility="hidden"/>
+      ${ticks.map(i=>`<text x="${X(i,L)}" y="115" text-anchor="${anc(i)}" font-size="12" style="fill:var(--txt3)">${a[i].d}</text>`).join('')}
+    </svg>`);
+  };
+  box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:14px"><b style="font-size:13px;color:var(--txt)">策略檔數（近20天）</b><span style="font-size:11px;color:var(--txt3)">🕒 ${CNT.t}</span></div>
+    <div style="display:flex;gap:6px;margin-top:6px">${Object.keys(CNT_GROUPS).map(k=>`<button onclick="CNT_TAB='${k}';renderCounts()" style="flex:1;min-height:40px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--bdr2);${k===CNT_TAB?'background:#1240e0;color:#fff':'background:var(--bg2);color:var(--txt2)'}">${k}</button>`).join('')}</div>`+data.map(card).join('');
+  box.querySelectorAll('.cnt-p').forEach((el,j)=>{
+    const s=el.querySelector('svg'),a=data[j].a;if(!s)return;
+    const t=el.querySelector('.cnt-t'),o=t.textContent,l=el.querySelector('.cnt-l');
+    s.onpointerdown=s.onpointermove=e=>{const r=s.getBoundingClientRect(),i=Math.max(0,Math.min(a.length-1,Math.round(((e.clientX-r.left)/r.width*W-12)/(B-12)*(a.length-1)))),x=X(i,a.length);
+      l.setAttribute('x1',x);l.setAttribute('x2',x);l.setAttribute('visibility','visible');t.textContent=`${a[i].d}：${a[i].v} 檔`;};
+    s.onpointerleave=()=>{l.setAttribute('visibility','hidden');t.textContent=o;};
+  });
 }
-function countsHtml(){
-  const R=CNT.rows;if(!R.length)return CNT.err?`<div style="font-size:11px;color:var(--txt3)">策略檔數讀取失敗：${CNT.err}</div>`:'';
-  const z=R.at(-1),old=R.length>5?R.at(-6):null,sig=countSignal();
-  // 每格：名稱、今天檔數、和5個交易日前比
-  const tile=([k,n])=>{const v=z[k],o=old&&old[k];
-    const tr=v==null||o==null?'':v>o?`<span style="color:var(--grn)">↑</span>`:v<o?`<span style="color:#e8590c">↓</span>`:'';
-    return `<div style="background:var(--bg);border:1px solid var(--bdr);border-radius:8px;padding:6px 4px;text-align:center;min-width:0">
-      <div style="font-size:20px;font-weight:800;line-height:1.1;color:var(--txt)">${v??'—'}<span style="font-size:13px;margin-left:2px">${tr}</span></div>
-      <div style="font-size:11px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n}</div></div>`;};
-  return `<div style="background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:9px 10px;margin-bottom:8px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><b style="font-size:12px;color:var(--txt)">策略檔數</b><span style="font-size:10.5px;color:var(--txt3)">${z.date}・箭頭＝比5天前</span></div>
-    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px">${CNT_COLS.map(tile).join('')}</div>
-    ${sig?`<div style="font-size:12.5px;font-weight:700;color:${sig.c};margin-top:7px">${sig.t}</div>`:''}
-  </div>`;
-}
+window.addEventListener('resize',()=>renderCounts());
 function roleCardHtml(){
   const a=roleAdvice(),w=S.wind||'—';
   const c=a.lvl==='go'?'var(--grn)':a.lvl==='stop'?'#e8590c':'#d4a017';
@@ -1600,7 +1619,7 @@ function renderOverview(){
     <div style="font-size:12px;font-weight:700;color:var(--txt2);margin:2px 0 6px">持股狀況（點一下看詳細・存股不列入）</div>
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
       ${cell(g.sell.length,'該出場','#e8590c',g.sell)}${cell(g.warn.length,'注意','#d4a017',g.warn)}${cell(buyList.length,'可以試試','var(--grn)',buyList,`<div style="font-size:10.5px;color:var(--txt3);margin-top:3px">候選 ${CAND_V.length} 檔，觀望 ${cw}</div>`)}${cell(g.hold.length,'續抱','var(--blu)',g.hold)}
-    </div>`+`<div style="height:8px"></div>`+countsHtml();
+    </div>`;
 }
 // ── 雲端自動同步（取代備份／還原按鈕）──────────────── CLAUDE
 let _lastSig='',_pushT=null,_syncing=false;
