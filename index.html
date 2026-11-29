@@ -3420,6 +3420,9 @@ updateStopOptions();initStratBoxes();
 // 開啟時自動從試算表同步風度（背景執行，不影響畫面）
 setTimeout(()=>syncSheet(),1000);
 setTimeout(()=>loadCounts(),1500);
+// 檔數是收盤後 17:00 才寫進試算表，所以不限盤中：開著就每 5 分鐘重讀，切回這頁也重讀
+setInterval(()=>{if(document.visibilityState==='visible')loadCounts();},5*60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadCounts();});
 setTimeout(async()=>{if(API_URL){loadCodes();await cloudPull();await fetchAllPrices(true);}loadSignals();},1500);
 setInterval(()=>{if(API_URL&&marketOpen()&&document.visibilityState==='visible')fetchAllPrices(true);},30000);
 setInterval(()=>{if(API_URL&&marketOpen()&&document.visibilityState==='visible')syncSheet();},5*60000);
