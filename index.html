@@ -1515,7 +1515,7 @@ async function evalAllCands(){
 // 課程第六章-1：強勢日、強勢週 0~3 檔＝行情很差的警訊；跳到 20~70 檔＝噴出行情的起點
 const KITE_SHEET_ID='12xaBbT8dcnJF3FzMQqUpV0kCc0h7XfUfDWSSG2HH-nI';
 let CNT={rows:[],t:''};
-const CNT_COLS=[['d','打工強勢日'],['e','打工日拉回'],['f','上班族強勢週'],['g','上班族週趨勢'],['l','龍頭風箏'],['c','成長期風箏']];
+const CNT_COLS=[['d','打工強勢日'],['e','打工日拉回'],['f','上班族起漲週'],['g','上班族週趨勢'],['l','龍頭風箏'],['c','成長期風箏']];
 async function loadCounts(){
   try{
     const q=encodeURIComponent('select A,B,C,D,E,F,G,AG,AH');
@@ -1543,16 +1543,17 @@ function countSignal(){
 }
 function countsHtml(){
   const R=CNT.rows;if(!R.length)return CNT.err?`<div style="font-size:11px;color:var(--txt3)">策略檔數讀取失敗：${CNT.err}</div>`:'';
-  const z=R.at(-1),sig=countSignal();
-  const spark=k=>{const v=R.map(x=>x[k]);if(!v.some(n=>n!=null))return'<span style="font-size:10px;color:var(--txt3)">還沒有紀錄</span>';
-    const mx=Math.max(3,...v.map(n=>n??0));
-    return `<svg viewBox="0 0 ${R.length*5} 16" preserveAspectRatio="none" style="width:100%;height:16px;display:block">${v.map((n,i)=>n==null?'':`<rect x="${i*5}" y="${16-Math.max(1,n/mx*16)}" width="4" height="${Math.max(1,n/mx*16)}" rx="1" fill="${i===v.length-1?'var(--blu)':'var(--bdr2)'}"/>`).join('')}</svg>`;};
+  const z=R.at(-1),old=R.length>5?R.at(-6):null,sig=countSignal();
+  // 每格：名稱、今天檔數、和5個交易日前比
+  const tile=([k,n])=>{const v=z[k],o=old&&old[k];
+    const tr=v==null||o==null?'':v>o?`<span style="color:var(--grn)">↑</span>`:v<o?`<span style="color:#e8590c">↓</span>`:'';
+    return `<div style="background:var(--bg);border:1px solid var(--bdr);border-radius:8px;padding:6px 4px;text-align:center;min-width:0">
+      <div style="font-size:20px;font-weight:800;line-height:1.1;color:var(--txt)">${v??'—'}<span style="font-size:13px;margin-left:2px">${tr}</span></div>
+      <div style="font-size:11px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n}</div></div>`;};
   return `<div style="background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:9px 10px;margin-bottom:8px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px"><b style="font-size:12px;color:var(--txt)">策略檔數（近${R.length}天）</b><span style="font-size:10.5px;color:var(--txt3)">${z.date}　🕒 ${CNT.t}</span></div>
-    <div style="display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;align-items:center;font-size:11.5px">
-      ${CNT_COLS.map(([k,n])=>`<span style="color:var(--txt2);white-space:nowrap">${n}</span>${spark(k)}<b style="text-align:right;color:var(--txt);min-width:22px">${z[k]??'—'}</b>`).join('')}
-    </div>
-    ${sig?`<div style="font-size:12px;font-weight:700;color:${sig.c};margin-top:6px">${sig.t}</div>`:''}
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><b style="font-size:12px;color:var(--txt)">策略檔數</b><span style="font-size:10.5px;color:var(--txt3)">${z.date}・箭頭＝比5天前</span></div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px">${CNT_COLS.map(tile).join('')}</div>
+    ${sig?`<div style="font-size:12.5px;font-weight:700;color:${sig.c};margin-top:7px">${sig.t}</div>`:''}
   </div>`;
 }
 function roleCardHtml(){
