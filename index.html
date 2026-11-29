@@ -1320,10 +1320,10 @@ function firstGaleAfterDown(){
 function batchText(){const c=windCycle();return c==='易漲循環'?'3筆':c==='循環交界'?'5筆':'5筆（盤很爛8~10筆）';}
 // 易跌（無風）循環：打工型、上班族型休息；易跌後第一次強風＝主角色回歸，不算休息
 function restNow(){return windCycle()==='易跌循環'&&!firstGaleAfterDown();}
-// 日拉回停損用：買進前5個交易日漲最多的那根紅K
+// 日拉回停損用：買進前5個交易日漲最多（至少5%）的那根紅K
 function bigRed(bars,day){
   const B=bars.filter(b=>b.d<day);let best=null;
-  for(let i=Math.max(1,B.length-5);i<B.length;i++){const g=B[i].c/B[i-1].c-1;if(g>0&&B[i].l&&(!best||g>best.g))best={g,l:B[i].l,d:B[i].d};}
+  for(let i=Math.max(1,B.length-5);i<B.length;i++){const g=B[i].c/B[i-1].c-1;if(g>=0.05&&B[i].l&&(!best||g>best.g))best={g,l:B[i].l,d:B[i].d};}
   return best;
 }
 
@@ -1484,7 +1484,9 @@ function entryRules(sk,x,stratLabel){
   const p=x.price,down=p<x.prev,wUp=x.wH&&x.wH[2]>x.wH[1],low5=p<=x.ma5*1.02;
   const up=x.low20?p/x.low20-1:0,far=(sk==='D1'||sk==='D2')&&up>0.2;
   if(far)R('warn',`離起漲點已漲${(up*100).toFixed(0)}%（超過20%），波動大，別追`);
-  if(sk==='D1')B(down&&!far,'今天下跌、離起漲點20%內 → 可以分批','等下跌的日子再買');
+  if(sk==='D1'){const br=x.bars&&x.bars.length&&bigRed(x.bars,x.bars.at(-1).d),under=br&&p<br.l;   // 買在停損線下面等於一買就要停損
+    if(under)R('warn',`已跌破前面大漲紅K低點（${br.l.toFixed(1)}），是停損的位置，不買`);
+    else B(down&&!far,'今天下跌、離起漲點20%內 → 可以分批',down?'離起漲點太遠':'等下跌的日子再買');}
   if(sk==='D2')B(!down&&!far,'紅K、離起漲點20%內 → 可試（10點後）',down?'今天綠K':'離起漲點太遠');
   if(sk==='W1'){const turn=x.wH&&x.wH[2]>0&&(x.wH[1]<=0||x.wH[0]<=0);
     if(!turn)R('',x.wH&&x.wH[2]>0?'週MACD已紅多週，成本風險較高':'週MACD柱未翻紅');
