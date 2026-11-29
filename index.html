@@ -1535,11 +1535,11 @@ function countSignal(){
   const z=R.at(-1),prev=R.slice(-11,-1);
   const lowPrev=prev.length&&prev.filter(x=>(x.d??0)<=5&&(x.f??0)<=5).length>=3;
   if((z.l??0)>=5&&(z.l??0)>Math.max(...prev.map(x=>x.l??0),0))return{c:'var(--grn)',t:`🐉 龍頭風箏 ${z.l} 檔、變多了：崩盤是成長型的長線買點，副本可以開始分批`};
-  if((z.d??0)<=3&&(z.f??0)<=3)return{c:'#e8590c',t:`⚠️ 強勢日 ${z.d??0} 檔、強勢週 ${z.f??0} 檔，都只剩 0~3 檔：行情很差的警訊，交易者空手`};
+  if((z.d??0)<=3&&(z.f??0)<=3)return{c:'#e8590c',t:`⚠️ 強勢日 ${z.d??0} 檔、起漲週 ${z.f??0} 檔，都只剩 0~3 檔：行情很差的警訊，交易者空手`};
   if(lowPrev&&((z.d??0)>=20||(z.f??0)>=20))return{c:'var(--grn)',t:`🚀 檔數從低檔跳上 ${Math.max(z.d??0,z.f??0)} 檔：噴出行情的起點`};
   if((z.d??0)>30)return{c:'#d4a017',t:`🔥 打工型強勢日 ${z.d} 檔（>30）：過熱，別追高`};
-  if((z.d??0)>=20||(z.f??0)>=20)return{c:'var(--grn)',t:`檔數多（強勢日 ${z.d??0}、強勢週 ${z.f??0}）：好公司都在短線策略，行情好`};
-  return{c:'var(--txt2)',t:`檔數普通（強勢日 ${z.d??0}、強勢週 ${z.f??0}）`};
+  if((z.d??0)>=20||(z.f??0)>=20)return{c:'var(--grn)',t:`檔數多（強勢日 ${z.d??0}、起漲週 ${z.f??0}）：好公司都在短線策略，行情好`};
+  return{c:'var(--txt2)',t:`檔數普通（強勢日 ${z.d??0}、起漲週 ${z.f??0}）`};
 }
 function countsHtml(){
   const R=CNT.rows;if(!R.length)return CNT.err?`<div style="font-size:11px;color:var(--txt3)">策略檔數讀取失敗：${CNT.err}</div>`:'';
