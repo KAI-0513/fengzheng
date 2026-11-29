@@ -2,13 +2,14 @@
   "date": "2026/11/27",
   "wind": "陣風",
   "worker_strong_week": [
-    "2"
+    "2",
+    "3",
+    "8"
   ],
-  "worker_week_trend": [
-    "南電",
-    "台光電"
-  ],
+  "worker_week_trend": [],
   "boss_week_pullback": [
+    "南電",
+    "台光電",
     "群聯"
   ],
   "boss_cheap_buy": [],
@@ -18,13 +19,14 @@
       "date": "2026/11/27",
       "wind": "陣風",
       "worker_strong_week": [
-        "2"
+        "2",
+        "3",
+        "8"
       ],
-      "worker_week_trend": [
-        "南電",
-        "台光電"
-      ],
+      "worker_week_trend": [],
       "boss_week_pullback": [
+        "南電",
+        "台光電",
         "群聯"
       ],
       "boss_cheap_buy": [],
@@ -51,8 +53,6 @@
       "boss_week_pullback": [],
       "boss_cheap_buy": [],
       "top6_volume": [
-        "智聯服務",
-        "禾榮科",
         "智聯服務"
       ]
     },
@@ -86,10 +86,10 @@
       ],
       "worker_week_trend": [],
       "boss_week_pullback": [],
-      "boss_cheap_buy": [
+      "boss_cheap_buy": [],
+      "top6_volume": [
         "大國鋼"
-      ],
-      "top6_volume": []
+      ]
     },
     {
       "date": "2026/11/19",
@@ -99,11 +99,9 @@
       ],
       "worker_week_trend": [],
       "boss_week_pullback": [],
-      "boss_cheap_buy": [
-        "大國鋼"
-      ],
+      "boss_cheap_buy": [],
       "top6_volume": [
-        "雷笛克光學"
+        "大國鋼"
       ]
     }
   ]
