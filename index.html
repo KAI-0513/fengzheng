@@ -1377,7 +1377,7 @@ function holdRules(p,x){
   const wkDown=x.wC<x.wP,wMacdDn=x.wH&&x.wH[2]<x.wH[1];
   // 放出風箏後的共同賣法
   const afterKite=()=>{
-    if(peak>=12&&P<=11)R('sell',`最高賺過${peak.toFixed(1)}%，快跌回+10% → 一律賺錢先賣`);
+    if(peak>=12&&P<=11)R('sell',(P>=8?`最高賺過${peak.toFixed(1)}%，快跌回+10% → 一律賺錢先賣`:`放出風箏後（最高+${peak.toFixed(1)}%）已跌回${P>=0?'+':''}${P.toFixed(1)}% → 跌破+10%就該賣，立刻處理`));
     if(wkDown)R(fri?'sell':'warn',`本週收盤低於上週五${fri?' → 停利':'（週五收盤確認）'}`);
     if(u5)R('sell',`跌破5日線（${x.ma5.toFixed(1)}）→ 停利`);
     if(!r.some(z=>z.lvl==='sell'||z.lvl==='warn'))R('ok','風箏飛中：守5日線、週五高於上週五');
@@ -1432,7 +1432,7 @@ function holdRules(p,x){
   }
   if(boss){
     if(flown){
-      if(peak>=12&&P<=11)R('sell',`最高賺過${peak.toFixed(1)}%，快跌回+10% → 賺錢先賣`);
+      if(peak>=12&&P<=11)R('sell',(P>=8?`最高賺過${peak.toFixed(1)}%，快跌回+10% → 一律賺錢先賣`:`放出風箏後（最高+${peak.toFixed(1)}%）已跌回${P>=0?'+':''}${P.toFixed(1)}% → 跌破+10%就該賣，立刻處理`));
       if(wkDown)R(fri?'sell':'warn',`本週收盤低於上週五${fri?' → 停利':'（週五確認）'}`);
       if(wMacdDn)R(fri?'sell':'warn',`週MACD柱往下${fri?' → 停利':'（週五確認）'}`);
     }else{
@@ -1442,7 +1442,7 @@ function holdRules(p,x){
     if(x.mH){const t=new Date(),end=new Date(t.getFullYear(),t.getMonth()+1,0).getDate()-t.getDate()<=2,shrink=x.mH[1]<x.mH[0];
       R(shrink?(end?'sell':'warn'):'ok',shrink?`月MACD柱往下${end?' → 月底確認，離場':'（月底再確認）'}`:'月MACD柱沒往下');}
     if(P>=5)R('','已賺5%以上，原則不加碼');
-    else if(P<=-5)R('buy',`低於成本${(-P).toFixed(1)}% → 可加碼一批（${windCycle()} 分${batchText()}）`);
+    else if(P<=-5&&!r.some(z=>z.lvl==='sell'))R('buy',`低於成本${(-P).toFixed(1)}% → 可加碼一批（${windCycle()} 分${batchText()}）`);
   }
   return{r,P,days,flown};
 }
