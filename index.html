@@ -2120,7 +2120,33 @@ function setCandTab(tab){
   });
   renderCandidates();
 }
+// ── 近一週上榜紀錄：試算表最近 5 個交易日，每檔上了哪個型幾次、成值 TOP6 幾次 ──
+const CW_DAYS=5;
+const CW_TYPES=[['worker_day_strong','打工強勢日','#7c3aed'],['worker_day_pullback','打工日拉回','#7c3aed'],['worker_strong_week','上班族起漲週','#ff9900'],['worker_week_trend','上班族週趨勢','#ff9900'],['boss_week_pullback','老闆週拉回','#0dd2a5'],['boss_cheap_buy','老闆廉價收購','#0dd2a5'],['top6_volume','成值','#666666']];
+function candWeek(){
+  const days=[...((candData&&candData.recent)||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,CW_DAYS),m=new Map();
+  days.forEach(d=>CW_TYPES.forEach(([k])=>new Set(d[k]||[]).forEach(n=>{
+    if(!n)return;if(!m.has(n))m.set(n,{});const o=m.get(n);(o[k]=o[k]||[]).push(d.date.slice(5));})));
+  return{days,m};
+}
+function candWeekTags(o){
+  return CW_TYPES.filter(([k])=>o&&o[k]).map(([k,l,c])=>`<span title="${o[k].join('、')}" style="display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin:2px 4px 0 0;border:1px solid ${c};color:var(--txt)">${l} ${o[k].length}次</span>`).join('');
+}
+function renderCandWeek(){
+  const el=document.getElementById('cand-content');if(!el)return;
+  let box=document.getElementById('cand-week');
+  if(!box){box=document.createElement('div');box.id='cand-week';el.insertAdjacentElement('afterend',box);}
+  const{days,m}=candWeek();if(!days.length){box.innerHTML='';return;}
+  const typ=o=>CW_TYPES.slice(0,6).reduce((t,[k])=>t+(o[k]?o[k].length:0),0),top=o=>o.top6_volume?o.top6_volume.length:0;
+  const list=[...m].sort((a,b)=>typ(b[1])-typ(a[1])||top(b[1])-top(a[1]));
+  const open=box.querySelector('details')?box.querySelector('details').open:true;
+  box.innerHTML=`<details ${open?'open':''} style="background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:11px 14px;margin-bottom:8px">
+    <summary style="cursor:pointer;font-size:14px;font-weight:700;color:var(--txt)">近一週上榜紀錄（${days.at(-1).date.slice(5)}～${days[0].date.slice(5)}，${days.length} 個交易日，${list.length} 檔）</summary>
+    ${list.map(([n,o])=>`<div style="display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--bdr);margin-top:6px"><b style="flex:0 0 88px;font-size:13px;color:var(--txt)">${n}</b><div>${candWeekTags(o)}</div></div>`).join('')}
+  </details>`;
+}
 function renderCandidates(){
+  renderCandWeek();const cw=candWeek();
   const el=document.getElementById('cand-content');
   if(!candData||!el)return;
   let stocks=[],subtitle='';
@@ -2159,6 +2185,7 @@ function renderCandidates(){
           </div>
           <span style="font-size:11px;padding:2px 8px;border-radius:99px;background:${badgeBg};color:${badgeC};border:1px solid ${badgeC}">${sc}</span>
         </div>
+        ${cw.days.length?`<div style="margin-top:4px"><span style="font-size:11px;color:var(--txt3);margin-right:4px">近一週</span>${candWeekTags(cw.m.get(s.name))}</div>`:''}
         <div id="${tid}-v" data-code="${code}" data-name="${s.name}" data-strat="${s.strat}" style="margin-top:5px;font-size:12px;color:var(--txt3)">${code&&code!=='0'?'判斷中…':''}</div>
         <div id="${tid}" style="margin-top:6px;font-size:11px;color:var(--txt3)">▶ 點擊看K線</div>
       </div>`;
