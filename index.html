@@ -296,7 +296,6 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     <div class="card" id="ix-card">
       <div class="card-title">大盤</div>
       <div id="role-box"></div>
-      <div id="ix-box"><div style="font-size:12px;color:var(--txt3)">載入中…</div></div>
       <div id="wind-dash-card" style="margin-top:12px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
           <div class="card-title" style="margin-bottom:0">風度循環</div>
@@ -309,6 +308,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         <div id="wind-dash-body"><div class="empty" style="padding:12px">載入中…</div></div>
         <div id="wind-dash-foot" style="font-size:11px;color:var(--txt3);margin-top:6px"></div>
       </div>
+      <details class="fold" data-fold="macd" ontoggle="foldSave(this)"><summary>大盤 MACD（櫃買／加權）<span id="ix-sum"></span></summary><div id="ix-box"><div style="font-size:12px;color:var(--txt3)">載入中…</div></div></details>
       <details class="fold" data-fold="cnt" ontoggle="foldSave(this);renderCounts()"><summary>策略檔數（近20天）</summary><div id="cnt-box"></div></details>
       <div class="alert" id="wind-advice-box" style="display:none"></div>
     </div>
@@ -3600,6 +3600,8 @@ async function renderIndexMacd(){
     box.innerHTML=`<div style="font-size:13px;font-weight:700;padding:8px 10px;border-radius:8px;margin-bottom:6px;${hit?'background:rgba(224,36,36,.1);color:#e02424':'background:var(--bg3);color:var(--txt2)'}">${msg}</div>
       ${rows}
       <div style="font-size:11px;color:var(--txt3);margin-top:6px">MACD 柱：紅＝0 以上、綠＝0 以下，淡色＝比前一根短，黑框＝最新一根<br>${f?`資料 ${f.date}${f.time?' '+f.time:''}`:''}${[ix.otc,ix.tse].some(o=>o&&o.intra)?'｜<b style="color:#c77700">盤中，收盤前可能變回來</b>':''}${est?`｜櫃買週線為估算（只有 ${est} 週）`:''}｜只是觀察提醒，風度規則照舊</div>`;
+    if(!m.ok)setTimeout(renderIndexMacd,10000);   // 中繼偶爾連不上，資料不齊就再抓
+    const sm=document.getElementById('ix-sum');if(sm)sm.innerHTML=hit?'<b style="margin-left:8px;font-size:12px;color:#e02424">🔔 試單符合</b>':'';
     const dot=o=>o?`<span style="color:${o.red?R:G}!important">${o.red?'紅':'綠'}${o.turn?'1':o.grow?'↑':'↓'}</span>`:'<span style="color:#999">－</span>';
     pill.innerHTML=list.map(([k,n])=>`<div>${n[0]} 日${dot(ix[k]&&ix[k].D)} 週${dot(ix[k]&&ix[k].W)}</div>`).join('');
     pill.style.display='';pill.style.boxShadow=hit?'0 0 0 2px #ffd400':'none';
