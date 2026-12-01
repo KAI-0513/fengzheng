@@ -2032,11 +2032,12 @@ async function pcScore(c){
   const grp=t=>{const a=[];G.push({t,a});return(max,got,n,why)=>a.push({max,got:typeof got==='function'?got:got==null?null:got===true?max:got===false?0:got,n,why:why||''});};
   // 選股
   if(!stock){
+    try{await loadCandHist();}catch(e){}
     const P=grp('選股'),cw=candWeek(),key=[...cw.m.keys()].find(n=>n===name||STOCK_MAP_STATIC[n]===code),o=key?cw.m.get(key):null,t=cwTypes(o),ready=cw.days.length>0;
-    P(2,ready?!!o:null,'營收創高',o?'近 5 個交易日上過榜（上榜的都是營收創高）':'近 5 日沒上榜，營收請自己看');
-    P(1,ready?t.length>0:null,'有進型',t.map(z=>z[1]).join('、')||'近一週沒有進任何型');
-    P(1,ready?!!(o&&o.top6_volume):null,'成值前 6',o&&o.top6_volume?`近一週 ${o.top6_volume.length} 次`:'近一週沒有');
-    P(1,ready?cwBoth(o):null,'進型又進成值前 6','兩個同時有，再加 1 分');
+    P(2,ready?!!o:null,'營收創高',o?'近期上過榜（上榜的都是營收創高）':'近期沒上榜，營收請自己看');
+    P(1,ready?t.length>0:null,'有進型',t.map(z=>`${z[1]}（${CW_WIN(z[0])} 天內 ${o[z[0]].length} 次）`).join('、')||'近期沒有進任何型（打工 5 天、上班族 10 天、老闆 20 天）');
+    P(1,ready?!!(o&&o.top6_volume):null,'成值前 6',o&&o.top6_volume?`近 5 天 ${o.top6_volume.length} 次`:'近 5 天沒有');
+    P(1,ready?cwBoth(o):null,'進型又進成值前 6','5 天內兩個都有，再加 1 分');
     P(1,ready?t.some(([k])=>({D1:'worker_day_pullback',D2:'worker_day_strong',W1:'worker_week_trend',W2:'worker_strong_week',B1:'boss_week_pullback',B2:'boss_cheap_buy'})[sk]===k):null,'型跟這筆人格一致',SK_NAME[sk]);
   }
   // 大盤
@@ -2492,22 +2493,44 @@ function setCandTab(tab){
   });
   renderCandidates();
 }
-// ── 近一週上榜紀錄：試算表最近 5 個交易日，每檔上了哪個型幾次、成值 TOP6 幾次 ──
-const CW_DAYS=5;
+// ── 近期上榜紀錄：照操作週期看不同天數（打工 5、上班族 10、老闆 20、成值 5 個交易日）──
+const CW_WIN=k=>k.startsWith('boss')?20:k==='worker_strong_week'||k==='worker_week_trend'?10:5;
+// 中繼只給 10 天，老闆型要 20 天，直接從試算表讀（約 2.4 KB，名單日期沒變就不重讀）
+let CW_HIST=[],_cwT=0,_cwFly=null;
+function loadCandHist(){
+  const need=candData&&candData.date||'';
+  if(CW_HIST.length&&(CW_HIST[0].date>=need||Date.now()-_cwT<10*60000))return Promise.resolve();
+  if(_cwFly)return _cwFly;
+  return _cwFly=(async()=>{
+    const q='select A,B,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,AB,AC,AD,AE,AF,AG order by A desc, B desc limit 20';
+    const r=await fetch(`https://docs.google.com/spreadsheets/d/${KITE_SHEET_ID}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent('工作表1')}&range=A5:AG1003&tq=${encodeURIComponent(q)}`,{signal:AbortSignal.timeout(15000)});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const K=['worker_day_strong','worker_day_pullback','worker_strong_week','worker_week_trend','boss_week_pullback','boss_cheap_buy'];
+    const out=(await r.text()).trim().split('\n').map(l=>{
+      const c=(l.match(/"((?:[^"]|"")*)"/g)||[]).map(z=>z.slice(1,-1).replace(/""/g,'"')),d=`${c[0]}/${c[1]}`;
+      if(!/^\d{4}\/\d\d\/\d\d$/.test(d))return null;
+      const o={date:d};K.forEach((k,i)=>{o[k]=c.slice(2+i*3,5+i*3).filter(Boolean);});o.top6_volume=c.slice(20,26).filter(Boolean);return o;}).filter(Boolean);
+    _cwT=Date.now();if(out.length)CW_HIST=out;
+    if(document.getElementById('sec-history').classList.contains('active'))renderCandidates();
+  })().catch(()=>{_cwT=Date.now();}).finally(()=>{_cwFly=null;});
+}
 const CW_TYPES=[['worker_day_strong','打工強勢日','#7c3aed'],['worker_day_pullback','打工日拉回','#7c3aed'],['worker_strong_week','上班族起漲週','#ff9900'],['worker_week_trend','上班族週趨勢','#ff9900'],['boss_week_pullback','老闆週拉回','#0dd2a5'],['boss_cheap_buy','老闆廉價收購','#0dd2a5'],['top6_volume','成值','#666666']];
 function candWeek(){
-  const days=[...((candData&&candData.recent)||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,CW_DAYS),m=new Map();
-  days.forEach(d=>CW_TYPES.forEach(([k])=>new Set(d[k]||[]).forEach(n=>{
-    if(!n)return;if(!m.has(n))m.set(n,{});const o=m.get(n);(o[k]=o[k]||[]).push(d.date.slice(5));})));
+  const by=new Map();[...CW_HIST,...((candData&&candData.recent)||[])].forEach(d=>by.set(d.date,d));
+  const days=[...by.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20),m=new Map();
+  CW_TYPES.forEach(([k])=>days.slice(0,CW_WIN(k)).forEach((d,i)=>new Set(d[k]||[]).forEach(n=>{
+    if(!n)return;if(!m.has(n))m.set(n,{});const o=m.get(n);(o[k]=o[k]||[]).push(d.date.slice(5));
+    if(i<5&&k!=='top6_volume')o._near=1;})));   // 5 天內進過型，才跟成值前 6 比
   return{days,m};
 }
+const cwN=(k,days)=>Math.min(CW_WIN(k),days||CW_WIN(k));
 function candWeekTags(o){
-  const tag=a=>a.filter(([k])=>o&&o[k]).map(([k,l,c])=>`<span title="${o[k].join('、')}" style="display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin:2px 4px 0 0;border:1px solid ${c};color:var(--txt)">${l} ${o[k].length}次</span>`).join('');
+  const tag=a=>a.filter(([k])=>o&&o[k]).map(([k,l,c])=>`<span title="${o[k].join('、')}" style="display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin:2px 4px 0 0;border:1px solid ${c};color:var(--txt)">${l} ${o[k].length}次／${cwN(k,new Set([...CW_HIST,...((candData&&candData.recent)||[])].map(d=>d.date)).size)}天</span>`).join('');
   return tag(CW_TYPES.slice(0,6))+cwMarks(o)+tag(CW_TYPES.slice(6));
 }
 // 有進型：型名後面加紅字「創高」；同一週又進成值 TOP6 再多標一個（同一天會註明）
 const cwTypes=o=>CW_TYPES.slice(0,6).filter(([k])=>o&&o[k]);
-const cwBoth=o=>cwTypes(o).length>0&&!!o.top6_volume;
+const cwBoth=o=>!!(o&&o._near&&o.top6_volume);
 function cwMarks(o){
   const t=cwTypes(o);if(!t.length)return'';
   const same=o.top6_volume&&t.some(([k])=>o[k].some(d=>o.top6_volume.includes(d)));
@@ -2523,12 +2546,12 @@ function renderCandWeek(){
   const list=[...m].sort((a,b)=>cwBoth(b[1])-cwBoth(a[1])||typ(b[1])-typ(a[1])||top(b[1])-top(a[1]));
   const open=box.querySelector('details')?box.querySelector('details').open:true;
   box.innerHTML=`<details ${open?'open':''} style="background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:11px 14px;margin-bottom:8px">
-    <summary style="cursor:pointer;font-size:14px;font-weight:700;color:var(--txt)">近一週上榜紀錄（${days.at(-1).date.slice(5)}～${days[0].date.slice(5)}，${days.length} 個交易日，${list.length} 檔）</summary>
+    <summary style="cursor:pointer;font-size:14px;font-weight:700;color:var(--txt)">近期上榜紀錄（打工 ${cwN('worker_day_strong',days.length)} 天・上班族 ${cwN('worker_strong_week',days.length)} 天・老闆 ${cwN('boss_cheap_buy',days.length)} 天・成值 ${cwN('top6_volume',days.length)} 天，到 ${days[0].date.slice(5)}，${list.length} 檔）</summary>
     ${list.map(([n,o])=>`<div style="display:flex;gap:10px;padding:6px ${cwTypes(o).length?'8px':'0'};border-top:1px solid var(--bdr);margin-top:6px${cwBoth(o)?';background:rgba(224,36,36,.08);border-radius:8px':''}"><b style="flex:0 0 ${cwTypes(o).length?80:88}px;font-size:13px;color:var(--txt)">${n}</b><div>${candWeekTags(o)}</div></div>`).join('')}
   </details>`;
 }
 function renderCandidates(){
-  renderCandWeek();const cw=candWeek();
+  loadCandHist();renderCandWeek();const cw=candWeek();
   const el=document.getElementById('cand-content');
   if(!candData||!el)return;
   let stocks=[],subtitle='';
@@ -2567,7 +2590,7 @@ function renderCandidates(){
           </div>
           <span style="font-size:11px;padding:2px 8px;border-radius:99px;background:${badgeBg};color:${badgeC};border:1px solid ${badgeC}">${sc}</span>
         </div>
-        ${cw.days.length?`<div style="margin-top:4px"><span style="font-size:11px;color:var(--txt3);margin-right:4px">近一週</span>${candWeekTags(cw.m.get(s.name))}</div>`:''}
+        ${cw.days.length?`<div style="margin-top:4px"><span style="font-size:11px;color:var(--txt3);margin-right:4px">近期</span>${candWeekTags(cw.m.get(s.name))}</div>`:''}
         <div id="${tid}-v" data-code="${code}" data-name="${s.name}" data-strat="${s.strat}" style="margin-top:5px;font-size:12px;color:var(--txt3)">${code&&code!=='0'?'判斷中…':''}</div>
         <div id="${tid}" style="margin-top:6px;font-size:11px;color:var(--txt3)">▶ 點擊看K線</div>
       </div>`;
@@ -3947,9 +3970,10 @@ async function advStockSec({code,name}){
   }
   if(!q.p&&x)add('warn','即時報價抓不到，用K線最後一筆價格');
   L.unshift(...await advFullLines(code));
+  try{await loadCandHist();}catch(e){}
   const cw=candWeek(),key=[...cw.m.keys()].find(n=>n===name||STOCK_MAP_STATIC[n]===code);
-  if(!cw.days.length)add('na','近一週上榜：沒有資料');
-  else{const o=key&&cw.m.get(key);add('',`精選名單近一週（創高前 3＋成值前 6，${cw.days.at(-1).date.slice(5)}～${cw.days[0].date.slice(5)}）：${o?CW_TYPES.filter(([k])=>o[k]).map(([k,l])=>`${l} ${o[k].length}次`).join('、'):'沒有上榜'}`);
+  if(!cw.days.length)add('na','近期上榜：沒有資料');
+  else{const o=key&&cw.m.get(key);add('',`精選名單近期（創高前 3＋成值前 6，到 ${cw.days[0].date.slice(5)}）：${o?CW_TYPES.filter(([k])=>o[k]).map(([k,l])=>`${l} ${o[k].length}次／${cwN(k,cw.days.length)}天`).join('、'):'沒有上榜'}`);
     const now=CW_TYPES.filter(([k])=>((candData||{})[k]||[]).some(n=>n===name||STOCK_MAP_STATIC[n]===code)).map(z=>z[1]);
     add('',`精選名單（${candData.date}）：${now.length?now.join('、'):'不在名單上'}`);}
   secs.push([`${name}（${code}）`,L]);
