@@ -2511,7 +2511,7 @@ function loadCandHist(){
       if(!/^\d{4}\/\d\d\/\d\d$/.test(d))return null;
       const o={date:d};K.forEach((k,i)=>{o[k]=c.slice(2+i*3,5+i*3).filter(Boolean);});o.top6_volume=c.slice(20,26).filter(Boolean);return o;}).filter(Boolean);
     _cwT=Date.now();if(out.length)CW_HIST=out;
-    if(document.getElementById('sec-history').classList.contains('active'))renderCandidates();
+    renderCandidates();
   })().catch(()=>{_cwT=Date.now();}).finally(()=>{_cwFly=null;});
 }
 const CW_TYPES=[['worker_day_strong','打工強勢日','#7c3aed'],['worker_day_pullback','打工日拉回','#7c3aed'],['worker_strong_week','上班族起漲週','#ff9900'],['worker_week_trend','上班族週趨勢','#ff9900'],['boss_week_pullback','老闆週拉回','#0dd2a5'],['boss_cheap_buy','老闆廉價收購','#0dd2a5'],['top6_volume','成值','#666666']];
