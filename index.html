@@ -301,7 +301,13 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
           <div id="sync-status" style="font-size:11px;color:var(--txt2)"></div>
         </div>
       </div>
-      <div id="role-box"></div>
+      <div id="my-card">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;margin-bottom:6px">
+          <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><div class="card-title" style="margin-bottom:0">我的持股</div><span style="font-size:12px;color:var(--txt2)"><b id="m-pos" style="font-size:17px;color:var(--txt)">0</b> 檔持倉</span><span id="m-plans" style="display:none">0</span></div>
+          <div><span style="font-size:12px;color:var(--txt2)">帳面損益</span> <b id="m-pnl" style="font-size:18px;color:var(--sf)">+0</b></div>
+        </div>
+        <div id="ov-box"><div style="font-size:12px;color:var(--txt3)">載入中…</div></div>
+      </div>
       <div id="wind-dash-card" style="margin-top:12px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
           <div class="card-title" style="margin-bottom:0">風度循環</div>
@@ -320,13 +326,8 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       <div class="alert" id="wind-advice-box" style="display:none"></div>
     </div>
     <div class="card">
-      <div class="card-title">我的持股</div>
-      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px">
-        <div><b id="m-pos" style="font-size:22px;color:var(--txt)">0</b> <span style="font-size:12px;color:var(--txt2)">檔持倉</span><span id="m-plans" style="display:none">0</span></div>
-        <div><span style="font-size:12px;color:var(--txt2)">帳面損益</span> <b id="m-pnl" style="font-size:22px;color:var(--sf)">+0</b></div>
-      </div>
-      <div id="ov-box" style="margin-bottom:8px"><div style="font-size:12px;color:var(--txt3)">載入中…</div></div>
-      <div style="font-size:12px;font-weight:700;color:var(--txt2);margin:10px 0 6px">要處理的提醒</div>
+      <div id="role-box"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--txt2);margin:8px 0 6px">要處理的提醒</div>
       <div id="alerts-container"><div class="empty">目前無特別提醒 🎉</div></div>
     </div>
     <details class="card fold" data-fold="note" ontoggle="foldSave(this)"><summary>快速筆記</summary>
@@ -1874,14 +1875,13 @@ function roleCardHtml(){
   const c=a.lvl==='go'?'var(--grn)':a.lvl==='stop'?'#e8590c':'#d4a017';
   const opt=(k,v)=>ROLES.map(r=>`<option ${r===v?'selected':''}>${r}</option>`).join('');
   const sel='width:auto;display:inline-block;min-height:0;height:auto;margin:0;font-size:12px;padding:2px 4px;border-radius:6px;border:1px solid var(--bdr2);background:var(--bg);color:var(--txt)';
-  return `<div style="background:var(--bg2);border:1px solid var(--bdr);border-left:4px solid ${c};border-radius:10px;padding:9px 10px;margin-bottom:8px">
+  return `<div style="background:var(--bg2);border:1px solid var(--bdr);border-left:4px solid ${c};border-radius:10px;padding:6px 10px;margin-bottom:6px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px">
       <b style="font-size:13px;color:var(--txt)">今天：${w}・${a.cyc}</b>
       <span style="font-size:11px;color:var(--txt3)">主 <select style="${sel}" onchange="setRole('main',this.value)">${opt('main',a.main)}</select> 副 <select style="${sel}" onchange="setRole('sub',this.value)">${opt('sub',a.sub)}</select></span>
     </div>
     <div style="font-size:13.5px;font-weight:700;color:${c};line-height:1.5">${a.act}</div>
-    <div style="font-size:12px;color:var(--txt2);margin-top:3px">${a.subAct}</div>
-    <div style="font-size:12px;color:var(--txt2);margin-top:3px">建議總水位上限：<b style="color:var(--txt)">${a.lim}%</b>（主角色 50~100%、副角色約 3 成）</div>
+    <div style="font-size:12px;color:var(--txt2);margin-top:2px">建議總水位上限：<b style="color:var(--txt)">${a.lim}%</b>（主角色 50~100%、副角色約 3 成）｜${a.subAct}</div>
   </div>`;
 }
 function renderOverview(){
@@ -1899,22 +1899,21 @@ function renderOverview(){
   const wc=k=>(WCFG[k]&&WCFG[k].cls)||'';
   const cb=CAND_V.filter(c=>c.v==='可以試試').map(c=>`${esc(c.name)}<span style="opacity:.6">・候選</span>`),cr=CAND_V.filter(c=>c.v==='休息').length,cw=CAND_V.length-cb.length-cr;
   const buyList=g.buy.concat(cb);
-  const cell=(n,label,c,list,extra)=>`<div onclick="document.querySelector('.tab-item:nth-child(${label==='可以試試'&&!g.buy.length&&cb.length?3:2})').click()" style="cursor:pointer;background:var(--bg2);border:1px solid var(--bdr);border-top:3px solid ${c};border-radius:10px;padding:9px 8px;min-width:0">
-      <div style="font-size:26px;font-weight:800;line-height:1;color:${c}">${n}</div>
-      <div style="font-size:12px;font-weight:700;color:var(--txt);margin:3px 0 4px">${label}</div>
+  const cell=(n,label,c,list,extra)=>`<div onclick="document.querySelector('.tab-item:nth-child(${label==='可以試試'&&!g.buy.length&&cb.length?3:2})').click()" style="cursor:pointer;background:var(--bg2);border:1px solid var(--bdr);border-top:3px solid ${c};border-radius:10px;padding:5px 8px 6px;min-width:0">
+      <div style="display:flex;align-items:baseline;gap:2px 5px;flex-wrap:wrap;margin-bottom:2px"><span style="font-size:20px;font-weight:800;line-height:1.1;color:${c}">${n}</span><span style="font-size:12px;font-weight:700;color:var(--txt)">${label}</span></div>
       <div style="font-size:11px;color:var(--txt2);line-height:1.45;word-break:break-all">${list.join('、')||'—'}</div>${extra||''}</div>`;
   const ck=candData&&candData.date?[candData.date,w,cyc,restNow()].join('|'):'';
   if(ck&&CAND_SRC!==ck){CAND_SRC=ck;CAND_V=[];evalAllCands();evalCandidates();}   // 風度或循環變了要重判
   const adv=(WCFG[w]&&WCFG[w].advice||'').replace(/^.{2}：/,'');
   const rb=document.getElementById('role-box');if(rb)rb.innerHTML=roleCardHtml();
   box.innerHTML=`
-    <div style="display:flex;gap:6px;margin-bottom:8px">
-      <button onclick="openPreCheck()" style="flex:1;min-height:42px;border-radius:10px;border:0;background:#1240e0;color:#fff;font-size:14px;font-weight:700;cursor:pointer">🩺 下單前體檢</button>
-      <button onclick="showCloseReminder()" style="flex:1;min-height:42px;border-radius:10px;border:1px solid var(--bdr2);background:var(--bg2);color:var(--txt);font-size:14px;font-weight:700;cursor:pointer">🔔 收盤前檢查</button>
-    </div>
-    <div style="font-size:12px;font-weight:700;color:var(--txt2);margin:2px 0 6px">持股狀況（點一下看詳細・存股不列入）</div>
+    <div style="font-size:11px;color:var(--txt3);margin-bottom:4px">點一下看詳細・存股不列入</div>
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
       ${cell(g.sell.length,'該出場','#e8590c',g.sell)}${cell(g.warn.length,'注意','#d4a017',g.warn)}${cell(buyList.length,'可以試試','var(--grn)',buyList,`<div style="font-size:10.5px;color:var(--txt3);margin-top:3px">候選 ${CAND_V.length} 檔${cr?`，休息 ${cr}`:''}，觀望 ${cw}</div>`)}${cell(g.hold.length,'續抱','var(--blu)',g.hold)}
+    </div>
+    <div style="display:flex;gap:6px;margin-top:6px">
+      <button onclick="openPreCheck()" style="flex:1;min-height:36px;border-radius:10px;border:0;background:#1240e0;color:#fff;font-size:14px;font-weight:700;cursor:pointer">🩺 下單前體檢</button>
+      <button onclick="showCloseReminder()" style="flex:1;min-height:36px;border-radius:10px;border:1px solid var(--bdr2);background:var(--bg2);color:var(--txt);font-size:14px;font-weight:700;cursor:pointer">🔔 收盤前檢查</button>
     </div>`;
 }
 // ── 雲端自動同步（取代備份／還原按鈕）──────────────── CLAUDE
