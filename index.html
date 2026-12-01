@@ -1060,6 +1060,8 @@ const WD_BAND=0.02;   // 月線上下 2% 是循環交界（2026/6~11 和 APP 歷
 const WD_SPAN=0.06;   // 指針滿格 = 離月線 ±6%
 const WD_DOT={'強風':'var(--sf)','陣風':'var(--gf)','亂流':'var(--lt)','無風':'var(--nw)'};
 try{WD.live=JSON.parse(localStorage.getItem('fz_wdlive')||'{}')||{};}catch(e){}
+try{WD.fill=JSON.parse(localStorage.getItem('fz_wdfill')||'{}')||{};}catch(e){}
+if(!WD.fill)WD.fill={};
 function wdToday(){const t=new Date();return t.getFullYear()+'/'+String(t.getMonth()+1).padStart(2,'0')+'/'+String(t.getDate()).padStart(2,'0');}
 // 取某指數的序列。只認「報價本身的日期」：開盤前、休市日不會多出一天
 // （中繼的序列在開盤前會混進一筆今天的假資料，一律用報價日期擋掉）
@@ -1067,15 +1069,52 @@ function wdLive(k){
   const lv=WD.live[k],n=new Date(),d=String(lv&&lv.d||'');
   if(!lv||!lv.p||!/^\d{8}$/.test(d))return null;
   const date=d.slice(0,4)+'/'+d.slice(4,6)+'/'+d.slice(6),today=date===wdToday();
-  if(date>wdToday()||(today&&n.getHours()<9))return null;   // 開盤前的試撮不算
+  if(date>wdToday()||wdPre(lv))return null;   // 開盤前的試撮不算
   return{date,today,p:lv.p,t:String(lv.t||'').slice(0,5)};
 }
+// 報價日期是今天、但還沒開盤（證交所開盤前會先把日期換成今天，價格仍是昨收）
+function wdPre(lv){return !!lv&&String(lv.d||'')===wdToday().replace(/\//g,'')&&(new Date().getHours()<9||String(lv.t||'')<'09:00');}
+// 中繼偶爾會漏掉某一天：用兩個指數的日期互相對照，漏的那天用證交所收盤或昨收補上
+function wdOk(date){const w=new Date(date.replace(/\//g,'-')+'T00:00:00').getDay();return w>=1&&w<=5&&date<=wdToday();}
+function wdFill(k,base){
+  const td=wdToday(),o=((WD.series||{})[k==='otc'?'tse':'otc']||[]).map(r=>r.date).filter(d=>wdOk(d)&&d<td);
+  const ol=wdLive(k==='otc'?'tse':'otc');if(ol&&!ol.today)o.push(ol.date);
+  if(!base.length)return;
+  const have=new Set(base.map(r=>r.date)),dates=[...new Set([...o,...Object.keys(WD.fill[k]||{})])].filter(d=>!have.has(d)&&d>base[0].date&&d<td&&wdOk(d)).sort();
+  if(!dates.length)return;
+  const lv=WD.live[k],qd=String(lv&&lv.d||'')===td.replace(/\//g,''),lastCal=[...have,...o].filter(d=>d<td).sort().at(-1);
+  let hit=false;
+  dates.forEach(d=>{
+    let v=(WD.fill[k]||{})[d];
+    if(!v&&qd&&d===lastCal)v=+lv.y||0;                  // 今天報價裡的昨收，就是前一個交易日的收盤
+    if(v){base.push({date:d,wind:'',close:v,ma20:null,fill:1});hit=true;}
+    else if(k==='tse')wdTwse(d);
+  });
+  if(!hit)return;
+  base.sort((a,b)=>a.date<b.date?-1:1);
+  const f=base.findIndex(r=>r.fill);
+  for(let i=Math.max(f,19);i<base.length;i++){const c=base.slice(i-19,i+1).map(r=>r.close);base[i].ma20=Math.round(c.reduce((a,b)=>a+b,0)/20*100)/100;}
+}
+function wdKeep(k,date,v){if(!v)return;(WD.fill[k]=WD.fill[k]||{})[date]=v;const ks=Object.keys(WD.fill[k]).sort();ks.slice(0,-60).forEach(x=>delete WD.fill[k][x]);try{localStorage.setItem('fz_wdfill',JSON.stringify(WD.fill));}catch(e){}}
+// 收盤後的報價記下來，隔天報價換日也不會弄丟
+function wdKeepLive(){const td=wdToday();['otc','tse'].forEach(k=>{const l=wdLive(k);if(l&&(l.date<td||l.t>='13:30'))wdKeep(k,l.date,l.p);});}
+const WD_TW={};
+async function wdTwse(date){
+  const m=date.slice(0,7).replace('/','');if(WD_TW[m])return;WD_TW[m]=1;
+  try{
+    const j=await fetchViaProxy('https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST?date='+m+'01&response=json');
+    const rows=j&&j.data||[],have=new Set(((WD.series||{}).tse||[]).map(r=>r.date));
+    rows.forEach(r=>{const a=r[0].split('/'),d=(+a[0]+1911)+'/'+a[1]+'/'+a[2],v=+String(r[4]).replace(/,/g,'');if(!have.has(d)&&d<wdToday())wdKeep('tse',d,v);});
+    renderWindDash();renderIndexMacd();
+  }catch(e){setTimeout(()=>{WD_TW[m]=0;},60000);}
+}
 function wdRows(k){
-  const lv=wdLive(k),pre=new Date().getHours()<9,td=wdToday();
+  const lv=wdLive(k),pre=new Date().getHours()<9||wdPre(WD.live[k]),td=wdToday();
   const base=((WD.series&&WD.series[k])||[]).filter(r=>{
     const w=new Date(r.date.replace(/\//g,'-')+'T00:00:00').getDay();
     return w>=1&&w<=5&&r.date<=td&&!(pre&&r.date===td)&&!(lv&&r.date>lv.date);
   }).map(r=>Object.assign({},r));
+  wdFill(k,base);
   if(lv&&base.length){
     let last=base[base.length-1];
     if(last.date!==lv.date){last={date:lv.date,wind:'',close:lv.p,ma20:null};base.push(last);}
@@ -1110,8 +1149,9 @@ function renderWindDash(){
     <div class="lbl">${r?r.close.toLocaleString():''}（月線 ${r&&r.ma20?r.ma20.toLocaleString():'-'}）${r&&r.ma20?`｜離月線 ${wdDev(r)>=0?'+':''}${(wdDev(r)*100).toFixed(2)}%`:''}${r&&r.live&&marketOpen()?' 即時':''}</div></div>`;};
   head.innerHTML=box('櫃買',lo)+box('加權',lt);
   body.innerHTML=WD.tab==='g'?wdGauge(lo,lt):wdHistory();
+  const lag=lo&&lt&&lo.date!==lt.date?`<div style="color:#e02424;font-weight:700">⚠ 兩個指數日期不同：櫃買 ${lo.date.slice(5)}、加權 ${lt.date.slice(5)}，較舊的那個先別看</div>`:'';
   const dt=(lo&&lo.live&&marketOpen())?`即時 ${WD.time||''}`:`收盤 ${lo?lo.date:''}`;
-  foot.innerHTML=`資料：${dt}｜循環與指針依「指數離月線距離」估算（±${WD_BAND*100}% 為交界，和 APP 歷史線圖相同）
+  foot.innerHTML=lag+`資料：${dt}｜循環與指針依「指數離月線距離」估算（±${WD_BAND*100}% 為交界，和 APP 歷史線圖相同）
     <button class="wd-pill" style="margin-left:6px" onclick="windDashRefresh(this)">⟳ 更新</button>`;
 }
 
@@ -1191,7 +1231,9 @@ async function windDashQuote(j){
     if(!j)j=await api({a:'quote',codes:''});
     // 報價偶爾會回空的：空的不蓋掉上一筆，並記住最後一次（每筆都帶自己的日期，不會被當成今天）
     const ok=z=>z&&z.p&&/^\d{8}$/.test(String(z.d||'')),nq=j.q||{},old=WD.live;
+    wdKeepLive();
     WD.live={otc:ok(nq.o00)?nq.o00:old.otc,tse:ok(nq.t00)?nq.t00:old.tse};WD.time=(j.time||'').slice(11,16);
+    wdKeepLive();
     try{localStorage.setItem('fz_wdlive',JSON.stringify(WD.live));}catch(e){}
     if((!ok(nq.o00)||!ok(nq.t00))&&!WD.retry){WD.retry=1;setTimeout(()=>windDashQuote().finally(()=>{WD.retry=0;}),8000);}
   }catch(e){}
@@ -3547,6 +3589,8 @@ async function indexMacd(){
     const mt=r.meta||{},md=mt.regularMarketTime?new Date((mt.regularMarketTime+28800)*1000).toISOString().slice(0,10):'';
     if(md&&mt.regularMarketPrice&&md>ADV_TSE.b.at(-1)[0]){
       ADV_TSE.b.push([md,mt.regularMarketPrice]);
+      const ht=new Date((mt.regularMarketTime+28800)*1000).toISOString().slice(11,16),dd=md.replace(/-/g,'/');
+      if(dd<wdToday()||ht>='13:30'){wdKeep('tse',dd,mt.regularMarketPrice);renderWindDash();}
       const hm=new Date((mt.regularMarketTime+28800)*1000).toISOString().slice(11,16),c=String((WD.live.tse||{}).d||'');
       if(c<md.replace(/-/g,'')){WD.live.tse={p:mt.regularMarketPrice,d:md.replace(/-/g,''),t:hm};renderWindDash();}
     }
