@@ -3900,6 +3900,39 @@ function advStocks(q){
   }
   return out.slice(0,3);
 }
+// ── 放風箏全名單（試算表「全名單」分頁，16:30 排程寫入：8 個型全部股票，一檔一列，含沒創高的）──
+// 只問「最近兩週各型幾檔」和「這一檔的列」，不下載整份
+const FULL_N=8,FQ={};
+async function fullQuery(q,done){
+  const o=FQ[q];if(o&&(done(o.r)||Date.now()-o.t<10*60000))return o.r;
+  const r=await fetch(`https://docs.google.com/spreadsheets/d/${KITE_SHEET_ID}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent('全名單')}&range=A2:L20000&tq=${encodeURIComponent(q)}`,{signal:AbortSignal.timeout(15000)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const rows=(await r.text()).trim().split('\n').map(l=>(l.match(/"((?:[^"]|"")*)"/g)||[]).map(z=>z.slice(1,-1).replace(/""/g,'"'))).filter(c=>/^\d{4}\/\d\d\/\d\d$/.test(c[0]||'')&&c[1]);
+  FQ[q]={t:Date.now(),r:rows};return rows;
+}
+async function advFullLines(code){
+  const cut=_ymd(wdCut()),b=new Date(wdCut());b.setDate(b.getDate()-14);const from=_ymd(b);
+  let meta,mine;
+  try{
+    meta=await fullQuery(`select A,B,count(D),max(C) where A >= '${from}' group by A,B`,r=>r.filter(c=>c[0]===cut).length>=FULL_N);
+    mine=await fullQuery(`select A,B,C,E,F,G,H,I,J,K where D = '${code}' and A >= '${from}' order by A desc`,()=>meta.filter(c=>c[0]===cut).length>=FULL_N);
+  }catch(e){return[['warn',`📍 放風箏名單讀取失敗（${e.message}），不知道有沒有在型裡面，請看 APP`]];}
+  const days=[...new Set(meta.map(c=>c[0]))].sort().reverse();
+  if(!days.length)return[['na','📍 放風箏全名單還沒有資料（16:30 排程寫入後才有）']];
+  const D=days[0],dd=D.slice(5),num=(d,t)=>{const m=meta.find(c=>c[0]===d&&c[1]===t);return m?+m[3]:0;};
+  const cur=meta.filter(c=>c[0]===D),bad=cur.length<FULL_N||cur.some(c=>+c[3]>0?+c[2]!==+c[3]:+c[2]!==1);   // 每型的列數要等於最後名次
+  const h=mine.filter(c=>c[0]===D),pc=v=>v===''||v==null?'沒有資料':`${+v>0?'+':''}${v}%`,L=[];
+  if(D<cut)L.push(['warn',`放風箏名單只有 ${dd} 的，還沒有更新的（中間若休市可以不管）`]);
+  if(h.length){
+    L.push(['ok',`📍 放風箏（${dd} 收盤）：${h.map(c=>`${c[1]} 第 ${c[2]} 名／${num(D,c[1])} 檔`).join('、')}（名次＝成值大小）`]);
+    const c=h.find(z=>z[9]==='營收創高')||h[0];
+    L.push(['',`當天：收盤 ${c[5]}（${pc(c[6])}）・成值 ${c[4]} 億・單月營收年增 ${pc(c[7])}・累計 ${pc(c[8])}${c[9]==='營收創高'?'・營收創高':h.every(z=>z[1].startsWith('成長'))?(h.some(z=>z[9]==='EPS創高')?'・預估EPS創高':''):'・營收沒創高'}`]);
+  }else L.push([bad?'na':'no',bad?`📍 放風箏（${dd} 收盤）：名單不完整，沒看到這檔，但不能確定，請看 APP`:`📍 放風箏（${dd} 收盤）：8 個型都沒有出現`]);
+  const old=days.slice(1).map(d=>[d,mine.filter(c=>c[0]===d)]).filter(z=>z[1].length);
+  if(old.length)L.push(['',`近兩週還出現過：${old.map(([d,a])=>`${d.slice(5)} ${a.map(c=>`${c[1]}第${c[2]}名`).join('、')}`).join('；')}`]);
+  else if(days.length>1)L.push(['',`前面 ${days.length-1} 個交易日（${days.at(-1).slice(5)} 起）沒有出現過`]);
+  return L;
+}
 async function advStockSec({code,name}){
   const secs=[],L=[],add=(k,t)=>L.push([k,t]);
   let q={},x=null;
@@ -3913,11 +3946,12 @@ async function advStockSec({code,name}){
     add('',`5日 ${advN(x.ma5)}・10日 ${advN(x.ma10)}・月線 ${advN(x.ma20)}・季線 ${advN(x.ma60)}`);
   }
   if(!q.p&&x)add('warn','即時報價抓不到，用K線最後一筆價格');
+  L.unshift(...await advFullLines(code));
   const cw=candWeek(),key=[...cw.m.keys()].find(n=>n===name||STOCK_MAP_STATIC[n]===code);
   if(!cw.days.length)add('na','近一週上榜：沒有資料');
-  else{const o=key&&cw.m.get(key);add('',`近一週上榜（${cw.days.at(-1).date.slice(5)}～${cw.days[0].date.slice(5)}）：${o?CW_TYPES.filter(([k])=>o[k]).map(([k,l])=>`${l} ${o[k].length}次`).join('、'):'沒有上榜'}`);
+  else{const o=key&&cw.m.get(key);add('',`精選名單近一週（創高前 3＋成值前 6，${cw.days.at(-1).date.slice(5)}～${cw.days[0].date.slice(5)}）：${o?CW_TYPES.filter(([k])=>o[k]).map(([k,l])=>`${l} ${o[k].length}次`).join('、'):'沒有上榜'}`);
     const now=CW_TYPES.filter(([k])=>((candData||{})[k]||[]).some(n=>n===name||STOCK_MAP_STATIC[n]===code)).map(z=>z[1]);
-    add('',`最新名單（${candData.date}）：${now.length?now.join('、'):'不在名單上'}`);}
+    add('',`精選名單（${candData.date}）：${now.length?now.join('、'):'不在名單上'}`);}
   secs.push([`${name}（${code}）`,L]);
   if(x){
     const B=[],c=(ok,t)=>B.push([ok==null?'na':ok?'ok':'no',t]),dM=macdState(x.dH),wM=macdState(x.wH),cl=x.bars.map(z=>z.c),i20=cl.length-1-cl.slice(-20).lastIndexOf(x.low20)-Math.max(0,cl.length-20);
