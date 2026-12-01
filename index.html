@@ -3347,10 +3347,13 @@ function acctBar(){
     return `<button onclick="setAcct('${k}')" style="flex:1;padding:7px 4px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;border:1.5px solid ${on?'var(--grn)':'var(--bdr2)'};background:${on?'rgba(62,207,142,0.12)':'var(--bg3)'};color:${on?'var(--txt)':'var(--txt3)'}">${l}<br><span style="font-size:11px;color:${v>=0?'var(--sf)':'var(--nw)'}">${v>=0?'+':''}${Math.round(v).toLocaleString()}</span></button>`;}).join('')+`</div>`;
 }
 function signalCards(list){
-  // 該出場排最前面，再來注意、可以試試、續抱
+  // 華南在上；同帳戶人格越短線越上面：打工→上班族→自己挑→老闆→成長→存股、配股
+  // 同一個人格裡，該出場在最前面，再來注意、可以試試、續抱
+  const acctR=p=>p.acct==='華南'?0:1,SHORT={D:0,W:1,B:3,G:4,S:5};
+  const term=p=>{const k=stratKey(p.strat);return k?SHORT[k[0]]:/配股/.test(p.strat||'')?5:2;};
   const ORD={'該出場':0,'注意':1,'可以試試':2};
   const rank=p=>{const x=SIG[p.code];return x===undefined?9:(ORD[verdictOf(holdRules(p,x).r).t]??3);};
-  return list.filter(p=>p.code).sort((a,b)=>rank(a)-rank(b)).map(p=>{
+  return list.filter(p=>p.code).sort((a,b)=>acctR(a)-acctR(b)||term(a)-term(b)||rank(a)-rank(b)).map(p=>{
     const x=SIG[p.code];
     if(x===undefined)return `<div style="font-size:11px;color:var(--txt3);padding:4px 0">${p.name}：載入技術面中…</div>`;
     const {r,P,days,flown}=holdRules(p,x),v=verdictOf(r),sk=stratKey(p.strat);
