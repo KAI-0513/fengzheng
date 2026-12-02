@@ -297,8 +297,9 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
         <div class="card-title" style="margin-bottom:0;flex:0 0 auto">大盤</div>
         <div style="text-align:right;min-width:0;line-height:1.4">
-          <div id="sheet-sync-status" style="font-size:11px;color:var(--txt3)"></div>
-          <div id="sync-status" style="font-size:11px;color:var(--txt2)"></div>
+          <div id="st-line" style="font-size:11px;color:var(--txt2);display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:2px 9px"></div>
+          <div id="sheet-sync-status" style="display:none"></div>
+          <div id="sync-status" style="display:none"></div>
         </div>
       </div>
       <div id="my-card">
@@ -1919,6 +1920,33 @@ function renderOverview(){
 // ── 雲端自動同步（取代備份／還原按鈕）──────────────── CLAUDE
 let _lastSig='',_pushT=null,_syncing=false;
 function dataSig(){return JSON.stringify({p:S.positions.map(p=>[p.id,p.name,p.code,p.acct,p.strat,p.date,p.lots,p.stop,p.profit,p.memo,p.batch,p.wind]),pl:S.plans,n:S.notes,h:S.history,w:S.water,sn:S.stratNotes,c:S.cashLog||[]});}
+// 一行狀態：綠＝正常、紅＝有問題（紅的時候字也會變），灰＝還在讀
+const PX={at:0,err:''};
+function stLine(){
+  const el=document.getElementById('st-line');if(!el)return;
+  const sh=document.getElementById('sheet-sync-status')?.textContent||'',cl=document.getElementById('sync-status')?.textContent||'';
+  const G='#0e9f6e',R='#e02424',N='var(--txt3)',e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const m=sh.match(/風度同步到 \d{4}\D(\d{1,2})\D(\d{1,2})（(.+?)）/);
+  const w=m?[G,`風度 ${m[1]}/${m[2]} ${m[3]}`,sh]:/❌/.test(sh)?[R,'風度讀取失敗',sh]:/⚙/.test(sh)?[R,'風度：中繼未設定',sh]:[N,'風度 讀取中',''];
+  let nd='',nt='',at=0;S.positions.forEach(p=>{const q=p.code&&QT[p.code];if(q&&q.d){at=Math.max(at,q.at||0);if((q.d+' '+q.t)>(nd+' '+nt)){nd=q.d;nt=q.t;}}});
+  let px;
+  if(!nd)px=PX.err?[R,'股價抓不到',PX.err]:[N,'股價 —',''];
+  else{const lbl=(nd===wdToday().replace(/\//g,'-')?'':nd.slice(5).replace('-','/')+' ')+nt;
+    const stale=wdPhase()==='open'&&Date.now()-Math.max(at,PX.at)>120000;
+    px=PX.err?[R,`股價 ${lbl} 更新失敗`,PX.err]:stale?[R,`股價 ${lbl} 沒更新`,'盤中超過 2 分鐘沒有更新，按 ⟳ 重抓']:[G,`股價 ${lbl}`,'持股最新一筆成交時間'];}
+  const c=/已同步|已從雲端/.test(cl)?[G,'持股同步',cl]:/失敗/.test(cl)?[R,'持股同步失敗',cl]:/尚未/.test(cl)?[R,'持股未設密碼',cl]:[N,'持股同步中',cl];
+  el.innerHTML=[w,px,c].map(([k,t,tip])=>`<span title="${e(tip)}" style="white-space:nowrap"><b style="color:${k}">●</b> ${e(t)}</span>`).join('')
+    +`<button id="st-btn" ${PX.busy?'disabled':''} onclick="refreshNow()" title="重抓股價、風度、持股" style="margin-left:6px;min-width:32px;min-height:30px;border:1px solid var(--bdr2);border-radius:8px;background:var(--bg2);color:var(--txt);font-size:14px;cursor:pointer;line-height:1">${PX.busy?'…':'⟳'}</button>`;
+}
+async function refreshNow(){
+  if(PX.busy)return;PX.busy=true;stLine();
+  _offSheet=Date.now();
+  await Promise.allSettled([fetchAllPrices(),API_URL?syncSheet():null,cloudPull(),loadCounts()]);
+  PX.busy=false;stLine();
+}
+setTimeout(()=>{['sheet-sync-status','sync-status'].forEach(id=>{const n=document.getElementById(id);if(n)new MutationObserver(stLine).observe(n,{childList:true,characterData:true,subtree:true});});stLine();},0);
+setInterval(()=>{if(document.visibilityState==='visible')stLine();},15000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')stLine();});
 function cloudStatus(t){const el=document.getElementById('sync-status');if(el)el.textContent=t;}
 // 同步時間戳：M/D HH:mm（24 小時制）
 function syncStamp(){const d=new Date();return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
@@ -1993,7 +2021,6 @@ function openPreCheck(){
         <div><label style="${lab}">股數（選填）</label><input id="pc-qty" inputmode="numeric" style="${inp}"></div>
         <div><label style="${lab}">帳戶</label><select id="pc-acct" style="${inp}"><option>華南</option><option>凱基</option></select></div>
         <div style="grid-column:1/-1;display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--txt)">
-          <label><input type="checkbox" id="pc-m1" onchange="pcTick()" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px">停損點我想好了</label>
           <label><input type="checkbox" id="pc-m2" onchange="pcTick()" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px">營收年增＞30%，我看過了</label></div>
         <div style="grid-column:1/-1"><label style="${lab}">這筆的人格（留空＝自動判斷）</label><select id="pc-sk" style="${inp}">
           <option value="">自動判斷</option><option value="D1">打工型・日拉回</option><option value="D2">打工型・強勢日</option>
@@ -2026,6 +2053,20 @@ function autoSk(code,name){
 // ── 加分體檢單：每個條件符合就打勾加分。分數只代表「符合幾項放風箏條件」，不是勝率 ──
 let PC=null;
 function pcTick(){if(PC)pcRender();}
+// 停損選項：跟新增持股同一份（STOP_OPTS），依這筆的人格，後面帶這檔的價位
+function pcStopOpts(c){
+  const o=STOP_OPTS[SK_NAME[c.sk]];if(!o||c.sk==='S')return[];
+  const x=c.x,p=c.price,f=v=>v?Number(v).toFixed(2):'';
+  const num={'跌破5日線':x&&f(x.ma5),'跌破10日線':x&&f(x.ma10),'跌破季線':x&&f(x.ma60),'虧損達7%':f(p*0.93),'3天脫離不了成本（±2%）':p?`${f(p*0.98)}~${f(p*1.02)}`:''};
+  return o.map(t=>t==='自訂…'?'自訂（自己記下來）':num[t]?`${t}（${num[t]}）`:t);
+}
+function pcStopBox(c){
+  const o=pcStopOpts(c);if(!o.length)return'';
+  const e=advEsc;
+  return`<div style="margin-top:10px"><label style="font-size:12px;font-weight:700;color:var(--txt2);display:block;margin-bottom:3px">停損條件（${e(SK_NAME[c.sk])}，選一個）</label>
+    <select onchange="PC.stop=this.value;pcRender()" style="width:100%;font-size:16px;padding:9px;border-radius:9px;background:var(--bg);border:1px solid ${c.stop?'var(--bdr2)':'#c77700'};color:var(--txt);min-height:44px">
+      <option value="">請選一個</option>${o.map(t=>`<option ${c.stop===t?'selected':''}>${e(t)}</option>`).join('')}</select></div>`;
+}
 async function pcScore(c){
   const {sk,x,price,qty,acct,code,name,hold,cyc,w}=c,G=[],D=sk[0]==='D',W=sk[0]==='W',B=sk[0]==='B',stock=sk==='S';
   const grp=t=>{const a=[];G.push({t,a});return(max,got,n,why)=>a.push({max,got:typeof got==='function'?got:got==null?null:got===true?max:got===false?0:got,n,why:why||''});};
@@ -2082,8 +2123,8 @@ async function pcScore(c){
   const cap=acct==='凱基'?S.water?.kg:S.water?.hn,amt=price*qty+(hold?hold.cur*calcAvg(hold.lots).totalQty:0);
   if(!stock)M(1,qty&&cap?amt<=cap/5:null,'單檔不超過帳戶 20%',qty&&cap?`這筆後佔 ${(amt/cap*100).toFixed(0)}%`:qty?'還沒設定資金':'填股數才會算');
   M(1,!c.sold,'不是賣掉又買回',c.sold?`${c.sold.sellDate} 才賣過`:'14 天內沒賣過');
-  if(!stock){M(1,()=>document.getElementById('pc-m1').checked,'停損點想好了','上面自己勾');
-    M(1,()=>document.getElementById('pc-m2').checked,'營收年增＞30%','上面自己勾');}
+  if(!stock){if(pcStopOpts(c).length)M(1,c.card?false:()=>!!(PC&&PC.stop),'停損條件選好了',c.card?'':()=>PC&&PC.stop?PC.stop:'在上面選');
+    M(1,c.card?false:()=>document.getElementById('pc-m2').checked,'營收年增＞30%','上面自己勾');}
   return G;
 }
 function pcRender(){
@@ -2096,7 +2137,7 @@ function pcRender(){
   const lqBox=!c.lq?'':`<div style="font-size:12px;color:var(--txt2);margin-top:6px;line-height:1.6">${L.a&&L.a.s==='fugle'?'富果':'證交所'} <b style="color:var(--txt)">${L.pre?`${esc(L.a.p)}（今天還沒成交，這是昨收）`:lqT(L.a)}</b>　Yahoo <b style="color:var(--txt)">${lqT(L.b)}</b>　→ 採用${L.use?L.src:'昨天收盤'}${gapPct>1.5?`<br><b style="color:#c77700">⚠ 兩邊差 ${gapPct.toFixed(1)}%（Yahoo 約慢 20 分鐘），下單前看一下券商報價</b>`:''}</div>`
     +(L.fresh?'':`<div style="font-size:13px;font-weight:700;color:#e02424;margin-top:6px">${L.lag?`⚠ 即時價沒抓到，只有 Yahoo ${L.use.t} 的價格（不是即時），分數先不要看。請再按一次體檢`:'⚠ 沒抓到今天的即時價，分數是用舊價格算的，先不要看。請再按一次體檢'}</div>`);
   const V=!L.fresh?['資料不是最新','#e02424']:red.length?['紅線：先不要','#e02424']:rate>=.75?['條件齊全','#0e9f6e']:rate>=.5?['條件普通','#c77700']:['條件不足','#e02424'];
-  const row=z=>{const v=val(z),na=v==null,full=v===z.max,part=!na&&v>0&&!full;
+  const row=z=>{const v=val(z),na=v==null,full=v===z.max,part=!na&&v>0&&!full;z={...z,why:typeof z.why==='function'?z.why():z.why};
     const c_=na?'var(--txt3)':full?'#0e9f6e':part?'#c77700':'var(--txt3)';
     return`<div style="display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px;line-height:1.4"><span style="flex:0 0 20px;color:${c_};font-weight:800">${na?'？':full?'✓':part?'△':'☐'}</span><span style="flex:1;min-width:0"><span style="color:${na||!v?'var(--txt2)':'var(--txt)'};font-weight:${v?700:400}">${esc(z.n)}</span>${z.why?`<span style="font-size:12px;color:var(--txt3)">　${esc(z.why)}</span>`:''}</span><b style="flex:0 0 auto;color:${c_}">${na?'不計':`+${v}`}<span style="font-weight:400;font-size:11px;color:var(--txt3)">/${z.max}</span></b></div>`;};
   const minusRow=(i,n)=>`<div style="display:flex;gap:8px;padding:5px 0;font-size:14px;line-height:1.4"><span style="flex:0 0 20px;color:#e02424;font-weight:800">✗</span><span style="flex:1;min-width:0"><b style="color:var(--txt)">${esc(i.t)}</b><span style="font-size:12px;color:var(--txt2)">　${esc(i.d)}</span></span><b style="color:#e02424">${n}</b></div>`;
@@ -2107,12 +2148,12 @@ function pcRender(){
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b style="font-size:17px;color:var(--txt)">${esc(c.name)} <span style="font-weight:400;color:var(--txt3);font-size:13px">${esc(c.code)}</span></b>
         <div style="font-size:12px;color:var(--txt3);margin-top:2px">${esc(c.price)}・${esc(SK_NAME[c.sk])}（${esc(c.skSrc)}）・${esc(c.cyc)}${marketOpen()?'・盤中暫定':''}</div></div>
         <div style="text-align:right;flex:0 0 auto"><div style="font-size:30px;font-weight:800;line-height:1;color:${V[1]}">${score}<span style="font-size:15px;color:var(--txt3)"> / ${max}</span></div><b style="font-size:13px;color:${V[1]}">${V[0]}</b></div></div>
-      <div style="height:8px;border-radius:99px;background:var(--bg3);margin-top:10px;overflow:hidden"><div style="height:100%;width:${Math.max(0,Math.min(100,rate*100)).toFixed(0)}%;background:${V[1]}"></div></div>
       <div style="font-size:12px;color:var(--txt2);margin-top:6px">加分 +${plus}　扣分 −${minus}${red.length?`　<b style="color:#e02424">紅線 ${red.length} 條（有紅線，分數再高也先不要）</b>`:''}</div>
       ${lqBox}
       ${c.x&&c.x.miss&&c.x.miss.length?`<div style="font-size:12px;color:#c77700;margin-top:4px">⚠ 個股資料缺 ${c.x.miss.map(d=>d.slice(5)).join('、')}，均線可能不準</div>`:''}
     </div>
     <div style="padding:4px 14px 12px;background:var(--bg2)">
+      ${pcStopBox(c)}
       ${red.length?`<div style="font-size:12px;font-weight:700;color:#e02424;margin-top:10px">紅線</div>${red.map(i=>minusRow(i,'停')).join('')}`:''}
       ${c.G.map(g=>{const a=g.a.filter(z=>val(z)!=null);return`<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--blu);margin-top:10px;border-top:1px solid var(--bdr);padding-top:8px"><span>${g.t}</span><span>${a.reduce((s,z)=>s+val(z),0)} / ${a.reduce((s,z)=>s+z.max,0)}</span></div>${g.a.map(row).join('')}`;}).join('')}
       ${warn.length?`<div style="font-size:12px;font-weight:700;color:#e02424;margin-top:10px;border-top:1px solid var(--bdr);padding-top:8px">扣分</div>${warn.map(i=>minusRow(i,'−1')).join('')}`:''}
@@ -2143,23 +2184,9 @@ async function liveQuote(code){
   const nw=new Date(),lag=ph==='open'&&use&&use===b&&use!==a?Math.max(0,Math.min(nw.getHours()*60+nw.getMinutes(),810)-(+use.t.slice(0,2)*60+ +use.t.slice(3)))>5:false;
   return{use,src:use===a?(a.s==='fugle'?'富果':'證交所'):'Yahoo',a,b,pre,fresh:!!use&&(!must||use.d===td&&!pre&&!lag),lag,td,must};
 }
-async function runPreCheck(){
-  const out=document.getElementById('pc-out');
-  const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const code=document.getElementById('pc-code').value.trim().toUpperCase();
-  if(!code){out.innerHTML='<div style="color:var(--red)">請輸入代號</div>';return;}
-  out.innerHTML='<div style="color:var(--txt3);font-size:13px">體檢中…</div>';
-  try{
-    const lq=await liveQuote(code),q=lq.use||{};
-    const name=(lq.a&&lq.a.n)||Object.keys(STOCK_MAP_STATIC||{}).find(k=>STOCK_MAP_STATIC[k]===code)||code;
-    const bars=await getBars(code);
-    const priceIn=parseFloat(document.getElementById('pc-price').value);
-    const price=!isNaN(priceIn)&&priceIn>0?priceIn:(q.p||(bars&&bars.at(-1).c));
-    const x=indicators(bars,q.p||null);
-    const qty=parseInt(document.getElementById('pc-qty').value)||0;
-    const acct=document.getElementById('pc-acct').value;
-    let sk=document.getElementById('pc-sk').value,skSrc='你指定';
-    if(!sk){const a=autoSk(code,name);sk=a[0];skSrc='自動判斷：'+a[1];}
+// 體檢的紅線、扣分、加分：按「體檢」和候選卡片共用同一套（card＝卡片用，停損、營收算沒確認）
+async function pcBuild(o){
+  const{code,name,sk,skSrc,price,x,qty,acct}=o;
     const items=[],N=(t,d)=>items.push({k:'n',t,d}),X=(t,d)=>items.push({k:'x',t,d}),W=(t,d)=>items.push({k:'w',t,d}),O=(t,d)=>items.push({k:'o',t,d}),I=(t,d)=>items.push({k:'i',t,d});
     const w=S.wind,cyc=windCycle(),short=sk==='D1'||sk==='D2'||sk==='W1'||sk==='W2',boss=sk[0]==='B',stock=sk==='S';
     const hold=S.positions.find(p=>p.code===code);
@@ -2210,8 +2237,51 @@ async function runPreCheck(){
       if(boss&&x.ma60)I('停損線（擇一）',`跌破季線（${x.ma60.toFixed(2)}）、月底確認月MACD縮短，或營收年增變負（請自己看）`);
       if(boss)I('分批筆數',`${cyc}：建議分 ${batchText()}，每筆間隔 -5%~-15%`);
     }
-    const ctx={items,sk,skSrc,x,price,qty,acct,code,name,hold,sold,cyc,w};
-    ctx.lq=lq;ctx.G=await pcScore(ctx);PC=ctx;pcRender();
+    const ctx={items,sk,skSrc,x,price,qty,acct,code,name,hold,sold,cyc,w,card:!!o.card};
+    ctx.G=await pcScore(ctx);
+    return ctx;
+}
+function pcTotal(c,fresh){
+  const val=z=>typeof z.got==='function'?(z.got()?z.max:0):z.got;
+  const on=c.G.flatMap(g=>g.a).filter(z=>val(z)!=null),max=on.reduce((a,z)=>a+z.max,0),plus=on.reduce((a,z)=>a+val(z),0);
+  const red=c.items.filter(i=>i.k==='x').length,score=plus-c.items.filter(i=>i.k==='w').length,rate=max?score/max:0;
+  const V=!fresh?['資料不是最新','#e02424']:red?['紅線：先不要','#e02424']:rate>=.75?['條件齊全','#0e9f6e']:rate>=.5?['條件普通','#c77700']:['條件不足','#e02424'];
+  return{score,max,red,V};
+}
+function pcOpenFor(code,sk){
+  openPreCheck();PC=null;
+  document.getElementById('pc-code').value=code;document.getElementById('pc-sk').value=sk;
+  document.getElementById('pc-price').value='';document.getElementById('pc-qty').value='';document.getElementById('pc-m2').checked=false;
+  document.getElementById('pc-out').innerHTML='';runPreCheck();
+}
+async function candScoreHtml(code,name,sks,x){
+  const r=[];
+  for(const sk of sks){try{const c=await pcBuild({code,name,sk,skSrc:'候選',price:x.price,x,qty:0,acct:'華南',card:true});r.push([sk,pcTotal(c,!x.stale)]);}catch(e){}}
+  if(!r.length)return'';
+  const best=r.slice().sort((a,b)=>b[1].score-a[1].score)[0][0];
+  return`<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px"><div>${r.map(([sk,t])=>`<div style="font-size:12px;color:var(--txt2)">${r.length>1||sks.length>1?`<b style="color:${skColor(sk)}">${SK_NAME[sk]}</b> `:'體檢 '}<b style="font-size:18px;color:${t.V[1]}">${t.score}</b><span style="color:var(--txt3)"> / ${t.max}</span> <b style="color:${t.V[1]}">${t.V[0]}</b></div>`).join('')}<div style="font-size:11px;color:var(--txt3)">另有 2 分自己確認（停損、營收）・暫定配分，不是勝率</div></div>
+    <button onclick="event.stopPropagation();pcOpenFor('${code}','${best}')" style="flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--bdr2);background:var(--bg);color:var(--txt);font-size:13px;font-weight:700;cursor:pointer">🩺 體檢</button></div>`;
+}
+async function runPreCheck(){
+  const out=document.getElementById('pc-out'),tok=window._pcTok=(window._pcTok||0)+1;
+  const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const code=document.getElementById('pc-code').value.trim().toUpperCase();
+  if(!code){out.innerHTML='<div style="color:var(--red)">請輸入代號</div>';return;}
+  out.innerHTML='<div style="color:var(--txt3);font-size:13px">體檢中…</div>';
+  try{
+    const lq=await liveQuote(code),q=lq.use||{};
+    const name=(lq.a&&lq.a.n)||Object.keys(STOCK_MAP_STATIC||{}).find(k=>STOCK_MAP_STATIC[k]===code)||code;
+    const bars=await getBars(code);
+    const priceIn=parseFloat(document.getElementById('pc-price').value);
+    const price=!isNaN(priceIn)&&priceIn>0?priceIn:(q.p||(bars&&bars.at(-1).c));
+    const x=indicators(bars,q.p||null);
+    const qty=parseInt(document.getElementById('pc-qty').value)||0;
+    const acct=document.getElementById('pc-acct').value;
+    let sk=document.getElementById('pc-sk').value,skSrc='你指定';
+    if(!sk){const a=autoSk(code,name);sk=a[0];skSrc='自動判斷：'+a[1];}
+    const ctx=await pcBuild({code,name,sk,skSrc,price,x,qty,acct});
+    if(tok!==window._pcTok)return;   // 已經換別檔體檢，舊結果不要蓋上去
+    ctx.lq=lq;PC=ctx;pcRender();
   }catch(e){out.innerHTML=`<div style="color:var(--red)">體檢失敗：${esc(e.message)}</div>`;}
 }
 
@@ -2628,7 +2698,8 @@ async function evalCandidates(){
       try{const x=indicators(await getBars(code));
         if(!x){el.textContent='抓不到K線';continue;}
         const f=fitPersonas(x),ok=f.filter(z=>z.ok);
-        el.innerHTML=(x.stale?`<b style="color:#e02424">只有 ${x.stale} 的價格，等抓到即時價再判斷</b>`:ok.length?ok.map(z=>`<div><b style="color:${skColor(z.sk)}">✓ ${SK_NAME[z.sk]}</b> <span style="color:var(--txt2)">${z.why}</span></div>`).join(''):restNow()?`<b style="color:var(--nw)">休息</b> <span style="color:var(--txt2)">無風循環：打工型、上班族型不買，先觀察</span>`:`<span style="color:var(--txt3)">目前沒有符合的人格</span>`)
+        const sc=x.stale||!ok.length?'':await candScoreHtml(code,el.dataset.name,ok.map(z=>z.sk),x);
+        el.innerHTML=sc+(x.stale?`<b style="color:#e02424">只有 ${x.stale} 的價格，等抓到即時價再判斷</b>`:ok.length?ok.map(z=>`<div><b style="color:${skColor(z.sk)}">✓ ${SK_NAME[z.sk]}</b> <span style="color:var(--txt2)">${z.why}</span></div>`).join(''):restNow()?`<b style="color:var(--nw)">休息</b> <span style="color:var(--txt2)">無風循環：打工型、上班族型不買，先觀察</span>`:`<span style="color:var(--txt3)">目前沒有符合的人格</span>`)
           +`<div style="color:var(--txt3);font-size:11px;margin-top:2px">現價 ${x.price}（${x.pt}）｜5日 ${x.ma5.toFixed(1)}・月線 ${x.ma20.toFixed(1)}</div>`;}
       catch(e){el.textContent='';}
       continue;
@@ -2638,7 +2709,8 @@ async function evalCandidates(){
     try{
       const x=indicators(await getBars(code));
       const r=entryRules(sk,x,label),v=verdictOf(r);
-      el.innerHTML=`<span style="font-weight:700;color:${v.c}">${v.t==='續抱／觀望'?'觀望':v.t}</span> <b style="color:${skColor(sk)}">${label}</b> <span style="color:var(--txt3)">${x?`｜現價 ${x.price}（${x.pt}）`:''}</span><br>`+r.map(z=>`<span style="color:var(--txt2)">• ${z.t}</span>`).join('<br>');
+      const sc=x?await candScoreHtml(code,el.dataset.name,[sk],x):'';
+      el.innerHTML=sc+`<span style="font-weight:700;color:${v.c}">${v.t==='續抱／觀望'?'觀望':v.t}</span> <b style="color:${skColor(sk)}">${label}</b> <span style="color:var(--txt3)">${x?`｜現價 ${x.price}（${x.pt}）`:''}</span><br>`+r.map(z=>`<span style="color:var(--txt2)">• ${z.t}</span>`).join('<br>');
     }catch(e){el.textContent='判斷失敗：'+e.message;}
   }
 }
@@ -3143,9 +3215,12 @@ async function fetchAllPrices(silent){
     else if(document.getElementById('sec-home').classList.contains('active'))evalAllCands();
     const msg=`🟢 即時價 ${j.time.slice(11)} 更新 ${ok} 支`+(miss.length?`｜❌ 抓不到：${miss.join('、')}`:'')+(marketOpen()?'｜盤中每20秒自動更新':'');
     const st2=document.getElementById('price-update-status');if(st2)st2.textContent=msg;
+    PX.at=Date.now();PX.err='';
   }catch(e){
     const st2=document.getElementById('price-update-status');if(st2)st2.textContent='❌ 即時價失敗 '+syncStamp()+'：'+e.message;
+    PX.err=e.message||'失敗';
   }
+  stLine();
   _priceBusy=false;
   if(btn){btn.textContent='📡 一鍵更新所有股價';btn.disabled=false;}
 }
