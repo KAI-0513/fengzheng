@@ -1,25 +1,45 @@
 {
-  "date": "2026/12/01",
+  "date": "2026/12/02",
   "wind": "強風",
   "worker_strong_week": [
+    "8",
     "9",
-    "5",
-    "16"
+    "13"
   ],
-  "worker_week_trend": [
+  "worker_week_trend": [],
+  "boss_week_pullback": [
+    "欣興",
     "世芯-KY",
-    "定穎投控"
+    "南亞科"
   ],
-  "boss_week_pullback": [],
   "boss_cheap_buy": [
+    "華通",
     "世芯-KY",
-    "台玻",
-    "定穎投控"
+    "台玻"
   ],
-  "top6_volume": [
-    "世芯-KY"
-  ],
+  "top6_volume": [],
   "recent": [
+    {
+      "date": "2026/12/02",
+      "wind": "強風",
+      "worker_strong_week": [
+        "8",
+        "9",
+        "13"
+      ],
+      "worker_week_trend": [],
+      "boss_week_pullback": [
+        "欣興",
+        "世芯-KY",
+        "南亞科"
+      ],
+      "boss_cheap_buy": [
+        "華通",
+        "世芯-KY",
+        "台玻"
+      ],
+      "top6_volume": []
+    },
     {
       "date": "2026/12/01",
       "wind": "強風",
@@ -104,17 +124,6 @@
     {
       "date": "2026/11/24",
       "wind": "陣風",
-      "worker_strong_week": [
-        "1"
-      ],
-      "worker_week_trend": [],
-      "boss_week_pullback": [],
-      "boss_cheap_buy": [],
-      "top6_volume": []
-    },
-    {
-      "date": "2026/11/23",
-      "wind": "無風",
       "worker_strong_week": [
         "1"
       ],
