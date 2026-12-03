@@ -374,9 +374,9 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     <!-- 人格切換 -->
     <div style="display:flex;gap:6px;margin-bottom:12px">
       <button onclick="setCandTab('parttime')" id="ctab-parttime" style="flex:1;padding:7px;font-size:12px;font-weight:700;border-radius:8px;border:1.5px solid #7c3aed;background:#7c3aed;color:#fff;cursor:pointer">打工型</button>
-      <button onclick="setCandTab('worker')" id="ctab-worker" style="flex:1;padding:7px;font-size:12px;font-weight:700;border-radius:8px;border:1px solid var(--bdr2);background:var(--bg3);color:var(--txt3);cursor:pointer">上班族型</button>
-      <button onclick="setCandTab('boss')" id="ctab-boss" style="flex:1;padding:7px;font-size:12px;font-weight:700;border-radius:8px;border:1px solid var(--bdr2);background:var(--bg3);color:var(--txt3);cursor:pointer">老闆型</button>
-      <button onclick="setCandTab('top6')" id="ctab-top6" style="flex:1;padding:7px;font-size:12px;font-weight:700;border-radius:8px;border:1px solid var(--bdr2);background:var(--bg3);color:var(--txt3);cursor:pointer">成值TOP6</button>
+      <button onclick="setCandTab('worker')" id="ctab-worker" style="flex:1;padding:7px;font-size:12px;font-weight:700;border-radius:8px;border:1.5px solid #ff9900;background:var(--bg2);color:#ff9900;cursor:pointer">上班族型</button>
+      <button onclick="setCandTab('boss')" id="ctab-boss" style="flex:1;padding:7px;font-size:12px;font-weight:700;border-radius:8px;border:1.5px solid #0dd2a5;background:var(--bg2);color:#0dd2a5;cursor:pointer">老闆型</button>
+      <button onclick="setCandTab('top6')" id="ctab-top6" style="flex:1;padding:7px;font-size:12px;font-weight:700;border-radius:8px;border:1.5px solid #666666;background:var(--bg2);color:#666666;cursor:pointer">成值TOP6</button>
     </div>
     <div id="cand-content"><div class="empty" style="padding:30px;text-align:center">點右上角「⟳ 更新」載入候選股</div></div>
   </div>
@@ -614,6 +614,9 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     <div class="field"><label>分批紀錄（老闆型）</label>
       <input type="text" id="p-batch" placeholder="例：第1批，共計畫5批">
     </div>
+    <div class="field"><label style="color:var(--txt);font-weight:700">買進當天符合的策略</label>
+      <input type="text" id="p-why" placeholder="空著＝自動帶今天候選名單">
+    </div>
     <div class="field"><label>備註</label>
       <input type="text" id="p-note" placeholder="例：強風第一天，成值第二">
     </div>
@@ -630,19 +633,19 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     <input type="hidden" id="e-id">
     <!-- 帳面損益摘要 -->
     <div id="e-summary" style="background:var(--bg3);border:1px solid var(--bdr2);border-radius:10px;padding:10px 12px;margin-bottom:10px">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:15px">
         <div style="color:var(--txt3)">成本均價 <span id="es-avg" style="color:var(--txt);font-weight:700"></span></div>
         <div style="color:var(--txt3)">股數 <span id="es-qty" style="color:var(--txt);font-weight:700"></span></div>
         <div style="color:var(--txt3)">現價 <span id="es-cur" style="color:#f6ad55;font-weight:700"></span></div>
         <div style="color:var(--txt3)">損平價 <span id="es-bep" style="color:var(--txt);font-weight:700"></span></div>
         <div style="color:var(--txt3)">投資成本 <span id="es-cost" style="color:var(--txt);font-weight:700"></span></div>
-        <div style="color:var(--txt3)">利息 <span id="es-int" style="color:var(--txt);font-weight:700"></span> <button onclick="editInterest()" style="font-size:9px;padding:1px 5px;border-radius:4px;background:var(--bg2);border:1px solid var(--bdr2);color:var(--txt3);cursor:pointer">改</button></div>
+        <div style="color:var(--txt3)">利息 <span id="es-int" style="color:var(--txt);font-weight:700"></span> <button onclick="editInterest()" style="font-size:12px;padding:1px 7px;border-radius:4px;background:var(--bg2);border:1px solid var(--bdr2);color:var(--txt3);cursor:pointer">改</button></div>
         <div style="color:var(--txt3)">帳面收入 <span id="es-income" style="color:var(--sf);font-weight:700"></span></div>
-        <div style="color:var(--txt3)">損益 <span id="es-pnl" style="font-weight:700"></span> <span id="es-pct" style="font-size:11px;font-weight:700"></span></div>
+        <div style="color:var(--txt3)">損益 <span id="es-pnl" style="font-weight:700"></span> <span id="es-pct" style="font-size:13px;font-weight:700"></span></div>
       </div>
     </div>
     <!-- 代號—名稱 | 買入日 | 風度 -->
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">
+    <div style="display:grid;grid-template-columns:1.7fr 1.2fr 0.8fr;gap:6px;margin-bottom:8px">
       <div class="field" style="margin:0"><label>代號 — 股票名稱</label>
         <div style="display:flex;gap:5px">
           <input type="text" id="e-code" placeholder="代號" style="width:72px;flex-shrink:0" oninput="autoFillName(this.value)">
@@ -655,29 +658,29 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       </div>
     </div>
     <!-- 帳號 | 類別 | 現價 -->
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">
-      <div class="field" style="margin:0"><label>帳號</label>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:flex-end">
+      <div class="field" style="margin:0;flex:0 0 78px"><label>帳號</label>
         <select id="e-acct"><option value="華南">華南</option><option value="凱基">凱基</option></select>
       </div>
-      <div class="field" style="margin:0"><label>類別</label>
-        <select id="e-type" onchange="document.getElementById('e-actual-cost-row').style.display=this.value==='融資'?'block':'none'" style="border-radius:8px;padding:7px 10px;font-size:13px;background:var(--bg3);border:1px solid var(--bdr2);color:var(--txt)">
-          <option value="現股">現股</option><option value="融資">融資</option><option value="融券">融券</option>
+      <div class="field" style="margin:0;flex:0 0 78px"><label>類別</label>
+        <select id="e-type" onchange="document.getElementById('e-actual-cost-row').style.display=this.value==='融資'?'block':'none'" style="width:100%;border-radius:8px;padding:7px 8px;font-size:13px;background:var(--bg3);border:1px solid var(--bdr2);color:var(--txt)">
+          <option value="現股">現股</option><option value="零股">零股</option><option value="融資">融資</option><option value="融券">融券</option>
         </select>
       </div>
-      <div class="field" style="margin:0"><label>現價</label><input type="number" id="e-cur"></div>
-    </div>
-    <!-- 實際出資（融資才填）-->
-    <div class="field" id="e-actual-cost-row" style="display:none;margin-bottom:8px">
-      <label style="color:#f6ad55">實際出資金額（融資用）</label>
-      <input type="number" id="e-actual-cost" placeholder="你實際出的錢，例如 318128">
+      <div class="field" style="margin:0;flex:0 0 86px"><label>現價</label><input type="number" id="e-cur"></div>
+      <!-- 實際出資（融資才填）-->
+      <div class="field" id="e-actual-cost-row" style="display:none;margin:0;flex:1 1 120px">
+        <label style="color:#dd6b20;font-weight:800">實際出資（融資）</label>
+        <input type="number" id="e-actual-cost" placeholder="實際出的錢" style="font-weight:700;color:var(--txt);border:2px solid #dd6b20">
+      </div>
     </div>
     <!-- 策略pills | 停利+停損 -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;align-items:start">
+    <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:8px;align-items:start">
       <div class="field" style="margin:0"><label>策略（可多選）</label>
         <div id="e-strat-pills" style="display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;background:var(--bg3);border:1px solid var(--bdr2);border-radius:8px"></div>
         <input type="hidden" id="e-strat">
       </div>
-      <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <div class="field" style="margin:0"><label style="color:var(--sf)">停利條件</label>
           <select id="e-profit-sel" onchange="document.getElementById('e-profit-custom').style.display=this.value==='自訂…'?'block':'none'"><option value="">—</option></select>
           <input type="text" id="e-profit-custom" placeholder="自訂停利" style="margin-top:6px;display:none;width:100%">
@@ -688,6 +691,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         </div>
       </div>
     </div>
+    <div class="field"><label style="color:var(--txt);font-weight:700">買進當天符合的策略</label><input type="text" id="e-why" placeholder="例：打工型・日拉回（12/3 候選）"></div>
     <div class="field"><label>備註</label><input type="text" id="e-note"></div>
     <!-- 成交紀錄 -->
     <div style="background:var(--bg3);border-radius:10px;padding:10px 12px;margin-bottom:10px">
@@ -2039,6 +2043,11 @@ function openPreCheck(){
   }
   m.style.display='flex';
 }
+function candWhy(name){
+  const d=candData||{},L=[['worker_day_strong','打工型・強勢日'],['worker_day_pullback','打工型・日拉回'],['worker_strong_week','上班族型・起漲週'],['worker_week_trend','上班族型・週趨勢'],['boss_week_pullback','老闆型・週拉回'],['boss_cheap_buy','老闆型・廉價收購'],['top6_volume','成值前6']];
+  const hit=L.filter(([k])=>(d[k]||[]).includes(name)).map(([,l])=>l);
+  return hit.length?hit.join('、')+'（'+(d.intra?'盤中':'')+'候選）':'';
+}
 function autoSk(code,name){
   const p=S.positions.find(x=>x.code===code);if(p&&stratKey(p.strat))return[stratKey(p.strat),'沿用持股策略'];
   const d=candData||{},has=k=>(d[k]||[]).includes(name);
@@ -2629,7 +2638,7 @@ function candWeek(){
 }
 const cwN=(k,days)=>Math.min(CW_WIN(k),days||CW_WIN(k));
 function candWeekTags(o){
-  const tag=a=>a.filter(([k])=>o&&o[k]).map(([k,l,c])=>`<span title="${o[k].join('、')}" style="display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin:2px 4px 0 0;border:1px solid ${c};color:var(--txt)">${l} ${o[k].length}次／${cwN(k,new Set([...CW_HIST,...((candData&&candData.recent)||[])].map(d=>d.date)).size)}天</span>`).join('');
+  const tag=a=>a.filter(([k])=>o&&o[k]).map(([k,l,c])=>`<span title="${o[k].join('、')}" style="display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin:2px 4px 0 0;border:1px solid ${c};background:${c}38;color:var(--txt);font-weight:600">${l} ${o[k].length}次／${cwN(k,new Set([...CW_HIST,...((candData&&candData.recent)||[])].map(d=>d.date)).size)}天</span>`).join('');
   return tag(CW_TYPES.slice(0,6))+cwMarks(o)+tag(CW_TYPES.slice(6));
 }
 // 有進型：型名後面加紅字「創高」；同一週又進成值 TOP6 再多標一個（同一天會註明）
@@ -2654,7 +2663,7 @@ function cwTabList(tab){
 }
 function cwRowTags(o,tab,first,dayN,date){
   const[,keys,ink]=CW_TAB[tab];
-  const tag=([k,l,c])=>{const on=keys.includes(k);return`<span title="${o[k].join('、')}" style="display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin:2px 4px 0 0;border:1px solid ${c};${on?`background:${c};color:${ink}`:'color:var(--txt)'}">${l} ${o[k].length}次／${cwN(k,dayN)}天</span>`;};
+  const tag=([k,l,c])=>{const on=keys.includes(k);return`<span title="${o[k].join('、')}" style="display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin:2px 4px 0 0;border:1px solid ${c};${on?`background:${c};color:${ink}`:`background:${c}38;color:var(--txt);font-weight:600`}">${l} ${o[k].length}次／${cwN(k,dayN)}天</span>`;};
   const has=CW_TYPES.filter(([k])=>o[k]);
   return(first?`<b style="display:inline-block;font-size:11px;color:#e02424;border:1px solid #e02424;border-radius:99px;padding:1px 7px;margin:2px 4px 0 0">首次上榜 ${date}</b>`:'')+
     has.filter(([k])=>keys.includes(k)).map(tag).join('')+has.filter(([k])=>!keys.includes(k)).map(tag).join('')+
@@ -2745,7 +2754,7 @@ async function evalCandidates(){
       const x=indicators(await getBars(code));
       const r=entryRules(sk,x,label),v=verdictOf(r);
       const sc=x?await candScoreHtml(code,el.dataset.name,[sk],x):'';
-      el.innerHTML=sc+`<span style="font-weight:700;color:${v.c}">${v.t==='續抱／觀望'?'觀望':v.t}</span> <b style="color:${skColor(sk)}">${label}</b> <span style="color:var(--txt3)">${x?`｜現價 ${x.price}（${x.pt}）`:''}</span><br>`+r.map(z=>`<span style="color:var(--txt2)">• ${z.t}</span>`).join('<br>');
+      el.innerHTML=sc+`<span style="font-weight:700;color:${v.c}">${v.t==='續抱／觀望'?'觀望':v.t}</span> <b style="color:${skColor(sk)}">${label}</b> <span style="color:var(--txt3)">${x?`｜現價 ${x.price}（${x.pt}）`:''}</span><br>`+r.map(z=>{const L={sell:['#e8590c','🔴',700],warn:['#dd6b20','🟠',700],buy:['#2f855a','🟢',700],rest:['var(--nw)','⏸',700],ok:['#2b6cb0','✔',600]}[z.lvl]||['var(--txt2)','・',400];return `<span style="color:${L[0]};font-weight:${L[2]}">${L[1]} ${z.t}</span>`;}).join('<br>');
     }catch(e){el.textContent='判斷失敗：'+e.message;}
   }
 }
@@ -2974,10 +2983,11 @@ function addPosition(){
     wind:document.getElementById('p-wind').value,
     basis:(yoy?'YOY30%+ / ':'')+document.getElementById('p-basis').value,
     stop,profit,memo:document.getElementById('p-note').value.trim(),
+    buyWhy:document.getElementById('p-why').value.trim()||(dateVal===new Date().toISOString().split('T')[0]?candWhy(name):''),
     batch:document.getElementById('p-batch').value.trim(),
     date:dateVal
   });
-  ['p-name','p-buy','p-qty','p-cur','p-note','p-batch','p-stop-custom','p-profit-custom','p-code'].forEach(id=>document.getElementById(id).value='');
+  ['p-name','p-buy','p-qty','p-cur','p-note','p-why','p-batch','p-stop-custom','p-profit-custom','p-code'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('chk-yoy').checked=false;
   closeModal('pos-modal');save();renderPositions();renderStats();renderAlerts();calcWater();
 }
@@ -3007,6 +3017,7 @@ function openEdit(id){
   else{acRow.style.display='none';acInput.value='';}
   document.getElementById('e-wind').value=p.wind||'強風';
   document.getElementById('e-note').value=p.memo||'';
+  document.getElementById('e-why').value=p.buyWhy||'';
   document.getElementById('e-add-date').value=new Date().toISOString().split('T')[0];
   // 停利/停損下拉（依策略填選項，再選到目前值或設自訂）
   const strat=optKey(p.strat);
@@ -3150,6 +3161,7 @@ function saveEdit(){
   const profitSel=document.getElementById('e-profit-sel').value;
   p.profit=profitSel==='自訂…'?document.getElementById('e-profit-custom').value.trim():profitSel==='—'?'':profitSel;
   p.memo=document.getElementById('e-note').value.trim();
+  p.buyWhy=document.getElementById('e-why').value.trim();
   const {avgPrice,totalQty}=calcAvg(p.lots);
   p.buy=avgPrice;p.qty=totalQty; // 用平均成本更新
   closeModal('edit-modal');save();renderPositions();renderStats();renderAlerts();calcWater();
@@ -3193,7 +3205,7 @@ function renderPlans(){
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px">
         <div>
           <div class="pos-name">${p.name}${p.price?' @ '+p.price:''}</div>
-          <div class="pos-sub">${p.strat}</div>
+          <div class="pos-sub" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${String(p.strat||'').split(',').map(v=>v.trim()).filter(Boolean).map(v=>{const s=STRAT_LIST.find(x=>v.includes(x.v.substring(0,4)))||{c:'#a0aec0'};return `<span style="color:var(--txt);background:${s.c}40;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid ${s.c}">${v}</span>`;}).join('')}</div>
           <div class="tags" style="margin-top:5px">
             <span class="tag ${ok||/老闆/.test(p.strat||'')?'grn':'nwt'}">${ok||/老闆/.test(p.strat||'')?'風度可進場':'風度偏弱'}</span>
           </div>
