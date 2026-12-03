@@ -3022,20 +3022,29 @@ function fillEditSummary(p){
     const buyLots=(p.lots||[]).filter(l=>l.type!=='sell');
     const {avgPrice,totalQty}=calcAvg(buyLots.length?buyLots:p.lots||[]);
     if(!totalQty)return;
-    const cost=p.actualCost||Math.round(avgPrice*totalQty*1.001425);
-    // 融資利息自動計算（年利率6.35%，融資金額=總市值-實際出資）
-    let interest=p.interest||0;
-    if(p.type==='融資'&&p.actualCost&&p.date){
-      const days=Math.floor((Date.now()-new Date(p.date).getTime())/86400000);
-      const loanAmt=Math.round(avgPrice*totalQty)-p.actualCost;
+    // 照券商算法（成交均價已含買進手續費）：
+    //   總成本＝均價×股數；融資金額＝總成本－實際出資（取到千元）；投資成本＝實際出資（現股＝總成本）
+    //   帳面收入＝市值－賣出手續費0.1425%－交易稅（股票0.3%、ETF 0.1%）－融資金額－利息
+    //   損益＝帳面收入－投資成本；報酬率＝損益÷投資成本；損平價＝(投資成本＋融資金額)÷(股數×(1－費率－稅率))
+    const margin=p.type==='融資'&&p.actualCost>0;
+    const gross=Math.round(avgPrice*totalQty);
+    const loanAmt=margin?Math.max(0,Math.round((gross-p.actualCost)/1000)*1000):0;
+    const cost=margin?p.actualCost:gross;
+    // 融資利息自動計算（年利率6.35%，估算；券商實際可能差幾十元）
+    let interest=margin?(p.interest||0):0;
+    if(margin&&p.date){
+      const days=Math.max(0,Math.floor((Date.now()-new Date(p.date).getTime())/86400000));
       interest=Math.round(loanAmt*0.0635/365*days);
       p.interest=interest;
     }
+    const taxR=/^00/.test(p.code||'')?0.001:0.003;
     const cur=p.cur||0;
-    const income=Math.round(cur*totalQty);
-    const pnl=income-(p.actualCost||Math.round(avgPrice*totalQty));
+    const mv=cur*totalQty;
+    const income=Math.round(mv-Math.floor(mv*0.001425)-Math.floor(mv*taxR)-loanAmt-interest);
+    const pnl=income-cost;
+    const tr2=x=>(Math.trunc(x*100+1e-9)/100).toFixed(2);   // 券商是小數第二位以下捨去
     const pct=cost>0?(pnl/cost*100):0;
-    const bep=totalQty>0?((p.actualCost||cost)/totalQty*1.001425).toFixed(1):avgPrice.toFixed(1);
+    const bep=totalQty>0?tr2((cost+loanAmt)/(totalQty*(1-0.001425-taxR))):avgPrice.toFixed(2);
     const pos=pnl>=0;
     const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
     const setC=(id,c)=>{const el=document.getElementById(id);if(el)el.style.color=c;};
@@ -3045,10 +3054,10 @@ function fillEditSummary(p){
     set('es-bep','$'+bep);
     set('es-cost',cost.toLocaleString());
     set('es-int',interest.toLocaleString());
-    set('es-income',(income+interest).toLocaleString());
+    set('es-income',income.toLocaleString());
     set('es-pnl',(pos?'+':'')+pnl.toLocaleString());
     setC('es-pnl',pos?'var(--sf)':'var(--nw)');
-    set('es-pct','('+pct.toFixed(1)+'%)');
+    set('es-pct','('+(Math.trunc(pct*100)/100).toFixed(2)+'%)');
     setC('es-pct',pos?'var(--sf)':'var(--nw)');
   }catch(e){console.error('fillEditSummary error:',e);}
 }
