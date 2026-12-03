@@ -3455,7 +3455,7 @@ function updatePrice(id){
 function getHints(p,pct){
   const h=[];
   if(S.wind==='無風')h.push({c:'red',t:'無風：考慮縮部位'});
-  if(pct<=-5)h.push({c:'red',t:`虧${Math.abs(pct).toFixed(1)}% 確認停損`});
+  if(pct<=-5&&stratKey(p.strat)!=='S')h.push({c:'red',t:`虧${Math.abs(pct).toFixed(1)}% 確認停損`});
   if(pct>=10)h.push({c:'grn',t:'獲利≥10% 停利保護'}); // 停利=紅底(grn在台股習慣是紅)
   // 獲利>20%不顯示停損提示，停損=綠底
   if(p.stop&&pct<20)h.push({c:'nwt',t:'停損：'+p.stop});
@@ -3623,8 +3623,8 @@ function renderPositions(){
         msg=`獲利${pct>=20?'已達20%+':'≥10%'}，還沒選停利條件，點進來選一個`;
         html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--sf-bg);color:var(--sf);border:1px solid rgba(255,34,34,.2)">⚡ ${p.name}：${msg}</div>`;
       }
-    } else {
-      // 虧損中 → 只顯示停損相關
+    } else if(stratKey(p.strat)!=='S'){
+      // 虧損中 → 只顯示停損相關（存股不停損，不顯示）
       if(stopTarget&&p.cur<=stopTarget)
         html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--nw-bg);color:var(--nw);border:1px solid rgba(29,185,84,.3)">🔔 ${p.name} 已觸及停損目標 $${stopTarget}，現價 $${p.cur}</div>`;
       else if(p.stop&&!stopTarget)
@@ -3653,7 +3653,7 @@ function renderAlerts(){
   S.positions.forEach(p=>{
     const {avgPrice}=calcAvg(p.lots||[{price:p.buy,qty:p.qty}]);
     const pct=(p.cur-avgPrice)/avgPrice*100;
-    if(pct<=-5)a.push({c:'nw',t:`${p.name} 虧損${Math.abs(pct).toFixed(1)}%，確認停損！`});
+    if(pct<=-5&&stratKey(p.strat)!=='S')a.push({c:'nw',t:`${p.name} 虧損${Math.abs(pct).toFixed(1)}%，確認停損！`});   // 存股不停損
     if(pct>=10)a.push({c:'sf',t:`${p.name} 獲利${pct.toFixed(1)}%，進入停利保護。`});
     // 當時買入風度的顏色
     const bw=p.wind||'';
