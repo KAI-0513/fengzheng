@@ -185,17 +185,17 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .pos-pnl .abs{font-size:11px;color:var(--txt2);text-align:right}
 .close-warn{margin-top:9px;padding:8px 11px;border-radius:8px;font-size:12px;line-height:1.5}
 /* 表格式持倉 */
-.pos-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px}
-.pos-table th{padding:8px 6px;text-align:left;color:var(--txt3);font-weight:600;border-bottom:1px solid var(--bdr);white-space:nowrap;font-size:11px}
+.pos-table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}
+.pos-table th{padding:8px 6px;text-align:left;color:var(--txt2);font-weight:700;border-bottom:1px solid var(--bdr);white-space:nowrap;font-size:13px}
 .pos-table td{padding:9px 6px;border-bottom:1px solid var(--bdr);vertical-align:middle}
 .pos-table tr:last-child td{border-bottom:none}
 .pos-table tr:active{background:var(--bg3)}
-.pos-code{font-size:13px;font-weight:700;color:var(--txt)}
-.pos-tname{font-size:12px;color:var(--txt2)}
+.pos-code{font-size:15px;font-weight:700;color:var(--txt)}
+.pos-tname{font-size:14px;color:var(--txt)}
 .pos-price-up{color:var(--sf);font-weight:600}
 .pos-price-dn{color:var(--nw);font-weight:600}
-.pos-pnl-up{color:var(--sf);font-weight:600;font-size:12px}
-.pos-pnl-dn{color:var(--nw);font-weight:600;font-size:12px}
+.pos-pnl-up{color:var(--sf);font-weight:700;font-size:14px}
+.pos-pnl-dn{color:var(--nw);font-weight:700;font-size:14px}
 .pos-strat-cell{font-size:13px;color:var(--txt2);max-width:90px;line-height:1.4}
 
 /* ── 候選 ── */
@@ -1680,6 +1680,7 @@ function holdRules(p,x){
   const TAKE={D2:['ma5','ma10'],D1:['ma5','ma10'],W2:['wm','ma5','ma10','ma20'],W1:['wm','ma5','ma10'],B1:['ma10','ma20','fri'],B2:['ma10','ma20','fri']};
   const exitRules=()=>{
     const take=P>=10,txt=(take?p.profit:p.stop)||'',list=(take?TAKE:EXIT)[S_]||['ma5','p5'];
+    if(take?noTake(p):noStop(p)){R('ok',txt||(take?'不停利':'不停損'));return;}
     // 先比對週／月MACD、季線這些長的詞，免得「月線」誤認
     const order=['yoy','wm','mm','fri','d3','tp10','win','p7','p5','ma60','ma10','ma5','ma20'],num=/^[\d,.]+$/.test(txt)?parseFloat(txt.replace(/,/g,'')):0;
     const pick=/10日\/月線/.test(txt)?null:order.find(k=>C[k].re.test(txt)),kind=take?'停利':'停損';
@@ -1723,8 +1724,8 @@ function holdRules(p,x){
   }
   exitRules();
   if(!boss){
-    if(P<=-10&&!r.some(z=>z.lvl==='sell'))R('sell',`虧損${Math.abs(P).toFixed(1)}%，停損線之前就跌破過了，站回均線也不算數 → 出場`);
-    if(days!=null&&days>20)R('warn',`已持有${days}個交易日，超過短線策略的週期`);
+    if(P<=-10&&!noStop(p)&&!r.some(z=>z.lvl==='sell'))R('sell',`虧損${Math.abs(P).toFixed(1)}%，停損線之前就跌破過了，站回均線也不算數 → 出場`);
+    if(days!=null&&days>20&&!(noStop(p)&&noTake(p)))R('warn',`已持有${days}個交易日，超過短線策略的週期`);
   }
   if(boss){
     if(P>=5)R('','已賺5%以上，原則不加碼');
@@ -2881,6 +2882,9 @@ function showTab(id,el){
 function openAddPos(){updateStopOptions();document.getElementById('pos-modal').classList.remove('hidden');}
 function closeModal(id){document.getElementById(id).classList.add('hidden');}
 
+// 不提醒停損／停利：存股，或停損／停利選了「不停損」「不停利」（例如觀察不賣）
+function noStop(p){return stratKey(p.strat)==='S'||/不停損/.test(p.stop||'');}
+function noTake(p){return stratKey(p.strat)==='S'||/不停利/.test(p.profit||'');}
 // ── 停損選項依策略動態更新 ──────────────────────────────
 const STOP_OPTS={
   '打工型強勢日':['3天脫離不了成本（±2%）','虧損達7%','有賺錢就賣','自訂…'],
@@ -2889,7 +2893,7 @@ const STOP_OPTS={
   '上班族週趨勢':['週五收盤低於上週五','跌破10日線','有賺錢就賣','自訂…'],
   '老闆型廉價收購':['跌破季線','月MACD柱縮短（月底確認）','營收年增率變負','自訂…'],
   '老闆型週拉回':['跌破季線','月MACD柱縮短（月底確認）','營收年增率變負','自訂…'],
-  '自己挑股票':['跌破五日線','虧損達 -5%','跌破月線(20MA)','自訂…'],
+  '自己挑股票':['跌破五日線','虧損達 -5%','跌破月線(20MA)','不停損（觀察不賣）','自訂…'],
   '配股':['依原持倉策略','自訂…'],
   '存股':['不停損（長期持有）','自訂…'],
 };
@@ -2900,7 +2904,7 @@ const PROFIT_OPTS={
   '上班族週趨勢':['週MACD柱往下（週五確認）','跌破5日線','跌破10日線','有賺錢就賣','自訂…'],
   '老闆型廉價收購':['跌破10日線','跌破月線','週五收盤低於上週五','有賺錢就賣','自訂…'],
   '老闆型週拉回':['跌破10日線','跌破月線','週五收盤低於上週五','有賺錢就賣','自訂…'],
-  '自己挑股票':['收盤跌破五日線','跌破月線(20MA)','獲利達10%賣出','有賺錢就賣','自訂…'],
+  '自己挑股票':['收盤跌破五日線','跌破月線(20MA)','獲利達10%賣出','有賺錢就賣','不停利（觀察不賣）','自訂…'],
   '配股':['依原持倉策略','自訂…'],
   '存股':['不停利（長期持有）','自訂…'],
 };
@@ -3471,10 +3475,10 @@ function updatePrice(id){
 function getHints(p,pct){
   const h=[];
   if(S.wind==='無風')h.push({c:'red',t:'無風：考慮縮部位'});
-  if(pct<=-5&&stratKey(p.strat)!=='S')h.push({c:'red',t:`虧${Math.abs(pct).toFixed(1)}% 確認停損`});
-  if(pct>=10&&stratKey(p.strat)!=='S')h.push({c:'grn',t:'獲利≥10% 停利保護'}); // 停利=紅底(grn在台股習慣是紅)
+  if(pct<=-5&&!noStop(p))h.push({c:'red',t:`虧${Math.abs(pct).toFixed(1)}% 確認停損`});
+  if(pct>=10&&!noTake(p))h.push({c:'grn',t:'獲利≥10% 停利保護'}); // 停利=紅底(grn在台股習慣是紅)
   // 獲利>20%不顯示停損提示，停損=綠底
-  if(p.stop&&pct<20)h.push({c:'nwt',t:'停損：'+p.stop});
+  if(p.stop&&pct<20&&!noStop(p))h.push({c:'nwt',t:'停損：'+p.stop});
   if(p.batch)h.push({c:'amb',t:p.batch});
   if(p.wind==='無風')h.push({c:'red',t:'⚠ 無風時買入'});
   return h;
@@ -3482,7 +3486,7 @@ function getHints(p,pct){
 
 function closeCheckMsg(p){
   const pct=(p.cur-p.buy)/p.buy*100;const s=p.strat;const msgs=[];
-  if(pct<=-7)msgs.push('🚨 虧損已達 -7%，確認你選的停損！');
+  if(pct<=-7&&!noStop(p))msgs.push('🚨 虧損已達 -7%，確認你選的停損！');
   if(s.includes('打工')||s.includes('上班族')){
     msgs.push('確認你選的停損條件有沒有碰到。');
     if(pct>=10)msgs.push('獲利≥10%！改看你選的停利條件。');
@@ -3581,28 +3585,28 @@ function renderPositions(){
       <td>
         <div class="pos-code">${p.code||'—'}</div>
         <div class="pos-tname">${p.name}</div>
-        ${p.type&&p.type!=='現股'?`<div style="font-size:10px;padding:1px 5px;border-radius:4px;background:rgba(246,173,85,0.2);color:#f6ad55;display:inline-block;margin-top:2px">${p.type}</div>`:''}
+        ${p.type&&p.type!=='現股'?`<div style="font-size:12px;font-weight:700;padding:1px 6px;border-radius:4px;background:#dd6b20;color:#fff;display:inline-block;margin-top:3px">${p.type}</div>`:''}
       </td>
       <td>
-        <div style="font-size:11px;color:var(--txt3)">${p.date||'—'}</div>
-        <div style="font-size:12px;color:var(--txt)">$${avgPrice.toFixed(0)}</div>
+        <div style="font-size:13px;color:var(--txt2)">${p.date||'—'}</div>
+        <div style="font-size:14px;color:var(--txt)">$${avgPrice.toFixed(0)}</div>
       </td>
       <td><div class="${pos?'pos-price-up':'pos-price-dn'}">$${p.cur}</div></td>
-      <td style="font-size:12px">${totalQty.toLocaleString()}</td>
+      <td style="font-size:14px">${totalQty.toLocaleString()}</td>
       <td class="pos-strat-cell" style="max-width:110px">${(()=>{
         const sc=p.strat||'';
         const parts=sc.split(',').map(v=>v.trim()).filter(Boolean);
         const half=Math.ceil(parts.length/2);
         const row1=parts.slice(0,half),row2=parts.slice(half);
-        const badge=v=>{const s=STRAT_LIST.find(x=>v.includes(x.v.substring(0,4)))||{c:'#a0aec0',bg:'rgba(160,174,192,0.1)'};return `<span style="color:${s.c};background:${s.bg};border-radius:4px;padding:1px 5px;font-size:10px;white-space:nowrap;border:1px solid ${s.c}33">${v}</span>`;};
+        const badge=v=>{const s=STRAT_LIST.find(x=>v.includes(x.v.substring(0,4)))||{c:'#a0aec0',bg:'rgba(160,174,192,0.1)'};return `<span style="color:var(--txt);background:${s.c}40;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid ${s.c}">${v}</span>`;};
         return `<div style="display:flex;flex-wrap:wrap;gap:2px;margin-bottom:${row2.length?'2px':'0'}">${row1.map(badge).join('')}</div>${row2.length?`<div style="display:flex;flex-wrap:wrap;gap:2px">${row2.map(badge).join('')}</div>`:''}`;
       })()}</td>
-      <td style="font-size:11px;color:var(--txt2)">${p.profit||'—'}${profitHit?' 🔔':''}</td>
-      <td style="font-size:11px;color:var(--txt2)">${p.stop||'—'}${stopHit?' 🔔':''}</td>
-      <td style="font-size:12px;color:var(--txt)">${displayCost.toLocaleString()}</td>
+      <td style="font-size:13px;color:var(--txt)">${p.profit||'—'}${profitHit?' 🔔':''}</td>
+      <td style="font-size:13px;color:var(--txt)">${p.stop||'—'}${stopHit?' 🔔':''}</td>
+      <td style="font-size:14px;color:var(--txt)">${displayCost.toLocaleString()}</td>
       <td>
         <div class="${pos?'pos-pnl-up':'pos-pnl-dn'}">${pos?'+':''}${Math.round(pnl).toLocaleString()}</div>
-        <div style="font-size:11px;color:${pos?'var(--sf)':'var(--nw)'};">${pos?'+':''}${(Math.trunc(pct*100)/100).toFixed(2)}%</div>
+        <div style="font-size:13px;font-weight:600;color:${pos?'var(--sf)':'var(--nw)'};">${pos?'+':''}${(Math.trunc(pct*100)/100).toFixed(2)}%</div>
       </td>
       <td>
         <button class="btn sm primary" onclick="event.stopPropagation();openSell(${p.id})" style="padding:4px 8px;margin-bottom:3px;width:100%">賣出</button>
@@ -3623,7 +3627,7 @@ function renderPositions(){
 
     if(pos){
       // 獲利中 → 只顯示停利相關（存股不停利，不顯示）
-      if(stratKey(p.strat)==='S')return;
+      if(noTake(p))return;
       if(profitTarget&&p.cur>=profitTarget)
         html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--sf-bg);color:var(--sf);border:1px solid rgba(255,34,34,.3)">🔔 ${p.name} 已達停利目標 $${profitTarget}，現價 $${p.cur}</div>`;
       else if(p.profit&&!profitTarget){
@@ -3642,7 +3646,7 @@ function renderPositions(){
         msg=`獲利${pct>=20?'已達20%+':'≥10%'}，還沒選停利條件，點進來選一個`;
         html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--sf-bg);color:var(--sf);border:1px solid rgba(255,34,34,.2)">⚡ ${p.name}：${msg}</div>`;
       }
-    } else if(stratKey(p.strat)!=='S'){
+    } else if(!noStop(p)){
       // 虧損中 → 只顯示停損相關（存股不停損，不顯示）
       if(stopTarget&&p.cur<=stopTarget)
         html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--nw-bg);color:var(--nw);border:1px solid rgba(29,185,84,.3)">🔔 ${p.name} 已觸及停損目標 $${stopTarget}，現價 $${p.cur}</div>`;
@@ -3672,8 +3676,8 @@ function renderAlerts(){
   S.positions.forEach(p=>{
     const {avgPrice}=calcAvg(p.lots||[{price:p.buy,qty:p.qty}]);
     const pct=(p.cur-avgPrice)/avgPrice*100;
-    if(pct<=-5&&stratKey(p.strat)!=='S')a.push({c:'nw',t:`${p.name} 虧損${Math.abs(pct).toFixed(1)}%，確認停損！`});   // 存股不停損
-    if(pct>=10&&stratKey(p.strat)!=='S')a.push({c:'sf',t:`${p.name} 獲利${pct.toFixed(1)}%，進入停利保護。`});   // 存股不停利
+    if(pct<=-5&&!noStop(p))a.push({c:'nw',t:`${p.name} 虧損${Math.abs(pct).toFixed(1)}%，確認停損！`});   // 存股不停損
+    if(pct>=10&&!noTake(p))a.push({c:'sf',t:`${p.name} 獲利${pct.toFixed(1)}%，進入停利保護。`});   // 存股不停利
     // 當時買入風度的顏色
     const bw=p.wind||'';
     const wc={'強風':'sf','陣風':'gf','亂流':'lt','無風':'nw'}[bw]||'gf';
