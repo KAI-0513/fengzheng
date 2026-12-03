@@ -1707,8 +1707,8 @@ function holdRules(p,x){
       const c=C[pick],wait=(c.wk&&!fri)||(c.mon&&!end);
       R(c.hit?(wait?'warn':'sell'):'ok',c.hit?`${c.t}${c.mon&&!end?'，月底再確認':''}（你選的${kind}）${wait?'':' → 出場'}`:`守你選的${kind}：${txt}`);
     }
-    list.filter(k=>num||pick?k!==pick:true).forEach(k=>{const c=C[k];if(!c.hit)return;const wait=(c.wk&&!fri)||(c.mon&&!end),mine=!num&&!pick;
-      R(mine?(wait?'warn':'sell'):'',`${c.t}${c.mon&&!end?'，月底再確認':''}${mine?(wait?'':` → ${kind}`):'（策略文另一種，參考）'}`);});
+    list.filter(k=>num||pick?k!==pick:true).forEach(k=>{const c=C[k];if(!c.hit)return;const wait=(c.wk&&!fri)||(c.mon&&!end),mine=!num&&!pick,d3w=!mine&&k==='d3'&&(S_==='D1'||S_==='D2');
+      R(mine?(wait?'warn':'sell'):d3w?'warn':'',`${c.t}${c.mon&&!end?'，月底再確認':''}${mine?(wait?'':` → ${kind}`):d3w?'（打工型 3 天規則）→ 考慮出場':'（策略文另一種，參考）'}`);});
     if(!num&&!pick&&!r.some(z=>z.lvl==='sell'||z.lvl==='warn'))R('ok',take?'獲利10%以上，守停利條件（擇一）':'還沒碰到停損條件（擇一）');
     if(!num&&!pick)R('',`還沒選${kind}條件：點進來選一個`);
   };
@@ -1809,9 +1809,9 @@ async function loadSignals(){
 }
 
 // ── 今日總覽（總覽頁中間）────────────────────────────── CLAUDE
-let CAND_V=[],CAND_SRC='';
+let CAND_V=[],CAND_SRC='',CAND_BUSY=false;
 async function evalAllCands(){
-  const d=candData,key=CAND_SRC;if(!d)return;resolveCandNames();
+  const d=candData,key=CAND_SRC;if(!d)return;CAND_BUSY=true;resolveCandNames();
   try{await quoteHub(candCodes(),25000);}catch(e){}
   const groups=[['worker_day_strong','D2'],['worker_day_pullback','D1'],['worker_strong_week','W2'],['worker_week_trend','W1'],['boss_week_pullback','B1'],['boss_cheap_buy','B2'],['top6_volume','FIT']];
   const out=[];
@@ -1822,7 +1822,7 @@ async function evalAllCands(){
       const ex=out.find(o=>o.name===name);if(ex){if(v==='可以試試')ex.v=v;}else out.push({name,v});}catch(e){}
   }
   if(key!==CAND_SRC)return;   // 風度中途更新，用新的那次
-  CAND_V=out;renderOverview();
+  CAND_BUSY=false;CAND_V=out;renderOverview();
 }
 // ── 策略檔數（讀試算表 D~I）──────────────────── CLAUDE
 // 課程第六章-1：強勢日、起漲週 0~3 檔＝行情很差的警訊；跳到 20~70 檔＝噴出行情的起點
@@ -1927,7 +1927,7 @@ function renderOverview(){
   box.innerHTML=`
     <div style="font-size:11px;color:var(--txt3);margin-bottom:4px">點一下看詳細・存股不列入</div>
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
-      ${cell(g.sell.length,'該出場','#e8590c',g.sell)}${cell(g.warn.length,'注意','#d4a017',g.warn)}${cell(buyList.length,'可以試試','var(--grn)',buyList,`<div style="font-size:10.5px;color:var(--txt3);margin-top:3px">候選 ${CAND_V.length} 檔${cr?`，休息 ${cr}`:''}，觀望 ${cw}</div>`)}${cell(g.hold.length,'續抱','var(--blu)',g.hold)}
+      ${cell(g.sell.length,'該出場','#e8590c',g.sell)}${cell(g.warn.length,'注意','#d4a017',g.warn)}${cell(buyList.length,'可以試試','var(--grn)',buyList,`<div style="font-size:10.5px;color:var(--txt3);margin-top:3px">${CAND_BUSY||!candData?'候選判斷中…':`候選 ${CAND_V.length} 檔${cr?`，休息 ${cr}`:''}，觀望 ${cw}`}</div>`)}${cell(g.hold.length,'續抱','var(--blu)',g.hold)}
     </div>
     <div style="display:flex;gap:6px;margin-top:6px">
       <button onclick="openPreCheck()" style="flex:1;min-height:36px;border-radius:10px;border:0;background:#1240e0;color:#fff;font-size:14px;font-weight:700;cursor:pointer">🩺 下單前體檢</button>
@@ -2301,13 +2301,13 @@ function pcOpenFor(code,sk){
   document.getElementById('pc-price').value='';document.getElementById('pc-qty').value='';document.getElementById('pc-m2').checked=false;
   document.getElementById('pc-out').innerHTML='';runPreCheck();
 }
-async function candScoreHtml(code,name,sks,x){
+async function candScoreHtml(code,name,sks,x,hot){
   const r=[];
   for(const sk of sks){try{const c=await pcBuild({code,name,sk,skSrc:'候選',price:x.price,x,qty:0,acct:'華南',card:true});r.push([sk,pcTotal(c,!x.stale)]);}catch(e){}}
   if(!r.length)return'';
   const best=r.slice().sort((a,b)=>b[1].score-a[1].score)[0][0];
   return`<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px"><div>${r.map(([sk,t])=>`<div style="font-size:12px;color:var(--txt2)">${r.length>1||sks.length>1?`<b style="color:${skColor(sk)}">${SK_NAME[sk]}</b> `:'體檢 '}<b style="font-size:18px;color:${t.V[1]}">${t.score}</b><span style="color:var(--txt3)"> / ${t.max}</span> <b style="color:${t.V[1]}">${t.V[0]}</b></div>`).join('')}<div style="font-size:11px;color:var(--txt3)">另有 2 分自己確認（停損、營收）・暫定配分，不是勝率</div></div>
-    <button onclick="event.stopPropagation();pcOpenFor('${code}','${best}')" style="flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--bdr2);background:var(--bg);color:var(--txt);font-size:13px;font-weight:700;cursor:pointer">🩺 體檢</button></div>`;
+    <button onclick="event.stopPropagation();pcOpenFor('${code}','${best}')" style="flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:8px;${hot?'border:0;background:#1240e0;color:#fff':'border:1px solid var(--bdr2);background:var(--bg);color:var(--txt)'};font-size:13px;font-weight:700;cursor:pointer">🩺 體檢</button></div>`;
 }
 async function runPreCheck(){
   const out=document.getElementById('pc-out'),tok=window._pcTok=(window._pcTok||0)+1;
@@ -2786,8 +2786,10 @@ async function evalCandidates(){
       try{const x=indicators(await getBars(code));
         if(!x){el.textContent='抓不到K線';continue;}
         const f=fitPersonas(x),ok=f.filter(z=>z.ok);
-        const sc=x.stale||!ok.length?'':await candScoreHtml(code,el.dataset.name,ok.map(z=>z.sk),x);
-        el.innerHTML=sc+(x.stale?`<b style="color:#e02424">只有 ${x.stale} 的價格，等抓到即時價再判斷</b>`:ok.length?ok.map(z=>`<div><b style="color:${skColor(z.sk)}">✓ ${SK_NAME[z.sk]}</b> <span style="color:var(--txt2)">${z.why}</span></div>`).join(''):restNow()?`<b style="color:var(--nw)">休息</b> <span style="color:var(--txt2)">無風循環：打工型、上班族型不買，先觀察</span>`:`<span style="color:var(--txt3)">目前沒有符合的人格</span>`)
+        const sc=x.stale||!ok.length?'':await candScoreHtml(code,el.dataset.name,ok.map(z=>z.sk),x,true);
+        const msg=(x.stale?`<b style="color:#e02424">只有 ${x.stale} 的價格，等抓到即時價再判斷</b>`:ok.length?ok.map(z=>`<div><b style="color:${skColor(z.sk)}">✓ ${SK_NAME[z.sk]}</b> <span style="color:var(--txt2)">${z.why}</span></div>`).join(''):restNow()?`<b style="color:var(--nw)">休息</b> <span style="color:var(--txt2)">無風循環：打工型、上班族型不買，先觀察</span>`:`<span style="color:var(--txt3)">目前沒有符合的人格</span>`);
+        const pcBtn=`<button onclick="event.stopPropagation();pcOpenFor('${code}','')" style="flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--bdr2);background:var(--bg);color:var(--txt);font-size:13px;font-weight:700;cursor:pointer">🩺 體檢</button>`;
+        el.innerHTML=(sc?sc+msg:`<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><div>${msg}</div>${pcBtn}</div>`)
           +`<div style="color:var(--txt3);font-size:11px;margin-top:2px">現價 ${x.price}（${x.pt}）｜5日 ${x.ma5.toFixed(1)}・月線 ${x.ma20.toFixed(1)}</div>`;}
       catch(e){el.textContent='';}
       continue;
@@ -2797,7 +2799,7 @@ async function evalCandidates(){
     try{
       const x=indicators(await getBars(code));
       const r=entryRules(sk,x,label),v=verdictOf(r);
-      const sc=x?await candScoreHtml(code,el.dataset.name,[sk],x):'';
+      const sc=x?await candScoreHtml(code,el.dataset.name,[sk],x,v.t==='可以試試'):'';
       el.innerHTML=sc+`<span style="font-weight:700;color:${v.c}">${v.t==='續抱／觀望'?'觀望':v.t}</span> <b style="color:${skColor(sk)}">${label}</b> <span style="color:var(--txt3)">${x?`｜現價 ${x.price}（${x.pt}）`:''}</span><br>`+r.map(z=>{const L={sell:['#e8590c','🔴',700],warn:['#dd6b20','🟠',700],buy:['#2f855a','🟢',700],rest:['var(--nw)','⏸',700],ok:['#2b6cb0','✔',600]}[z.lvl]||['var(--txt2)','・',400];return `<span style="color:${L[0]};font-weight:${L[2]}">${L[1]} ${z.t}</span>`;}).join('<br>');
     }catch(e){el.textContent='判斷失敗：'+e.message;}
   }
@@ -3709,6 +3711,9 @@ function renderPositions(){
   html+=`</tbody></table></div>`;
 
   // 警示區塊
+  // 文字型條件（跌破5日線…）：照 holdRules 判斷，真的碰到才跳；K線還沒抓到就不跳
+  const hitTxt=p=>{const x=SIG[p.code];if(!x)return null;
+    const h=holdRules(p,x).r.find(z=>(z.lvl==='sell'||z.lvl==='warn')&&/你選的|→/.test(z.t));return h?h.t:null;};
   LIST.forEach(p=>{
     const {avgPrice}=calcAvg(p.lots);
     const pct=(p.cur-avgPrice)/avgPrice*100;
@@ -3722,14 +3727,9 @@ function renderPositions(){
       if(profitTarget&&p.cur>=profitTarget)
         html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--sf-bg);color:var(--sf);border:1px solid rgba(255,34,34,.3)">🔔 ${p.name} 已達停利目標 $${profitTarget}，現價 $${p.cur}</div>`;
       else if(p.profit&&!profitTarget){
-        // 文字型停利：依策略顯示不同訊息
-        const s=p.strat||'';
-        let msg=p.profit;
-        if(pct>=20){
-          // 20%以上改顯示策略進階條件
-          msg=`獲利已達20%+ — 守你選的停利：${p.profit}`;
-        }
-        html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--sf-bg);color:var(--sf);border:1px solid rgba(255,34,34,.2)">⚠ ${p.name} 停利：${msg}</div>`;
+        // 文字型停利：碰到才跳
+        const t=hitTxt(p);
+        if(t)html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--sf-bg);color:var(--sf);border:1px solid rgba(255,34,34,.2)">⚠ ${p.name}：${t}</div>`;
       } else if(pct>=10&&!p.profit){
         // 沒設停利但已達10%，用預設策略邏輯
         const s=p.strat||'';
@@ -3741,8 +3741,10 @@ function renderPositions(){
       // 虧損中 → 只顯示停損相關（存股不停損，不顯示）
       if(stopTarget&&p.cur<=stopTarget)
         html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--nw-bg);color:var(--nw);border:1px solid rgba(29,185,84,.3)">🔔 ${p.name} 已觸及停損目標 $${stopTarget}，現價 $${p.cur}</div>`;
-      else if(p.stop&&!stopTarget)
-        html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--nw-bg);color:var(--nw);border:1px solid rgba(29,185,84,.2)">⚠ ${p.name} 停損：${p.stop}，請確認</div>`;
+      else if(p.stop&&!stopTarget){
+        const t=hitTxt(p);
+        if(t)html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--nw-bg);color:var(--nw);border:1px solid rgba(29,185,84,.2)">⚠ ${p.name}：${t}</div>`;
+      }
       else if(pct<=-7&&!p.stop)
         html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--nw-bg);color:var(--nw);border:1px solid rgba(29,185,84,.3)">🚨 ${p.name} 虧損${Math.abs(pct).toFixed(1)}%，還沒選停損條件，請處理</div>`;
     }
