@@ -3043,11 +3043,11 @@ function brokerCalc(p){
   const gross=Math.round(avgPrice*totalQty);
   const loanAmt=margin?Math.max(0,Math.round((gross-p.actualCost)/1000)*1000):0;
   const cost=margin?p.actualCost:gross;
-  // 融資利息自動計算（年利率6.35%，估算；券商實際可能差幾十元）
+  // 融資利息自動計算：照券商（年利率6.45%，天數＝買進到今天＋2天賣出交割）；手動改過就用手動的
   let interest=margin?(p.interest||0):0;
-  if(margin&&p.date){
-    const days=Math.max(0,Math.floor((Date.now()-new Date(p.date).getTime())/86400000));
-    interest=Math.round(loanAmt*0.0635/365*days);
+  if(margin&&p.date&&!p.intManual){
+    const days=Math.max(0,Math.floor((Date.now()-new Date(p.date).getTime())/86400000))+2;
+    interest=Math.round(loanAmt*0.0645/365*days);
   }
   const taxR=/^00/.test(p.code||'')?0.001:0.003;
   const cur=p.cur||0;
@@ -3084,9 +3084,10 @@ function fillEditSummary(p){
 function editInterest(){
   const id=parseInt(document.getElementById('e-id').value);
   const p=S.positions.find(x=>x.id===id);if(!p)return;
-  const v=prompt('輸入利息金額',p.interest||0);
+  const v=prompt('輸入利息金額（清空＝改回自動計算）',p.intManual?(p.interest||0):'');
   if(v===null)return;
-  p.interest=parseInt(v)||0;
+  if(String(v).trim()===''){delete p.intManual;}
+  else{p.interest=parseInt(v)||0;p.intManual=true;}
   fillEditSummary(p);
 }
 function renderEditLots(p,lots){
