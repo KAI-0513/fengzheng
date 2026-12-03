@@ -573,8 +573,19 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       <div class="field"><label>現價（選填）</label><input type="number" id="p-cur" placeholder="1120"></div>
       <div class="field"><label>股票代號（抓收盤用）</label><input type="text" id="p-code" placeholder="例：2454"></div>
     </div>
-    <div class="field"><label>帳號</label>
-      <select id="p-acct"><option value="華南">華南</option><option value="凱基">凱基</option></select>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+      <div class="field" style="margin:0;flex:0 0 90px"><label>帳號</label>
+        <select id="p-acct"><option value="華南">華南</option><option value="凱基">凱基</option></select>
+      </div>
+      <div class="field" style="margin:0;flex:0 0 90px"><label>類別</label>
+        <select id="p-type" onchange="document.getElementById('p-actual-cost-row').style.display=this.value==='融資'?'block':'none'">
+          <option value="現股">現股</option><option value="零股">零股</option><option value="融資">融資</option>
+        </select>
+      </div>
+      <div class="field" id="p-actual-cost-row" style="display:none;margin:0;flex:1 1 140px">
+        <label style="color:#dd6b20;font-weight:800">實際出資（融資）</label>
+        <input type="number" id="p-actual-cost" placeholder="券商寫的自備款" style="font-weight:700;border:2px solid #dd6b20">
+      </div>
     </div>
     <div class="field"><label>策略（可多選）</label>
       <div id="p-strat-pills" style="display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;background:var(--bg3);border:1px solid var(--bdr2);border-radius:8px"></div>
@@ -1941,7 +1952,10 @@ function stLine(){
     const stale=wdPhase()==='open'&&Date.now()-Math.max(at,PX.at)>120000;
     px=PX.err?[R,`股價 ${lbl} 更新失敗`,PX.err]:stale?[R,`股價 ${lbl} 沒更新`,'盤中超過 2 分鐘沒有更新，按 ⟳ 重抓']:[G,`股價 ${lbl}`,'持股最新一筆成交時間'];}
   const c=/已同步|已從雲端/.test(cl)?[G,'持股同步',cl]:/失敗/.test(cl)?[R,'持股同步失敗',cl]:/尚未/.test(cl)?[R,'持股未設密碼',cl]:[N,'持股同步中',cl];
-  el.innerHTML=[w,px,c].map(([k,t,tip])=>`<span title="${e(tip)}" style="white-space:nowrap"><b style="color:${k};font-size:17px;line-height:1;vertical-align:-2px">●</b> ${e(t)}</span>`).join('')
+  const items=[w,px,c],tdy=wdToday(),hm=new Date().toTimeString().slice(0,5);
+  if(typeof candData!=='undefined'&&candData&&candData.date&&nd===tdy.replace(/\//g,'-')&&hm>='16:50'){
+    items.push(candData.date>=tdy?[G,'收盤名單','今天 16:30 排程的收盤名單已進來']:[R,'今天收盤名單沒進來','16:30 排程可能失敗（APP 被登出、模擬器沒開），候選股還是舊的']);}
+  el.innerHTML=items.map(([k,t,tip])=>`<span title="${e(tip)}" style="white-space:nowrap"><b style="color:${k};font-size:17px;line-height:1;vertical-align:-2px">●</b> ${e(t)}</span>`).join('')
     +`<button id="st-btn" ${PX.busy?'disabled':''} onclick="refreshNow()" title="重抓股價、風度、持股" style="margin-left:6px;min-width:32px;min-height:30px;border:1px solid var(--bdr2);border-radius:8px;background:var(--bg2);color:var(--txt);font-size:14px;cursor:pointer;line-height:1">${PX.busy?'…':'⟳'}</button>`;
 }
 async function refreshNow(){
@@ -2710,6 +2724,7 @@ function renderCandWeek(){
   </details>`;
 }
 function renderCandidates(){
+  try{stLine();}catch(e){}
   loadCandHist();renderCandWeek();const cw=candWeek();
   const el=document.getElementById('cand-content');
   if(!candData||!el)return;
@@ -2823,12 +2838,13 @@ async function loadCandTech(name,code,strat,tid,period){
           if(per(z.d)===per(dd(L.t))){L.c=z.p;L.h=Math.max(L.h,z.h||z.p);L.l=Math.min(L.l,z.l||z.p);if(activePeriod==='d'){if(z.o)L.o=z.o;if(z.h)L.h=z.h;if(z.l)L.l=z.l;}}
           else allBars.push({t:Date.parse(z.d+'T09:00:00+08:00')/1000,o:z.o||z.p,h:z.h||z.p,l:z.l||z.p,c:z.p});}}
       const recent=zoomBars==='all'?allBars:allBars.slice(-zoomBars);
-      const cls=recent.map(b=>b.c);
+      const cls=recent.map(b=>b.c),clsAll=allBars.map(b=>b.c),off=allBars.length-recent.length,cut=a=>a.slice(off);
       function sma(a,n){return a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((x,y)=>x+y,0)/n);}
       function ema(a,n){const k=2/(n+1);let r=[a[0]];for(let i=1;i<a.length;i++)r.push(a[i]*k+r[i-1]*(1-k));return r;}
-      const ma5=sma(cls,5),ma20=sma(cls,20),ma60=sma(cls,60),ma120=sma(cls,120),ma240=sma(cls,240);
-      const e12=ema(cls,12),e26=ema(cls,26);
-      const macdL=e12.map((v,i)=>v-e26[i]),sig=ema(macdL,9),hist=macdL.map((v,i)=>v-sig[i]);
+      const ma5=cut(sma(clsAll,5)),ma20=cut(sma(clsAll,20)),ma60=cut(sma(clsAll,60)),ma120=cut(sma(clsAll,120)),ma240=cut(sma(clsAll,240));
+      const e12=ema(clsAll,12),e26=ema(clsAll,26);
+      const macdA=e12.map((v,i)=>v-e26[i]),sigA=ema(macdA,9),macdL=cut(macdA),sig=cut(sigA),hist=macdL.map((v,i)=>v-sig[i]);
+      const LB=activePeriod==='d'?['月','季','半年','年']:['MA20','MA60','MA120','MA240'],fv=v=>v!=null?v.toFixed(0):'—';
       const cur=cls.at(-1),m5=ma5.at(-1),m20=ma20.at(-1);
       const macdUp=hist.at(-1)>hist.at(-2),near5=(cur-m5)/m5*100,aboveMa20=cur>m20;
       let judge='',jc='var(--txt2)';
@@ -2865,7 +2881,7 @@ async function loadCandTech(name,code,strat,tid,period){
           macdBars+=`<rect x="${x.toFixed(1)}" y="${Math.min(mh,mb).toFixed(1)}" width="${bw}" height="${Math.abs(mh-mb).toFixed(1)}" fill="${mc}" opacity="0.9"/>`;
         }
       });
-      [[ma5,'#fbbf24','MA5'],[ma20,'#f87171','季'],[ma60,'#60a5fa','MA60'],[ma120,'#a78bfa','半年'],[ma240,'#f9a8d4','年']].forEach(([ma,c,lbl])=>{
+      [[ma5,'#fbbf24','MA5'],[ma20,'#f87171',LB[0]],[ma60,'#60a5fa',LB[1]],[ma120,'#a78bfa',LB[2]],[ma240,'#f9a8d4',LB[3]]].forEach(([ma,c,lbl])=>{
         let d='';
         recent.forEach((b,i)=>{
           if(ma[i]==null)return;
@@ -2882,10 +2898,10 @@ async function loadCandTech(name,code,strat,tid,period){
           <b style="color:var(--txt2);font-size:10px">${periodLabel}</b>
           <span style="font-size:10px;color:var(--txt3)">現價 <b style="color:#ff0">${cur.toFixed(0)}</b></span>
           <span style="font-size:9px;color:#fbbf24">MA5 ${m5?.toFixed(0)||'—'}</span>
-          <span style="font-size:9px;color:#f87171">季 ${m20?.toFixed(0)||'—'}</span>
-          <span style="font-size:9px;color:#60a5fa">MA60 ${(ma60.at(-1)||0).toFixed(0)}</span>
-          <span style="font-size:9px;color:#a78bfa">半年 ${(ma120.at(-1)||0).toFixed(0)||'—'}</span>
-          <span style="font-size:9px;color:#f9a8d4">年 ${(ma240.at(-1)||0).toFixed(0)||'—'}</span>
+          <span style="font-size:9px;color:#f87171">${LB[0]} ${fv(m20)}</span>
+          <span style="font-size:9px;color:#60a5fa">${LB[1]} ${fv(ma60.at(-1))}</span>
+          <span style="font-size:9px;color:#a78bfa">${LB[2]} ${fv(ma120.at(-1))}</span>
+          <span style="font-size:9px;color:#f9a8d4">${LB[3]} ${fv(ma240.at(-1))}</span>
           <span style="font-size:9px;color:${macdUp?'var(--sf)':'var(--nw)'}">MACD${macdUp?'↑':'↓'}</span>
           <div style="display:flex;gap:3px;margin-left:auto">${zoomBtns}</div>
         </div>
@@ -3003,6 +3019,7 @@ function addPosition(){
   const profitV=document.getElementById('p-profit-sel').value;
   const profit=profitV==='自訂…'?document.getElementById('p-profit-custom').value.trim():profitV;
   const dateVal=document.getElementById('p-date').value||new Date().toISOString().split('T')[0];
+  if(document.getElementById('p-type').value==='融資'&&!(parseFloat(document.getElementById('p-actual-cost').value)>0)){alert('融資請填「實際出資」（券商寫的自備款），利息和損益才會對');return;}
   S.positions.push({id:Date.now(),name,
     lots:[{price:buy,qty,date:dateVal}],
     cur,code:document.getElementById('p-code').value.trim(),
@@ -3014,11 +3031,14 @@ function addPosition(){
     stop,profit,memo:document.getElementById('p-note').value.trim(),
     buyWhy:document.getElementById('p-why').value.trim()||candWhyOn(name,dateVal),
     batch:document.getElementById('p-batch').value.trim(),
-    date:dateVal
+    date:dateVal,
+    type:document.getElementById('p-type').value,
+    ...(document.getElementById('p-type').value==='融資'&&parseFloat(document.getElementById('p-actual-cost').value)>0?{actualCost:parseFloat(document.getElementById('p-actual-cost').value)}:{})
   });
   {const np=S.positions[S.positions.length-1];
    if(!document.getElementById('p-why').value.trim())buyWhyAuto(np.name,np.code,dateVal).then(t=>{if(t&&t!==np.buyWhy){np.buyWhy=t;save();}});}
-  ['p-name','p-buy','p-qty','p-cur','p-note','p-why','p-batch','p-stop-custom','p-profit-custom','p-code'].forEach(id=>document.getElementById(id).value='');
+  ['p-name','p-buy','p-qty','p-cur','p-note','p-why','p-batch','p-stop-custom','p-profit-custom','p-code','p-actual-cost'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('p-type').value='現股';document.getElementById('p-actual-cost-row').style.display='none';
   document.getElementById('chk-yoy').checked=false;
   closeModal('pos-modal');save();renderPositions();renderStats();renderAlerts();calcWater();
 }
