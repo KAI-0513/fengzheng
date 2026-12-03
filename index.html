@@ -2916,8 +2916,10 @@ const TIMING_OPTS={
   '老闆型廉價收購':['月線到季線之間分批','盤中大跌-5%以上','量縮','整理平台'],
   '老闆型週拉回':['月線到季線之間分批','盤中大跌-5%以上','量縮','整理平台'],
 };
+// 多個策略（例：自己挑股票,成值營收）時，用第一個有停損／停利選項的策略
+function optKey(s){s=String(s||'').replace('上班族強勢週','上班族起漲週');return s.split(',').map(v=>v.trim()).find(k=>STOP_OPTS[k]||PROFIT_OPTS[k])||s;}
 function updateStopOptions(){
-  const strat=document.getElementById('p-strat')?.value||'';
+  const strat=optKey(document.getElementById('p-strat')?.value||'');
   const sel=document.getElementById('p-stop-sel');
   if(sel){const opts=STOP_OPTS[strat]||['自訂…'];sel.innerHTML=opts.map(o=>`<option value="${o}">${o}</option>`).join('');}
   const psel=document.getElementById('p-profit-sel');
@@ -3000,7 +3002,7 @@ function openEdit(id){
   document.getElementById('e-note').value=p.memo||'';
   document.getElementById('e-add-date').value=new Date().toISOString().split('T')[0];
   // 停利/停損下拉（依策略填選項，再選到目前值或設自訂）
-  const strat=(p.strat||'').replace('上班族強勢週','上班族起漲週');
+  const strat=optKey(p.strat);
   const stopOpts=STOP_OPTS[strat]||['自訂…'];
   const profitOpts=PROFIT_OPTS[strat]||['自訂…'];
   const stopSel=document.getElementById('e-stop-sel');
