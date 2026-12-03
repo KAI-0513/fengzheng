@@ -3017,34 +3017,41 @@ function openEdit(id){
   renderEditLots(p,p.lots);
   document.getElementById('edit-modal').classList.remove('hidden');
 }
-function fillEditSummary(p){
-  try{
-    const buyLots=(p.lots||[]).filter(l=>l.type!=='sell');
-    const {avgPrice,totalQty}=calcAvg(buyLots.length?buyLots:p.lots||[]);
-    if(!totalQty)return;
+// 券商算法（全站共用：編輯持倉、持倉列表、帳戶小計、總覽帳面損益）
+function brokerCalc(p){
+  const buyLots=(p.lots||[{price:p.buy,qty:p.qty}]).filter(l=>l.type!=='sell');
+  const {avgPrice,totalQty}=calcAvg(buyLots.length?buyLots:p.lots||[{price:p.buy,qty:p.qty}]);
+  if(!totalQty)return {avgPrice:avgPrice||0,totalQty:0,cost:0,loanAmt:0,interest:0,income:0,pnl:0,pct:0,bep:'0.00'};
     // 照券商算法（成交均價已含買進手續費）：
     //   總成本＝均價×股數；融資金額＝總成本－實際出資（取到千元）；投資成本＝實際出資（現股＝總成本）
     //   帳面收入＝市值－賣出手續費0.1425%－交易稅（股票0.3%、ETF 0.1%）－融資金額－利息
     //   損益＝帳面收入－投資成本；報酬率＝損益÷投資成本；損平價＝(投資成本＋融資金額)÷(股數×(1－費率－稅率))
-    const margin=p.type==='融資'&&p.actualCost>0;
-    const gross=Math.round(avgPrice*totalQty);
-    const loanAmt=margin?Math.max(0,Math.round((gross-p.actualCost)/1000)*1000):0;
-    const cost=margin?p.actualCost:gross;
-    // 融資利息自動計算（年利率6.35%，估算；券商實際可能差幾十元）
-    let interest=margin?(p.interest||0):0;
-    if(margin&&p.date){
-      const days=Math.max(0,Math.floor((Date.now()-new Date(p.date).getTime())/86400000));
-      interest=Math.round(loanAmt*0.0635/365*days);
-      p.interest=interest;
-    }
-    const taxR=/^00/.test(p.code||'')?0.001:0.003;
-    const cur=p.cur||0;
-    const mv=cur*totalQty;
-    const income=Math.round(mv-Math.floor(mv*0.001425)-Math.floor(mv*taxR)-loanAmt-interest);
-    const pnl=income-cost;
-    const tr2=x=>(Math.trunc(x*100+1e-9)/100).toFixed(2);   // 券商是小數第二位以下捨去
-    const pct=cost>0?(pnl/cost*100):0;
-    const bep=totalQty>0?tr2((cost+loanAmt)/(totalQty*(1-0.001425-taxR))):avgPrice.toFixed(2);
+  const margin=p.type==='融資'&&p.actualCost>0;
+  const gross=Math.round(avgPrice*totalQty);
+  const loanAmt=margin?Math.max(0,Math.round((gross-p.actualCost)/1000)*1000):0;
+  const cost=margin?p.actualCost:gross;
+  // 融資利息自動計算（年利率6.35%，估算；券商實際可能差幾十元）
+  let interest=margin?(p.interest||0):0;
+  if(margin&&p.date){
+    const days=Math.max(0,Math.floor((Date.now()-new Date(p.date).getTime())/86400000));
+    interest=Math.round(loanAmt*0.0635/365*days);
+  }
+  const taxR=/^00/.test(p.code||'')?0.001:0.003;
+  const cur=p.cur||0;
+  const mv=cur*totalQty;
+  const income=Math.round(mv-Math.floor(mv*0.001425)-Math.floor(mv*taxR)-loanAmt-interest);
+  const pnl=income-cost;
+  const tr2=x=>(Math.trunc(x*100+1e-9)/100).toFixed(2);   // 券商是小數第二位以下捨去
+  const pct=cost>0?(pnl/cost*100):0;
+  const bep=tr2((cost+loanAmt)/(totalQty*(1-0.001425-taxR)));
+  return {avgPrice,totalQty,cost,loanAmt,interest,income,pnl,pct,bep,cur,margin};
+}
+function fillEditSummary(p){
+  try{
+    const r=brokerCalc(p);
+    if(!r.totalQty)return;
+    const {avgPrice,totalQty,cost,interest,income,pnl,pct,bep,cur,margin}=r;
+    if(margin&&p.date)p.interest=interest;
     const pos=pnl>=0;
     const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
     const setC=(id,c)=>{const el=document.getElementById(id);if(el)el.style.color=c;};
@@ -3491,7 +3498,7 @@ function closeCheckMsg(p){
 let acctView='all';try{acctView=localStorage.getItem('fz_acct')||'all';}catch(e){}
 function setAcct(v){acctView=v;try{localStorage.setItem('fz_acct',v);}catch(e){}renderPositions();renderStats();}
 function acctBar(){
-  const sum=a=>S.positions.filter(p=>a==='all'||p.acct===a).reduce((t,p)=>{const {avgPrice,totalQty}=calcAvg(p.lots||[{price:p.buy,qty:p.qty}]);return t+(p.cur-avgPrice)*totalQty;},0);
+  const sum=a=>S.positions.filter(p=>a==='all'||p.acct===a).reduce((t,p)=>t+brokerCalc(p).pnl,0);   // 券商算法
   return `<div style="display:flex;gap:6px;margin-bottom:8px">`+[['all','全部'],['華南','華南'],['凱基','凱基']].map(([k,l])=>{
     const on=acctView===k,v=sum(k);
     return `<button onclick="setAcct('${k}')" style="flex:1;padding:7px 4px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;border:1.5px solid ${on?'var(--grn)':'var(--bdr2)'};background:${on?'rgba(62,207,142,0.12)':'var(--bg3)'};color:${on?'var(--txt)':'var(--txt3)'}">${l}<br><span style="font-size:11px;color:${v>=0?'var(--sf)':'var(--nw)'}">${v>=0?'+':''}${Math.round(v).toLocaleString()}</span></button>`;}).join('')+`</div>`;
@@ -3553,13 +3560,13 @@ function renderPositions(){
 
   html+=LIST.map(p=>{
     const {avgPrice,totalQty}=calcAvg(p.lots);
-    // 成本：有填 actualCost（融資實際出資）就用那個，否則算含稅市值
-    const displayCost=p.actualCost||Math.round(avgPrice*totalQty*1.001425);
-    const pnl=(p.cur-avgPrice)*totalQty;
-    // 報酬率：融資用實際出資算，現股用市值算
-    const pct=p.actualCost?(pnl/p.actualCost*100):(p.cur-avgPrice)/avgPrice*100;
+    // 成本、損益、報酬率：照券商算法（融資＝實際出資；扣賣出手續費、交易稅、融資金額、利息）
+    const BC=brokerCalc(p);
+    const displayCost=BC.cost;
+    const pnl=BC.pnl;
+    const pct=BC.pct;
     const pos=pnl>=0;
-    const needsWarn=pct<=-5||(S.wind==='無風');
+    const needsWarn=(p.cur-avgPrice)/avgPrice*100<=-5||(S.wind==='無風');   // 提醒門檻照股價漲跌，不受融資放大
     const stratShort=p.strat||'';
     // 停利提醒：數值型（含元）才判斷
     const profitNumMatch=p.profit&&p.profit.match(/[\d,]+/);
@@ -3593,7 +3600,7 @@ function renderPositions(){
       <td style="font-size:12px;color:var(--txt)">${displayCost.toLocaleString()}</td>
       <td>
         <div class="${pos?'pos-pnl-up':'pos-pnl-dn'}">${pos?'+':''}${Math.round(pnl).toLocaleString()}</div>
-        <div style="font-size:11px;color:${pos?'var(--sf)':'var(--nw)'};">${pos?'+':''}${pct.toFixed(1)}%</div>
+        <div style="font-size:11px;color:${pos?'var(--sf)':'var(--nw)'};">${pos?'+':''}${(Math.trunc(pct*100)/100).toFixed(2)}%</div>
       </td>
       <td>
         <button class="btn sm primary" onclick="event.stopPropagation();openSell(${p.id})" style="padding:4px 8px;margin-bottom:3px;width:100%">賣出</button>
@@ -3676,7 +3683,7 @@ function renderAlerts(){
 function renderStats(){
   document.getElementById('m-pos').textContent=S.positions.length;
   document.getElementById('m-plans').textContent=S.plans?S.plans.length:0;
-  const pnl=S.positions.filter(p=>acctView==='all'||p.acct===acctView).reduce((s,p)=>s+(p.cur-p.buy)*p.qty,0);
+  const pnl=S.positions.filter(p=>acctView==='all'||p.acct===acctView).reduce((s,p)=>s+brokerCalc(p).pnl,0);   // 券商算法
   const el=document.getElementById('m-pnl');
   el.textContent=(pnl>=0?'+':'')+Math.round(pnl).toLocaleString();
   el.style.color=pnl>=0?'var(--sf)':'var(--nw)';
