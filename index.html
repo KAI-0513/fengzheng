@@ -185,6 +185,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .pos-pnl .abs{font-size:11px;color:var(--txt2);text-align:right}
 .close-warn{margin-top:9px;padding:8px 11px;border-radius:8px;font-size:12px;line-height:1.5}
 /* 表格式持倉 */
+#sec-home{zoom:1.1}
 .pos-table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}
 .pos-table th{padding:8px 6px;text-align:left;color:var(--txt2);font-weight:700;border-bottom:1px solid var(--bdr);white-space:nowrap;font-size:13px}
 .pos-table td{padding:9px 6px;border-bottom:1px solid var(--bdr);vertical-align:middle}
@@ -3567,12 +3568,14 @@ function renderPositions(){
       <th style="color:#1db954">停損</th>
       <th>成本<br>(含稅)</th>
       <th>損益</th>
+      <th>占比</th>
       <th></th>
     </tr></thead>
     <tbody>`;
 
   // 表格依買入日排序：新的在最上面，沒日期放最下面（全部／華南／凱基都一樣）
   const _dk=p=>String(p.date||'').replace(/\//g,'-');
+  const _mv=p=>(+p.cur||0)*(calcAvg(p.lots).totalQty||0),_mvAll=LIST.reduce((t,p)=>t+_mv(p),0);
   html+=LIST.slice().sort((a,b)=>{const x=_dk(a),y=_dk(b);if(!x||!y)return x?-1:y?1:0;return y.localeCompare(x);}).map(p=>{
     const {avgPrice,totalQty}=calcAvg(p.lots);
     // 成本、損益、報酬率：照券商算法（融資＝實際出資；扣賣出手續費、交易稅、融資金額、利息）
@@ -3617,6 +3620,7 @@ function renderPositions(){
         <div class="${pos?'pos-pnl-up':'pos-pnl-dn'}">${pos?'+':''}${Math.round(pnl).toLocaleString()}</div>
         <div style="font-size:13px;font-weight:600;color:${pos?'var(--sf)':'var(--nw)'};">${pos?'+':''}${(Math.trunc(pct*100)/100).toFixed(2)}%</div>
       </td>
+      <td style="font-size:14px;font-weight:700;color:var(--txt);white-space:nowrap">${_mvAll?(_mv(p)/_mvAll*100).toFixed(1)+'%':'—'}</td>
       <td>
         <button class="btn sm primary" onclick="event.stopPropagation();openSell(${p.id})" style="padding:4px 8px;margin-bottom:3px;width:100%">賣出</button>
         <button class="btn sm danger" onclick="event.stopPropagation();deletePosition(${p.id})" style="padding:4px 8px;width:100%">✕</button>
