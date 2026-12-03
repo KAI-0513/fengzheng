@@ -512,7 +512,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         <option>打工型強勢日</option><option>打工型日拉回</option>
         <option>上班族起漲週</option><option>上班族週趨勢</option>
         <option>老闆型廉價收購</option><option>老闆型週拉回</option>
-        <option>自己挑</option><option>配股</option><option>認股</option><option>存股</option>
+        <option>自己挑</option><option>存股</option><option>配股</option><option>認股</option>
       </select>
     </div>
     <div class="field"><label>選股依據</label><input type="text" id="pl-basis" placeholder="例：YoY +171% 創高，成值前三"></div>
@@ -615,7 +615,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       <input type="text" id="p-batch" placeholder="例：第1批，共計畫5批">
     </div>
     <div class="field"><label style="color:var(--txt);font-weight:700">買進當天符合的策略</label>
-      <input type="text" id="p-why" placeholder="空著＝自動帶今天候選名單">
+      <input type="text" id="p-why" placeholder="空著＝自動帶買進日的候選名單">
     </div>
     <div class="field"><label>備註</label>
       <input type="text" id="p-note" placeholder="例：強風第一天，成值第二">
@@ -691,7 +691,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         </div>
       </div>
     </div>
-    <div class="field"><label style="color:var(--txt);font-weight:700">買進當天符合的策略</label><input type="text" id="e-why" placeholder="例：打工型・日拉回（12/3 候選）"></div>
+    <div class="field"><label style="color:var(--txt);font-weight:700">買進當天符合的策略</label><input type="text" id="e-why" placeholder="自動帶買進日的候選名單，可以改"></div>
     <div class="field"><label>備註</label><input type="text" id="e-note"></div>
     <!-- 成交紀錄 -->
     <div style="background:var(--bg3);border-radius:10px;padding:10px 12px;margin-bottom:10px">
@@ -1941,7 +1941,7 @@ function stLine(){
     const stale=wdPhase()==='open'&&Date.now()-Math.max(at,PX.at)>120000;
     px=PX.err?[R,`股價 ${lbl} 更新失敗`,PX.err]:stale?[R,`股價 ${lbl} 沒更新`,'盤中超過 2 分鐘沒有更新，按 ⟳ 重抓']:[G,`股價 ${lbl}`,'持股最新一筆成交時間'];}
   const c=/已同步|已從雲端/.test(cl)?[G,'持股同步',cl]:/失敗/.test(cl)?[R,'持股同步失敗',cl]:/尚未/.test(cl)?[R,'持股未設密碼',cl]:[N,'持股同步中',cl];
-  el.innerHTML=[w,px,c].map(([k,t,tip])=>`<span title="${e(tip)}" style="white-space:nowrap"><b style="color:${k}">●</b> ${e(t)}</span>`).join('')
+  el.innerHTML=[w,px,c].map(([k,t,tip])=>`<span title="${e(tip)}" style="white-space:nowrap"><b style="color:${k};font-size:17px;line-height:1;vertical-align:-2px">●</b> ${e(t)}</span>`).join('')
     +`<button id="st-btn" ${PX.busy?'disabled':''} onclick="refreshNow()" title="重抓股價、風度、持股" style="margin-left:6px;min-width:32px;min-height:30px;border:1px solid var(--bdr2);border-radius:8px;background:var(--bg2);color:var(--txt);font-size:14px;cursor:pointer;line-height:1">${PX.busy?'…':'⟳'}</button>`;
 }
 async function refreshNow(){
@@ -2043,8 +2043,30 @@ function openPreCheck(){
   }
   m.style.display='flex';
 }
-function candWhy(name){
-  const d=candData||{},L=[['worker_day_strong','打工型・強勢日'],['worker_day_pullback','打工型・日拉回'],['worker_strong_week','上班族型・起漲週'],['worker_week_trend','上班族型・週趨勢'],['boss_week_pullback','老闆型・週拉回'],['boss_cheap_buy','老闆型・廉價收購'],['top6_volume','成值前6']];
+function candWhyOn(name,date){
+  const ds=String(date||'').replace(/-/g,'/');
+  if(!name)return'';
+  if(!ds||ds===wdToday())return candWhy(name);
+  const d=candWeek().days.find(x=>x.date===ds);
+  return d?candWhy(name,d).replace('（候選）',`（${ds.slice(5)} 候選）`):'';
+}
+async function fullWhy(code,date){
+  const [y,m,d]=String(date||'').split(/[-\/]/),ds=y&&m&&d?`${y}/${m.padStart(2,'0')}/${d.padStart(2,'0')}`:'';
+  if(!code||!ds)return[];
+  try{
+    const rows=await fullQuery(`select A,B,C,K where D = '${String(code).replace(/'/g,'')}' and A >= '${ds}' and A <= '${ds}'`,r=>r.length>0);
+    return rows.filter(c=>/創高/.test(c[3]||'')).map(c=>`${c[1]} 第${c[2]}名 ${c[3]}`);
+  }catch(e){return[];}
+}
+const _whyKey=t=>String(t).replace(/[型・\s]/g,'').slice(0,5);
+async function buyWhyAuto(name,code,date){
+  const base=candWhyOn(name,date),full=await fullWhy(code,date);
+  const ds=String(date||'').replace(/-/g,'/').slice(5);
+  const extra=full.filter(t=>!base.includes(t.split(' ')[0])&&!base.replace(/[型・]/g,'').includes(_whyKey(t)));
+  return [base,extra.length?`${extra.join('、')}（${ds} 全名單）`:''].filter(Boolean).join('；');
+}
+function candWhy(name,src){
+  const d=src||candData||{},L=[['worker_day_strong','打工型・強勢日'],['worker_day_pullback','打工型・日拉回'],['worker_strong_week','上班族型・起漲週'],['worker_week_trend','上班族型・週趨勢'],['boss_week_pullback','老闆型・週拉回'],['boss_cheap_buy','老闆型・廉價收購'],['top6_volume','成值前6']];
   const hit=L.filter(([k])=>(d[k]||[]).includes(name)).map(([,l])=>l);
   return hit.length?hit.join('、')+'（'+(d.intra?'盤中':'')+'候選）':'';
 }
@@ -2475,24 +2497,31 @@ function autoFillName(code){
   }
 }
 const STRAT_LIST=[
-  {v:'打工型強勢日',  c:'#ecc94b',bg:'rgba(236,201,75,0.12)'},
-  {v:'打工型日拉回',  c:'#ecc94b',bg:'rgba(236,201,75,0.12)'},
-  {v:'上班族起漲週',  c:'#f6ad55',bg:'rgba(246,173,85,0.15)'},
-  {v:'上班族週趨勢',  c:'#f6ad55',bg:'rgba(246,173,85,0.15)'},
-  {v:'老闆型廉價收購',c:'#4fd1c5',bg:'rgba(79,209,197,0.12)'},
-  {v:'老闆型週拉回',  c:'#4fd1c5',bg:'rgba(79,209,197,0.12)'},
-  {v:'成長型龍頭風箏',c:'#e03e8c',bg:'rgba(224,62,140,0.12)'},
-  {v:'成長型成長期風箏',c:'#e03e8c',bg:'rgba(224,62,140,0.12)'},
-  {v:'自己挑股票',    c:'#f687b3',bg:'rgba(246,135,179,0.12)'},
-  {v:'配股',          c:'#68d391',bg:'rgba(104,211,145,0.1)'},
-  {v:'認股',          c:'#fc8181',bg:'rgba(252,129,129,0.1)'},
-  {v:'成值營收創高',  c:'#a0aec0',bg:'rgba(160,174,192,0.1)'},
-  {v:'成值營收',      c:'#a0aec0',bg:'rgba(160,174,192,0.1)'},
-  {v:'成值',          c:'#a0aec0',bg:'rgba(160,174,192,0.1)'},
-  {v:'存股',          c:'#90cdf4',bg:'rgba(144,205,244,0.12)'},
-  {v:'營收',          c:'#a0aec0',bg:'rgba(160,174,192,0.1)'},
-  {v:'無成值營收',    c:'#a0aec0',bg:'rgba(160,174,192,0.1)'},
+  // 顏色照試算表：打工 #7B39EC、上班族 #FF9900、老闆 #0DD2A5、成長 #DE2AB2、成值 #666666
+  {v:'打工型強勢日',  c:'#7b39ec',bg:'rgba(123,57,236,0.12)',ink:'#fff'},
+  {v:'打工型日拉回',  c:'#7b39ec',bg:'rgba(123,57,236,0.12)',ink:'#fff'},
+  {v:'上班族起漲週',  c:'#ff9900',bg:'rgba(255,153,0,0.15)',ink:'#111'},
+  {v:'上班族週趨勢',  c:'#ff9900',bg:'rgba(255,153,0,0.15)',ink:'#111'},
+  {v:'老闆型廉價收購',c:'#0dd2a5',bg:'rgba(13,210,165,0.12)',ink:'#111'},
+  {v:'老闆型週拉回',  c:'#0dd2a5',bg:'rgba(13,210,165,0.12)',ink:'#111'},
+  {v:'成長型龍頭風箏',c:'#de2ab2',bg:'rgba(222,42,178,0.12)',ink:'#fff'},
+  {v:'成長型成長期風箏',c:'#de2ab2',bg:'rgba(222,42,178,0.12)',ink:'#fff'},
+  {v:'自己挑股票',    c:'#4299e1',bg:'rgba(66,153,225,0.12)',ink:'#fff'},
+  {v:'存股',          c:'#a47148',bg:'rgba(164,113,72,0.12)',ink:'#fff'},
+  {v:'配股',          c:'#68d391',bg:'rgba(104,211,145,0.1)',ink:'#111'},
+  {v:'認股',          c:'#fc8181',bg:'rgba(252,129,129,0.1)',ink:'#111'},
+  {v:'成值營收創高',  c:'#666666',bg:'rgba(102,102,102,0.1)',ink:'#fff'},
+  {v:'成值營收',      c:'#666666',bg:'rgba(102,102,102,0.1)',ink:'#fff'},
+  {v:'成值',          c:'#666666',bg:'rgba(102,102,102,0.1)',ink:'#fff'},
+  {v:'營收',          c:'#a0aec0',bg:'rgba(160,174,192,0.1)',ink:'#111'},
+  {v:'無成值營收',    c:'#a0aec0',bg:'rgba(160,174,192,0.1)',ink:'#111'},
 ];
+// 全站策略標籤同一個樣子：色點＋名稱（跟持倉的策略按鈕一樣）
+const stratOf=v=>STRAT_LIST.find(x=>x.v===v)||STRAT_LIST.find(x=>v.includes(x.v.substring(0,4)))||{c:'#a0aec0'};
+function stratPills(str,fs){
+  return String(str||'').split(',').map(v=>v.trim()).filter(Boolean).map(v=>{const s=stratOf(v);
+    return `<span style="display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:8px;border:1px solid var(--bdr2);background:var(--bg2);color:var(--txt);font-size:${fs||12}px;font-weight:600;white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${s.c};flex:none"></i>${v}</span>`;}).join('');
+}
 function buildStratOptions(selId){
   const sel=document.getElementById(selId);
   if(!sel)return;
@@ -2513,7 +2542,7 @@ function initStratBoxes(){
   ['p-strat-pills','e-strat-pills'].forEach(boxId=>{
     const box=document.getElementById(boxId);
     if(!box)return;
-    box.innerHTML=STRAT_LIST.map(s=>`<label style="display:inline-flex;align-items:center;padding:4px 10px;border-radius:8px;border:1px solid var(--bdr2);color:var(--txt);background:var(--bg2);cursor:pointer;font-size:13px;font-weight:600;user-select:none;transition:all .15s;white-space:nowrap"><input type="checkbox" value="${s.v}" onchange="onStratCheck('${boxId}',this)" style="display:none"><span class="sp-dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${s.c};margin-right:5px;flex:none"></span><span class="sp-t">${s.v}</span></label>`).join('');
+    box.innerHTML=STRAT_LIST.map(s=>`<label style="display:inline-flex;align-items:center;padding:4px 10px;border-radius:8px;border:1px solid var(--bdr2);color:var(--txt);background:var(--bg2);cursor:pointer;font-size:13px;font-weight:600;user-select:none;transition:all .15s;white-space:nowrap"><input type="checkbox" value="${s.v}" onchange="onStratCheck('${boxId}',this)" style="display:none"><span class="sp-dot" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${s.c};margin-right:5px;flex:none"></span><span class="sp-t">${s.v}</span></label>`).join('');
   });
 }
 function onStratCheck(boxId,cb){
@@ -2522,7 +2551,7 @@ function onStratCheck(boxId,cb){
   // 選了：實心策略色＋深色粗字＋✓；沒選：一般底色、深色字、小色點
   label.style.background=cb.checked?s.c:'var(--bg2)';
   label.style.borderColor=cb.checked?s.c:'var(--bdr2)';
-  label.style.color=cb.checked?'#111':'var(--txt)';
+  label.style.color=cb.checked?(s.ink||'#111'):'var(--txt)';
   label.style.fontWeight=cb.checked?'800':'600';
   label.style.boxShadow=cb.checked?'0 1px 3px rgba(0,0,0,.25)':'';
   const dot=label.querySelector('.sp-dot'),tx=label.querySelector('.sp-t');
@@ -2638,7 +2667,7 @@ function candWeek(){
 }
 const cwN=(k,days)=>Math.min(CW_WIN(k),days||CW_WIN(k));
 function candWeekTags(o){
-  const tag=a=>a.filter(([k])=>o&&o[k]).map(([k,l,c])=>`<span title="${o[k].join('、')}" style="display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin:2px 4px 0 0;border:1px solid ${c};background:${c}38;color:var(--txt);font-weight:600">${l} ${o[k].length}次／${cwN(k,new Set([...CW_HIST,...((candData&&candData.recent)||[])].map(d=>d.date)).size)}天</span>`).join('');
+  const tag=a=>a.filter(([k])=>o&&o[k]).map(([k,l,c])=>`<span title="${o[k].join('、')}" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:1px 8px;border-radius:8px;margin:2px 4px 0 0;border:1px solid var(--bdr2);background:var(--bg2);color:var(--txt);font-weight:600"><i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${c};flex:none"></i>${l} ${o[k].length}次／${cwN(k,new Set([...CW_HIST,...((candData&&candData.recent)||[])].map(d=>d.date)).size)}天</span>`).join('');
   return tag(CW_TYPES.slice(0,6))+cwMarks(o)+tag(CW_TYPES.slice(6));
 }
 // 有進型：型名後面加紅字「創高」；同一週又進成值 TOP6 再多標一個（同一天會註明）
@@ -2663,7 +2692,7 @@ function cwTabList(tab){
 }
 function cwRowTags(o,tab,first,dayN,date){
   const[,keys,ink]=CW_TAB[tab];
-  const tag=([k,l,c])=>{const on=keys.includes(k);return`<span title="${o[k].join('、')}" style="display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin:2px 4px 0 0;border:1px solid ${c};${on?`background:${c};color:${ink}`:`background:${c}38;color:var(--txt);font-weight:600`}">${l} ${o[k].length}次／${cwN(k,dayN)}天</span>`;};
+  const tag=([k,l,c])=>{const on=keys.includes(k);return`<span title="${o[k].join('、')}" style="display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin:2px 4px 0 0;border:1px solid ${c};${on?`background:${c};color:${ink}`:`border-color:var(--bdr2);background:var(--bg2);color:var(--txt);font-weight:600`}">${on?'':`<i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${c};margin-right:4px;vertical-align:-1px"></i>`}${l} ${o[k].length}次／${cwN(k,dayN)}天</span>`;};
   const has=CW_TYPES.filter(([k])=>o[k]);
   return(first?`<b style="display:inline-block;font-size:11px;color:#e02424;border:1px solid #e02424;border-radius:99px;padding:1px 7px;margin:2px 4px 0 0">首次上榜 ${date}</b>`:'')+
     has.filter(([k])=>keys.includes(k)).map(tag).join('')+has.filter(([k])=>!keys.includes(k)).map(tag).join('')+
@@ -2983,10 +3012,12 @@ function addPosition(){
     wind:document.getElementById('p-wind').value,
     basis:(yoy?'YOY30%+ / ':'')+document.getElementById('p-basis').value,
     stop,profit,memo:document.getElementById('p-note').value.trim(),
-    buyWhy:document.getElementById('p-why').value.trim()||(dateVal===new Date().toISOString().split('T')[0]?candWhy(name):''),
+    buyWhy:document.getElementById('p-why').value.trim()||candWhyOn(name,dateVal),
     batch:document.getElementById('p-batch').value.trim(),
     date:dateVal
   });
+  {const np=S.positions[S.positions.length-1];
+   if(!document.getElementById('p-why').value.trim())buyWhyAuto(np.name,np.code,dateVal).then(t=>{if(t&&t!==np.buyWhy){np.buyWhy=t;save();}});}
   ['p-name','p-buy','p-qty','p-cur','p-note','p-why','p-batch','p-stop-custom','p-profit-custom','p-code'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('chk-yoy').checked=false;
   closeModal('pos-modal');save();renderPositions();renderStats();renderAlerts();calcWater();
@@ -3017,7 +3048,8 @@ function openEdit(id){
   else{acRow.style.display='none';acInput.value='';}
   document.getElementById('e-wind').value=p.wind||'強風';
   document.getElementById('e-note').value=p.memo||'';
-  document.getElementById('e-why').value=p.buyWhy||'';
+  {const ew=document.getElementById('e-why');ew.value=p.buyWhy||candWhyOn(p.name,p.date);
+   if(!p.buyWhy){const v0=ew.value;buyWhyAuto(p.name,p.code,p.date).then(t=>{if(t&&ew.value===v0)ew.value=t;});}}
   document.getElementById('e-add-date').value=new Date().toISOString().split('T')[0];
   // 停利/停損下拉（依策略填選項，再選到目前值或設自訂）
   const strat=optKey(p.strat);
@@ -3057,8 +3089,11 @@ function brokerCalc(p){
   // 融資利息自動計算：照券商（年利率6.45%，天數＝買進到今天＋2天賣出交割）；手動改過就用手動的
   let interest=margin?(p.interest||0):0;
   if(margin&&p.date&&!p.intManual){
-    const days=Math.max(0,Math.floor((Date.now()-new Date(p.date).getTime())/86400000))+2;
-    interest=Math.round(loanAmt*0.0645/365*days);
+    const [y,mo,dd]=String(p.date).split(/[-\/]/).map(Number),bd=new Date(y,mo-1,dd),td=new Date();td.setHours(0,0,0,0);
+    const days=Math.max(0,Math.round((td-bd)/86400000));
+    let wk=0;for(let d=new Date(bd);d<td;){d.setDate(d.getDate()+1);if(d.getDay()%6)wk++;}
+    // 買進後滿 2 個營業日（融資交割）才開始有利息，跟華南一樣：當天、隔天是 0
+    interest=wk<2?0:Math.round(loanAmt*0.0645/365*(days+2));
   }
   const taxR=/^00/.test(p.code||'')?0.001:0.003;
   const cur=p.cur||0;
@@ -3205,7 +3240,7 @@ function renderPlans(){
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px">
         <div>
           <div class="pos-name">${p.name}${p.price?' @ '+p.price:''}</div>
-          <div class="pos-sub" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${String(p.strat||'').split(',').map(v=>v.trim()).filter(Boolean).map(v=>{const s=STRAT_LIST.find(x=>v.includes(x.v.substring(0,4)))||{c:'#a0aec0'};return `<span style="color:var(--txt);background:${s.c}40;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid ${s.c}">${v}</span>`;}).join('')}</div>
+          <div class="pos-sub" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${stratPills(p.strat)}</div>
           <div class="tags" style="margin-top:5px">
             <span class="tag ${ok||/老闆/.test(p.strat||'')?'grn':'nwt'}">${ok||/老闆/.test(p.strat||'')?'風度可進場':'風度偏弱'}</span>
           </div>
@@ -3547,7 +3582,8 @@ function signalCards(list){
         <span style="display:flex;gap:4px;align-items:center">${phase}<span style="font-size:12px;font-weight:700;color:${v.c};background:${v.bg};padding:1px 8px;border-radius:99px;white-space:nowrap">${v.t}</span></span>
       </div>
       <div style="font-size:13px;font-weight:700;color:${v.c};background:${v.bg};border-radius:6px;padding:4px 8px;margin:5px 0 4px">👉 ${v.do}</div>
-      <div style="font-size:12px;color:var(--txt2);margin:2px 0 3px">${SK_NAME[stratKey(p.strat)]||p.strat||'未設策略'}｜現價 ${p.cur}｜${P>=0?'+':''}${P.toFixed(1)}%${days!=null?`｜持有${days}交易日`:''}${x?`｜5日 ${x.ma5.toFixed(1)}・10日 ${x.ma10.toFixed(1)}・月 ${x.ma20.toFixed(1)}`:''}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 3px">${p.strat?stratPills(p.strat):'<span style="font-size:12px;color:var(--txt3)">未設策略</span>'}</div>
+      <div style="font-size:12px;color:var(--txt2);margin:2px 0 3px">現價 ${p.cur}｜${P>=0?'+':''}${P.toFixed(1)}%${days!=null?`｜持有${days}交易日`:''}${x?`｜5日 ${x.ma5.toFixed(1)}・10日 ${x.ma10.toFixed(1)}・月 ${x.ma20.toFixed(1)}`:''}</div>
       ${r.map(z=>{const L={sell:['#e8590c','🔴',700],warn:['#dd6b20','🟠',700],buy:['#2f855a','🟢',700],rest:['var(--nw)','⏸',700],ok:['#2b6cb0','✔',600]}[z.lvl]||['var(--txt2)','・',400];return `<div style="font-size:13px;line-height:1.5;color:${L[0]};font-weight:${L[2]}">${L[1]} ${z.t}</div>`;}).join('')}
     </div>`;}).join('');
 }
@@ -3623,7 +3659,7 @@ function renderPositions(){
         const parts=sc.split(',').map(v=>v.trim()).filter(Boolean);
         const half=Math.ceil(parts.length/2);
         const row1=parts.slice(0,half),row2=parts.slice(half);
-        const badge=v=>{const s=STRAT_LIST.find(x=>v.includes(x.v.substring(0,4)))||{c:'#a0aec0',bg:'rgba(160,174,192,0.1)'};return `<span style="color:var(--txt);background:${s.c}40;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid ${s.c}">${v}</span>`;};
+        const badge=v=>stratPills(v);
         return `<div style="display:flex;flex-wrap:wrap;gap:2px;margin-bottom:${row2.length?'2px':'0'}">${row1.map(badge).join('')}</div>${row2.length?`<div style="display:flex;flex-wrap:wrap;gap:2px">${row2.map(badge).join('')}</div>`:''}`;
       })()}</td>
       <td style="font-size:13px;color:var(--txt)">${p.profit||'—'}${profitHit?' 🔔':''}</td>
@@ -3833,7 +3869,7 @@ function renderStrat(){
   // 順序：打工 → 上班族 → 老闆 → 存股；顏色和候選股分頁一致
   const ORDER=['打工型強勢日','打工型日拉回','上班族起漲週','上班族週趨勢','老闆型廉價收購','老闆型週拉回','成長型龍頭風箏','成長型成長期風箏','存股'];
   const keys=[...ORDER.filter(k=>STRAT_DEF[k]),...Object.keys(STRAT_DEF).filter(k=>!ORDER.includes(k))];
-  const colorOf=k=>k.startsWith('打工')?'#7c3aed':k.startsWith('上班族')?'#ff9900':k.startsWith('老闆')?'#0dd2a5':k.startsWith('成長')?'#e03e8c':'#666666';
+  const colorOf=k=>k.startsWith('打工')?'#7c3aed':k.startsWith('上班族')?'#ff9900':k.startsWith('老闆')?'#0dd2a5':k.startsWith('成長')?'#de2ab2':'#666666';
   el.innerHTML=keys.map((k,i)=>{
     const d=STRAT_DEF[k];const ns=S.stratNotes[k]||[];const col=colorOf(k);
     return `<div class="strat-block" style="border-left:4px solid ${col}">
