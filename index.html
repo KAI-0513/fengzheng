@@ -3558,7 +3558,9 @@ function renderPositions(){
     </tr></thead>
     <tbody>`;
 
-  html+=LIST.map(p=>{
+  // 表格依買入日排序：新的在最上面，沒日期放最下面（全部／華南／凱基都一樣）
+  const _dk=p=>String(p.date||'').replace(/\//g,'-');
+  html+=LIST.slice().sort((a,b)=>{const x=_dk(a),y=_dk(b);if(!x||!y)return x?-1:y?1:0;return y.localeCompare(x);}).map(p=>{
     const {avgPrice,totalQty}=calcAvg(p.lots);
     // 成本、損益、報酬率：照券商算法（融資＝實際出資；扣賣出手續費、交易稅、融資金額、利息）
     const BC=brokerCalc(p);
