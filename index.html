@@ -2503,15 +2503,21 @@ function initStratBoxes(){
   ['p-strat-pills','e-strat-pills'].forEach(boxId=>{
     const box=document.getElementById(boxId);
     if(!box)return;
-    box.innerHTML=STRAT_LIST.map(s=>`<label style="display:inline-flex;align-items:center;padding:3px 10px;border-radius:8px;border:1px solid ${s.c}66;color:${s.c};background:transparent;cursor:pointer;font-size:11px;font-weight:600;user-select:none;transition:all .15s;white-space:nowrap"><input type="checkbox" value="${s.v}" onchange="onStratCheck('${boxId}',this)" style="display:none">${s.v}</label>`).join('');
+    box.innerHTML=STRAT_LIST.map(s=>`<label style="display:inline-flex;align-items:center;padding:4px 10px;border-radius:8px;border:1px solid var(--bdr2);color:var(--txt);background:var(--bg2);cursor:pointer;font-size:13px;font-weight:600;user-select:none;transition:all .15s;white-space:nowrap"><input type="checkbox" value="${s.v}" onchange="onStratCheck('${boxId}',this)" style="display:none"><span class="sp-dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${s.c};margin-right:5px;flex:none"></span><span class="sp-t">${s.v}</span></label>`).join('');
   });
 }
 function onStratCheck(boxId,cb){
   const label=cb.closest('label');
   const s=STRAT_LIST.find(x=>x.v===cb.value)||{c:'#aaa',bg:'transparent'};
-  label.style.background=cb.checked?s.bg:'transparent';
-  label.style.borderColor=cb.checked?s.c:s.c+'55';
-  label.style.boxShadow=cb.checked?`0 0 0 1px ${s.c}44`:'';
+  // 選了：實心策略色＋深色粗字＋✓；沒選：一般底色、深色字、小色點
+  label.style.background=cb.checked?s.c:'var(--bg2)';
+  label.style.borderColor=cb.checked?s.c:'var(--bdr2)';
+  label.style.color=cb.checked?'#111':'var(--txt)';
+  label.style.fontWeight=cb.checked?'800':'600';
+  label.style.boxShadow=cb.checked?'0 1px 3px rgba(0,0,0,.25)':'';
+  const dot=label.querySelector('.sp-dot'),tx=label.querySelector('.sp-t');
+  if(dot)dot.style.display=cb.checked?'none':'inline-block';
+  if(tx)tx.textContent=(cb.checked?'✓ ':'')+cb.value;
   const hidId=boxId.replace('-pills','');
   const hid=document.getElementById(hidId);
   if(hid){
