@@ -731,7 +731,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 <div class="modal-overlay hidden" id="close-modal" onclick="closeModal('close-modal')">
   <div class="modal" onclick="event.stopPropagation()">
     <div class="modal-handle"></div>
-    <div class="modal-title">🔔 13:00 收盤前檢查</div>
+    <div class="modal-title">🔔 尾盤提醒（12:50 起）・收盤前檢查</div>
     <div style="font-size:13px;color:var(--txt2);margin-bottom:14px">更新現價，APP 根據策略判斷是否需要動作。</div>
     <div id="close-check-list"></div>
     <button class="btn" style="margin-top:4px" onclick="closeModal('close-modal')">關閉</button>
@@ -1695,7 +1695,7 @@ function holdRules(p,x){
   const EXIT={D2:['d3','p7'],D1:['d3','ma5'],W2:['fri','ma10'],W1:['fri','ma10'],B1:['ma60','mm'],B2:['ma60','mm']};
   const TAKE={D2:['ma5','ma10'],D1:['ma5','ma10'],W2:['wm','ma5','ma10','ma20'],W1:['wm','ma5','ma10'],B1:['ma10','ma20','fri'],B2:['ma10','ma20','fri']};
   const exitRules=()=>{
-    const take=P>=10,txt=(take?p.profit:p.stop)||'',list=(take?TAKE:EXIT)[S_]||['ma5','p5'];
+    const take=P>=10,txt=(take?p.profit:p.stop)||'',list=(take?TAKE:EXIT)[S_]||(take?['ma5','ma20','tp10']:['ma5','p5','ma20']);
     if(take?noTake(p):noStop(p)){R('ok',txt||(take?'不停利':'不停損'));return;}
     // 先比對週／月MACD、季線這些長的詞，免得「月線」誤認
     const order=['yoy','wm','mm','fri','d3','tp10','win','p7','p5','ma60','ma10','ma5','ma20'],num=/^[\d,.]+$/.test(txt)?parseFloat(txt.replace(/,/g,'')):0;
@@ -1707,8 +1707,8 @@ function holdRules(p,x){
       const c=C[pick],wait=(c.wk&&!fri)||(c.mon&&!end);
       R(c.hit?(wait?'warn':'sell'):'ok',c.hit?`${c.t}${c.mon&&!end?'，月底再確認':''}（你選的${kind}）${wait?'':' → 出場'}`:`守你選的${kind}：${txt}`);
     }
-    list.filter(k=>num||pick?k!==pick:true).forEach(k=>{const c=C[k];if(!c.hit)return;const wait=(c.wk&&!fri)||(c.mon&&!end),mine=!num&&!pick,d3w=!mine&&k==='d3'&&(S_==='D1'||S_==='D2');
-      R(mine?(wait?'warn':'sell'):d3w?'warn':'',`${c.t}${c.mon&&!end?'，月底再確認':''}${mine?(wait?'':` → ${kind}`):d3w?'（打工型 3 天規則）→ 考慮出場':'（策略文另一種，參考）'}`);});
+    list.filter(k=>num||pick?k!==pick:true).forEach(k=>{const c=C[k];if(!c.hit)return;const wait=(c.wk&&!fri)||(c.mon&&!end),mine=!num&&!pick;
+      R(mine?(wait?'warn':'sell'):'warn',`${c.t}${c.mon&&!end?'，月底再確認':''}${mine?(wait?'':` → ${kind}`):`（策略另一條${kind}點）→ 注意`}`);});
     if(!num&&!pick&&!r.some(z=>z.lvl==='sell'||z.lvl==='warn'))R('ok',take?'獲利10%以上，守停利條件（擇一）':'還沒碰到停損條件（擇一）');
     if(!num&&!pick)R('',`還沒選${kind}條件：點進來選一個`);
   };
@@ -2017,7 +2017,7 @@ function showCloseReminder(){
 function checkCloseTime(){
   const n=new Date(),wd=n.getDay(),m=n.getHours()*60+n.getMinutes(),today=n.toDateString();
   let shown='';try{shown=localStorage.getItem('fz_close_shown')||'';}catch(e){}
-  if(wd>=1&&wd<=5&&m>=780&&m<=810&&shown!==today&&S.positions.some(p=>stratKey(p.strat)!=='S')){
+  if(wd>=1&&wd<=5&&m>=770&&m<=810&&shown!==today&&S.positions.some(p=>stratKey(p.strat)!=='S')){
     try{localStorage.setItem('fz_close_shown',today);}catch(e){}
     (API_URL?fetchAllPrices(true):Promise.resolve()).then(()=>loadSignals()).then(showCloseReminder);
   }
@@ -2121,7 +2121,8 @@ async function pcScore(c){
   if(!stock){
     try{await loadCandHist();}catch(e){}
     const P=grp('選股'),cw=candWeek(),key=[...cw.m.keys()].find(n=>n===name||STOCK_MAP_STATIC[n]===code),o=key?cw.m.get(key):null,t=cwTypes(o),ready=cw.days.length>0;
-    P(2,ready?!!o:null,'營收創高',o?'近期上過榜（上榜的都是營收創高）':'近期沒上榜，營收請自己看');
+    const rv=c.rv;
+    P(2,ready||rv?!!(o||(rv&&rv.hi)):null,'營收創高',o?'近期上過榜（上榜的都是營收創高）':rv&&rv.hi?`全名單 ${rv.d.slice(5)} 標營收創高`:'近期沒上榜，營收請自己看');
     P(1,ready?t.length>0:null,'有進型',t.map(z=>`${z[1]}（${CW_WIN(z[0])} 天內 ${o[z[0]].length} 次）`).join('、')||'近期沒有進任何型（打工 5 天、上班族 10 天、老闆 20 天）');
     P(1,ready?!!(o&&o.top6_volume):null,'成值前 6',o&&o.top6_volume?`近 5 天 ${o.top6_volume.length} 次`:'近 5 天沒有');
     P(1,ready?cwBoth(o):null,'進型又進成值前 6','5 天內兩個都有，再加 1 分');
@@ -2171,7 +2172,9 @@ async function pcScore(c){
   if(!stock)M(1,qty&&cap?amt<=cap/5:null,'單檔不超過帳戶 20%',qty&&cap?`這筆後佔 ${(amt/cap*100).toFixed(0)}%`:qty?'還沒設定資金':'填股數才會算');
   M(1,!c.sold,'不是賣掉又買回',c.sold?`${c.sold.sellDate} 才賣過`:'14 天內沒賣過');
   if(!stock){if(pcStopOpts(c).length)M(1,c.card?false:()=>!!(PC&&PC.stop),'停損條件選好了',c.card?'':()=>PC&&PC.stop?PC.stop:'在上面選');
-    M(1,c.card?false:()=>document.getElementById('pc-m2').checked,'營收年增＞30%','上面自己勾');}
+    const rv=c.rv,rf=v=>`${v>0?'+':''}${v}%`;
+    if(rv&&rv.yoy!=null)M(1,rv.yoy>30,'營收年增＞30%',`單月 ${rf(rv.yoy)}${rv.cum!=null?`・累計 ${rf(rv.cum)}`:''}（全名單 ${rv.d.slice(5)}）`);
+    else M(1,c.card?false:()=>document.getElementById('pc-m2').checked,'營收年增＞30%','全名單沒有這檔，上面自己勾');}
   return G;
 }
 function pcRender(){
@@ -2285,6 +2288,7 @@ async function pcBuild(o){
       if(boss)I('分批筆數',`${cyc}：建議分 ${batchText()}，每筆間隔 -5%~-15%`);
     }
     const ctx={items,sk,skSrc,x,price,qty,acct,code,name,hold,sold,cyc,w,card:!!o.card};
+    try{ctx.rv=await revInfo(code);}catch(e){ctx.rv=null;}
     ctx.G=await pcScore(ctx);
     return ctx;
 }
@@ -2302,11 +2306,11 @@ function pcOpenFor(code,sk){
   document.getElementById('pc-out').innerHTML='';runPreCheck();
 }
 async function candScoreHtml(code,name,sks,x,hot){
-  const r=[];
-  for(const sk of sks){try{const c=await pcBuild({code,name,sk,skSrc:'候選',price:x.price,x,qty:0,acct:'華南',card:true});r.push([sk,pcTotal(c,!x.stale)]);}catch(e){}}
+  const r=[];let revOk=false;
+  for(const sk of sks){try{const c=await pcBuild({code,name,sk,skSrc:'候選',price:x.price,x,qty:0,acct:'華南',card:true});if(c.rv&&c.rv.yoy!=null)revOk=true;r.push([sk,pcTotal(c,!x.stale)]);}catch(e){}}
   if(!r.length)return'';
   const best=r.slice().sort((a,b)=>b[1].score-a[1].score)[0][0];
-  return`<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px"><div>${r.map(([sk,t])=>`<div style="font-size:12px;color:var(--txt2)">${r.length>1||sks.length>1?`<b style="color:${skColor(sk)}">${SK_NAME[sk]}</b> `:'體檢 '}<b style="font-size:18px;color:${t.V[1]}">${t.score}</b><span style="color:var(--txt3)"> / ${t.max}</span> <b style="color:${t.V[1]}">${t.V[0]}</b></div>`).join('')}<div style="font-size:11px;color:var(--txt3)">另有 2 分自己確認（停損、營收）・暫定配分，不是勝率</div></div>
+  return`<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px"><div>${r.map(([sk,t])=>`<div style="font-size:12px;color:var(--txt2)">${r.length>1||sks.length>1?`<b style="color:${skColor(sk)}">${SK_NAME[sk]}</b> `:'體檢 '}<b style="font-size:18px;color:${t.V[1]}">${t.score}</b><span style="color:var(--txt3)"> / ${t.max}</span> <b style="color:${t.V[1]}">${t.V[0]}</b></div>`).join('')}<div style="font-size:11px;color:var(--txt3)">另有 ${revOk?'1 分自己確認（停損）':'2 分自己確認（停損、營收）'}・暫定配分，不是勝率</div></div>
     <button onclick="event.stopPropagation();pcOpenFor('${code}','${best}')" style="flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:8px;${hot?'border:0;background:#1240e0;color:#fff':'border:1px solid var(--bdr2);background:var(--bg);color:var(--txt)'};font-size:13px;font-weight:700;cursor:pointer">🩺 體檢</button></div>`;
 }
 async function runPreCheck(){
@@ -2766,10 +2770,13 @@ function renderCandidates(){
         </div>
         ${cw.days.length?`<div style="margin-top:4px"><span style="font-size:11px;color:var(--txt3);margin-right:4px">近期</span>${candWeekTags(cw.m.get(s.name))}</div>`:''}
         <div id="${tid}-v" data-code="${code}" data-name="${s.name}" data-strat="${s.strat}" style="margin-top:5px;font-size:12px;color:var(--txt3)">${code&&code!=='0'?'判斷中…':''}</div>
-        <div id="${tid}" style="margin-top:6px;font-size:11px;color:var(--txt3)">▶ 點擊看K線</div>
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-top:6px">
+          <div id="${tid}" style="font-size:11px;color:var(--txt3);max-width:100%">▶ 點擊看K線</div>
+          ${code&&code!=='0'?`<span data-rev="${code}" style="font-size:12px;color:var(--txt2)">營收讀取中…</span>`:''}
+        </div>
       </div>`;
     }).join('');
-  evalCandidates();
+  evalCandidates();fillCandRev();
 }
 async function evalCandidates(){
   const box=document.getElementById('cand-content');if(!box)return;
@@ -2849,14 +2856,7 @@ async function loadCandTech(name,code,strat,tid,period){
       const LB=activePeriod==='d'?['月','季','半年','年']:['MA20','MA60','MA120','MA240'],fv=v=>v!=null?v.toFixed(0):'—';
       const cur=cls.at(-1),m5=ma5.at(-1),m20=ma20.at(-1);
       const macdUp=hist.at(-1)>hist.at(-2),near5=(cur-m5)/m5*100,aboveMa20=cur>m20;
-      let judge='',jc='var(--txt2)';
-      try{const x=indicators(await getBars(code)),f=strat.startsWith('成值');
-        const sk=strat.includes('起漲週')?'W2':strat.includes('週趨勢')?'W1':strat.includes('週拉回')?'B1':strat.includes('廉價')?'B2':strat.includes('日拉回')?'D1':'D2';
-        const ok=f&&x?fitPersonas(x).filter(z=>z.ok):[],v=verdictOf(entryRules(sk,x,SK_NAME[sk]));
-        judge=f?(ok.length?'可以試試：'+ok.map(z=>SK_NAME[z.sk]).join('、'):restNow()?'休息':'觀望'):v.t==='續抱／觀望'?'觀望':v.t;
-        jc=f?(ok.length?'var(--grn)':'var(--txt2)'):v.c;
-      }catch(e){judge='判斷失敗';}
-      const W=Math.min(window.innerWidth-16,680),KH=220,MH=80,YPAD=46,PAD=6;
+      const W=Math.min((techEl.parentElement&&techEl.parentElement.clientWidth)||window.innerWidth-16,window.innerWidth-16,680),KH=220,MH=80,YPAD=46,PAD=6;
       const plotW=W-YPAD;
       const bw=Math.max(2,Math.floor(plotW/recent.length)-1);
       const allH=recent.map(b=>b.h),allL=recent.map(b=>b.l);
@@ -2912,8 +2912,7 @@ async function loadCandTech(name,code,strat,tid,period){
         <svg width="${W}" height="${MH}" style="display:block;background:#0d0d0d;border-radius:0 0 6px 6px;margin-bottom:6px">
           <line x1="${YPAD}" y1="${MH/2}" x2="${W}" y2="${MH/2}" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
           ${macdBars}${sigPath?`<path d="${sigPath}" fill="none" stroke="#f6ad55" stroke-width="1.2"/>`:''}
-        </svg>
-        <div style="font-size:12px;font-weight:700;color:${jc};padding:5px 10px;background:var(--bg3);border-radius:6px">${judge}</div>`;
+        </svg>`;
     }catch(e){techContent.textContent='❌ K線載入失敗：'+e.message;}
   }
   window[`_krender_${tid}`]=renderChart;
@@ -3103,6 +3102,11 @@ function twYmd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'
 function twSettleDay(d){const w=d.getDay();return w>0&&w<6&&!TW_HOL.has(twYmd(d));}
 function twTradeDay(d){return twSettleDay(d)&&!TW_NOTRADE.has(twYmd(d));}
 function twT2(d){const x=new Date(d);let n=0;while(n<2){x.setDate(x.getDate()+1);if(twSettleDay(x))n++;}return x;}   // 成交後第 2 個營業日交割
+function hitWhen(){
+  const n=new Date(),m=n.getHours()*60+n.getMinutes(),d=new Date(n);d.setHours(0,0,0,0);
+  if(!twTradeDay(d)||wdPhase()==='hol'||m<540||m>=810)return'收盤';
+  return m>=770?'尾盤提醒':'盤中碰到';
+}
 // 券商算法（全站共用：編輯持倉、持倉列表、帳戶小計、總覽帳面損益）
 function brokerCalc(p){
   const buyLots=(p.lots||[{price:p.buy,qty:p.qty}]).filter(l=>l.type!=='sell');
@@ -3712,8 +3716,9 @@ function renderPositions(){
 
   // 警示區塊
   // 文字型條件（跌破5日線…）：照 holdRules 判斷，真的碰到才跳；K線還沒抓到就不跳
-  const hitTxt=p=>{const x=SIG[p.code];if(!x)return null;
-    const h=holdRules(p,x).r.find(z=>(z.lvl==='sell'||z.lvl==='warn')&&/你選的|→/.test(z.t));return h?h.t:null;};
+  const hitList=p=>{const x=SIG[p.code];if(!x)return[];
+    return [...new Set(holdRules(p,x).r.filter(z=>(z.lvl==='sell'||z.lvl==='warn')&&/你選的|→/.test(z.t)&&!/^碰到你設的/.test(z.t)).map(z=>z.t))];};
+  const when=hitWhen();
   LIST.forEach(p=>{
     const {avgPrice}=calcAvg(p.lots);
     const pct=(p.cur-avgPrice)/avgPrice*100;
@@ -3721,16 +3726,14 @@ function renderPositions(){
     const profitTarget=p.profit&&p.profit.match(/^[\d,]+$/)?parseFloat(p.profit.replace(/,/g,'')):null;
     const stopTarget=p.stop&&p.stop.match(/^[\d,]+$/)?parseFloat(p.stop.replace(/,/g,'')):null;
 
+    const hs=hitList(p);
+    if(hs.length)html+=`<div class="close-warn" style="margin-bottom:6px;background:${pos?'var(--sf-bg)':'var(--nw-bg)'};color:${pos?'var(--sf)':'var(--nw)'};border:1px solid ${pos?'rgba(255,34,34,.25)':'rgba(29,185,84,.25)'}">⚠ <b>${when}</b>｜${p.name}：${hs.join('；')}</div>`;
     if(pos){
-      // 獲利中 → 只顯示停利相關（存股不停利，不顯示）
+      // 獲利中 → 停利目標價、還沒選停利（存股不停利，不顯示）
       if(noTake(p))return;
       if(profitTarget&&p.cur>=profitTarget)
         html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--sf-bg);color:var(--sf);border:1px solid rgba(255,34,34,.3)">🔔 ${p.name} 已達停利目標 $${profitTarget}，現價 $${p.cur}</div>`;
-      else if(p.profit&&!profitTarget){
-        // 文字型停利：碰到才跳
-        const t=hitTxt(p);
-        if(t)html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--sf-bg);color:var(--sf);border:1px solid rgba(255,34,34,.2)">⚠ ${p.name}：${t}</div>`;
-      } else if(pct>=10&&!p.profit){
+      else if(pct>=10&&!p.profit){
         // 沒設停利但已達10%，用預設策略邏輯
         const s=p.strat||'';
         let msg='獲利≥10%，確認停利條件';
@@ -3741,10 +3744,6 @@ function renderPositions(){
       // 虧損中 → 只顯示停損相關（存股不停損，不顯示）
       if(stopTarget&&p.cur<=stopTarget)
         html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--nw-bg);color:var(--nw);border:1px solid rgba(29,185,84,.3)">🔔 ${p.name} 已觸及停損目標 $${stopTarget}，現價 $${p.cur}</div>`;
-      else if(p.stop&&!stopTarget){
-        const t=hitTxt(p);
-        if(t)html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--nw-bg);color:var(--nw);border:1px solid rgba(29,185,84,.2)">⚠ ${p.name}：${t}</div>`;
-      }
       else if(pct<=-7&&!p.stop)
         html+=`<div class="close-warn" style="margin-bottom:6px;background:var(--nw-bg);color:var(--nw);border:1px solid rgba(29,185,84,.3)">🚨 ${p.name} 虧損${Math.abs(pct).toFixed(1)}%，還沒選停損條件，請處理</div>`;
     }
@@ -4166,6 +4165,25 @@ async function fullQuery(q,done){
   if(!r.ok)throw new Error('HTTP '+r.status);
   const rows=(await r.text()).trim().split('\n').map(l=>(l.match(/"((?:[^"]|"")*)"/g)||[]).map(z=>z.slice(1,-1).replace(/""/g,'"'))).filter(c=>/^\d{4}\/\d\d\/\d\d$/.test(c[0]||'')&&c[1]);
   FQ[q]={t:Date.now(),r:rows};return rows;
+}
+// 營收（全名單 I 單月營收年增、J 累計、K 創高）：這檔最近一次出現在名單的那天
+async function revInfo(code){
+  if(!code||code==='0')return null;
+  const rows=await fullQuery(`select A,D,I,J,K where D = '${code}' order by A desc limit 12`,()=>false);
+  if(!rows.length)return null;
+  const d=rows[0][0],same=rows.filter(r=>r[0]===d),num=v=>v===''||v==null||isNaN(+v)?null:+v;
+  return{d,yoy:num(same[0][2]),cum:num(same[0][3]),hi:same.some(r=>r[4]==='營收創高')};
+}
+function revHtml(rv){
+  if(!rv||rv.yoy==null)return'<span style="color:var(--txt3)">營收：放風箏名單沒有這檔</span>';
+  const f=v=>v==null?'—':`${v>0?'+':''}${v}%`,old=candData&&candData.date&&rv.d<candData.date?`（${rv.d.slice(5)}）`:'';
+  return`營收年增 <b style="color:${rv.yoy>30?'#e02424':'var(--txt)'}">${f(rv.yoy)}</b>・累計 ${f(rv.cum)}${rv.hi?'・<b style="color:#e02424">營收創高</b>':''}${old}`;
+}
+async function fillCandRev(){
+  for(const el of document.querySelectorAll('[data-rev]')){
+    if(el.dataset.done)continue;el.dataset.done='1';
+    revInfo(el.dataset.rev).then(rv=>{el.innerHTML=revHtml(rv);}).catch(()=>{el.textContent='營收讀取失敗';});
+  }
 }
 async function advFullLines(code){
   const cut=_ymd(wdCut()),b=new Date(wdCut());b.setDate(b.getDate()-14);const from=_ymd(b);
