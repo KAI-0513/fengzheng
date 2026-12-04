@@ -3784,12 +3784,12 @@ function posMobCards(LIST,hitList,when){
           <div style="font-size:13px;color:var(--txt2);margin-top:3px">現價 <b style="color:${col}">${p.cur}</b>｜均價 ${avgPrice.toFixed(2)}｜${totalQty.toLocaleString()} 股</div></div>
         <div style="text-align:right;flex:none"><div style="font-size:19px;font-weight:800;color:${col};line-height:1.15">${pos?'+':''}${Math.round(BC.pnl).toLocaleString()}</div><div style="font-size:13px;font-weight:700;color:${col}">${pos?'+':''}${pct}%</div></div>
       </div>
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:12px;font-weight:700;color:${v.c};background:${v.bg};padding:2px 9px;border-radius:99px">${v.t}</span>${p.strat?stratPills(p.strat):'<span style="font-size:12px;color:var(--txt3)">未設策略</span>'}</div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:12px;font-weight:700;color:${v.c};background:${v.bg};padding:2px 9px;border-radius:99px">${v.t}</span>${p.strat?stratPills(p.strat):'<span style="font-size:12px;color:var(--txt3)">未設策略</span>'}<span style="margin-left:auto;font-size:12px;color:var(--txt3);white-space:nowrap">占比 <b style="font-size:14px;color:var(--txt)">${mvAll?(_mv(p)/mvAll*100).toFixed(1)+'%':'—'}</b></span></div>
       ${hs.map(t=>`<div style="font-size:13px;font-weight:700;color:${v.t==='該出場'?'#e8590c':'#dd6b20'};margin-top:6px;line-height:1.45">⚠ ${esc(t)}</div>`).join('')}
       <details style="margin-top:6px"><summary style="font-size:12px;color:var(--txt3);cursor:pointer;padding:4px 0">展開：停損停利、成本、均線、全部判斷</summary>
         <div style="font-size:12.5px;color:var(--txt2);line-height:1.7;margin-top:4px">
           <div>停利：<b style="color:var(--txt)">${esc(p.profit||'—')}</b>　停損：<b style="color:var(--txt)">${esc(p.stop||'—')}</b></div>
-          <div>買入 ${esc(p.date||'—')}${H&&H.days!=null?`｜持有 ${H.days} 個交易日`:''}｜成本(含稅) ${BC.cost.toLocaleString()}${BC.interest?`｜利息 ${BC.interest}`:''}｜占比 ${mvAll?(_mv(p)/mvAll*100).toFixed(1)+'%':'—'}</div>
+          <div>買入 ${esc(p.date||'—')}${H&&H.days!=null?`｜持有 ${H.days} 個交易日`:''}｜成本(含稅) ${BC.cost.toLocaleString()}${BC.interest?`｜利息 ${BC.interest}`:''}</div>
           ${x?`<div>5日 ${x.ma5.toFixed(1)}・10日 ${x.ma10.toFixed(1)}・月 ${x.ma20.toFixed(1)}${x.ma60?`・季 ${x.ma60.toFixed(1)}`:''}</div>`:''}
           ${v.do?`<div style="font-weight:700;color:${v.c}">👉 ${esc(v.do)}</div>`:''}${R}
         </div>
