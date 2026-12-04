@@ -2630,7 +2630,7 @@ async function loadCandIntra(){
     let nx=null;
     if(last){nx={date:td,time:last};Object.values(CI_KEY).forEach(k=>{nx[k]=[];});
       rows.filter(c=>c[0]===td&&c[1]===last&&+c[3]>0).sort((a,b)=>+a[3]-+b[3]).forEach(c=>{const k=CI_KEY[c[2]];if(!k)return;
-        if(k!=='top6_volume'&&!(+c[6]>=10))return;   // 跟收盤名單同一條規則：型裡面只取成值 ≥ 10 億
+        if(!(+c[6]>=10))return;   // 跟收盤名單同一條規則：各型前 3、成值前 6 都只取成值 ≥ 10 億
         if(/^\d{4,6}[A-Z]?$/.test(c[4])&&!STOCK_MAP_STATIC[c[5]])STOCK_MAP_STATIC[c[5]]=c[4];   // 名稱查不到代號時，用盤中名單帶的代號
         nx[k].push(c[5]);});}
     const was=candData&&candData.intra||'';CAND_INTRA=nx;candData=candMerge();
