@@ -1587,7 +1587,8 @@ const SK_NAME={D1:'打工型日拉回',D2:'打工型強勢日',W1:'上班族週�
 // ── 循環：APP 風度儀表板的強風循環／循環交界／無風循環 ──
 function windCycle(){
   // 和儀表板、APP 同一套：櫃買收盤離月線 ±2%。指數還沒載入才用近10天風度估
-  const ro=WD.series&&wdRows('otc').at(-1);if(ro&&ro.ma20)return wdCycle(ro);
+  const ro=WD.series&&wdRows('otc').at(-1);if(ro&&ro.ma20){const c=wdCycle(ro);try{if(localStorage.getItem('fz_cyc')!==c)localStorage.setItem('fz_cyc',c);}catch(e){}return c;}
+  try{const c=localStorage.getItem('fz_cyc');if(c)return c;}catch(e){}
   const L=(S.windLog||[]).slice(-10);if(!L.length)return'循環交界';
   const up=L.filter(l=>l.wind==='強風'||l.wind==='亂流').length;
   return up>=7?'強風循環':up<=3?'無風循環':'循環交界';
@@ -1805,7 +1806,7 @@ const SIG={};   // code -> indicators
 async function loadSignals(){
   const codes=[...new Set(S.positions.filter(p=>p.code).map(p=>p.code))];
   await Promise.all(codes.map(async c=>{try{const b=await getBars(c);const p=S.positions.find(x=>x.code===c);SIG[c]=indicators(b,p&&p.cur);}catch(e){SIG[c]=null;}}));
-  renderPositions();renderOverview();
+  renderPositions();renderOverview();renderAlerts();
 }
 
 // ── 今日總覽（總覽頁中間）────────────────────────────── CLAUDE
@@ -2003,15 +2004,17 @@ function showCloseReminder(){
   const el=document.getElementById('close-check-list');if(!el)return;
   const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const list=S.positions.filter(p=>stratKey(p.strat)!=='S');
-  el.innerHTML=list.length?list.map(p=>{
-    const x=SIG[p.code],{r,P}=holdRules(p,x),v=verdictOf(r);
+  const all=list.map(p=>{const x=SIG[p.code],H=holdRules(p,x);return{p,r:H.r,P:H.P,v:verdictOf(H.r)};});
+  const act=all.filter(z=>z.v.t==='該出場'||z.v.t==='注意'),rest=all.filter(z=>!act.includes(z));
+  const restBox=rest.length?`<div style="background:var(--bg3);border-radius:10px;padding:11px;font-size:13px;color:var(--txt2)">${act.length?'其餘':'全部'} ${rest.length} 檔續抱，不用動作：${rest.map(z=>esc(z.p.name)).join('、')}</div>`:'';
+  el.innerHTML=list.length?act.map(({p,r,P,v})=>{
     return `<div style="background:var(--bg3);border-left:4px solid ${v.c};border-radius:10px;padding:11px;margin-bottom:9px">
       <div style="display:flex;justify-content:space-between;gap:6px;font-size:13px;font-weight:700;margin-bottom:5px">
         <span>${esc(p.name)} <span style="font-weight:400;color:var(--txt3)">${esc(p.acct||'')}・${esc(SK_NAME[stratKey(p.strat)]||p.strat||'')}</span></span>
         <span style="color:${v.c}">${v.t}</span></div>
       <div style="font-size:12px;color:var(--txt3);margin-bottom:4px">現價 ${p.cur}｜<span class="pv">${P>=0?'+':''}${P.toFixed(1)}%</span></div>
-      ${r.map(z=>`<div style="font-size:13px;color:var(--txt2);padding:1px 0">• ${esc(z.t)}</div>`).join('')}
-    </div>`;}).join(''):'<div class="empty">沒有短線持股要檢查（存股不列入）</div>';
+      ${r.filter(z=>z.lvl==='sell'||z.lvl==='warn').map(z=>`<div style="font-size:13px;color:var(--txt2);padding:1px 0">• ${esc(z.t)}</div>`).join('')}
+    </div>`;}).join('')+restBox:'<div class="empty">沒有短線持股要檢查（存股不列入）</div>';
   document.getElementById('close-modal').classList.remove('hidden');
 }
 function checkCloseTime(){
@@ -2210,8 +2213,21 @@ function pcRender(){
       <details ${open?'open':''} style="margin-top:10px;border-top:1px solid var(--bdr);padding-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--txt2)">停損線、分批、詳細說明</summary>
         ${c.items.filter(i=>i.k!=='x'&&i.k!=='w').map(i=>`<div style="display:flex;gap:8px;font-size:13px;padding:3px 0;line-height:1.45"><span style="color:${ico[i.k][1]};font-weight:800;min-width:12px">${ico[i.k][0]}</span><span><b style="color:var(--txt)">${esc(i.t)}</b> <span style="color:var(--txt2)">— ${esc(i.d)}</span></span></div>`).join('')}
       </details>
+      <button onclick="pcToPos()" style="width:100%;margin-top:12px;min-height:44px;border:1px solid var(--blu);border-radius:10px;background:none;color:var(--blu);font-size:15px;font-weight:700;cursor:pointer">＋ 已經買了？照這筆新增持倉</button>
       <div style="font-size:11px;color:var(--txt3);margin-top:8px">分數＝符合幾項放風箏條件，配分是暫定的，不是勝率，也不是買賣建議。？＝沒有資料，不列入總分。</div>
     </div></div>`;
+}
+// 體檢完照這筆帶進「新增持倉」：代號、名稱、價格、股數、帳戶、人格、停損都先填好，自己再看一次再按新增
+function pcToPos(){
+  const c=PC;if(!c)return;
+  const m=document.getElementById('pc-modal');if(m)m.style.display='none';
+  const set=(id,v)=>{const e=document.getElementById(id);if(e&&v!=null&&v!=='')e.value=v;};
+  const strat=SK_NAME[c.sk]||'';
+  if(strat)setStratPills('p-strat-pills',strat);
+  openAddPos();
+  set('p-code',c.code);set('p-name',c.name);set('p-buy',c.price);set('p-cur',c.price);set('p-qty',c.qty||'');set('p-acct',c.acct);set('p-wind',S.wind);
+  const opts=STOP_OPTS[strat]||[],st=String(c.stop||''),hit=/^自訂/.test(st)?'自訂…':opts.find(o=>st.startsWith(o));
+  if(hit){set('p-stop-sel',hit);updateCustomStop();}
 }
 // 個股即時價：證交所報價（中繼，失敗會再試）和 Yahoo 同時抓，互相對照，用比較新的
 async function liveQuote(code){
@@ -3334,7 +3350,6 @@ function renderPlans(){
 
 // ── 自動抓收盤價 ─────────────────────────────────────────
 const PROXIES=[
-  u=>`https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
   u=>`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
   u=>`https://corsproxy.io/?url=${encodeURIComponent(u)}`,
 ];
@@ -3352,7 +3367,25 @@ async function fetchViaProxy(yahooUrl){
       return data;
     }catch{continue;}
   }
+  try{return await fmChart(yahooUrl);}catch(e){}
   return null;
+}
+// FinMind 台股日K（免金鑰）轉成 Yahoo chart 格式；週K、月K 用日K 合
+const _FMC=new Map();
+async function fmChart(u){
+  const m=String(u).match(/chart\/(\d{4,6}[A-Z]?)\.TWO?\?interval=(1d|1wk|1mo)&range=(\w+)/);if(!m)return null;
+  const [,code,iv,rg]=m,yrs={'6mo':1,'1y':1,'2y':2,'5y':5,'10y':10,'max':30}[rg]||0;
+  const st=new Date(Date.now()-(yrs?yrs*366:20)*864e5).toISOString().slice(0,10),k=code+'|'+st;
+  let rows=_FMC.get(k);
+  if(!rows){const r=await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${code}&start_date=${st}`,{signal:AbortSignal.timeout(15000)});
+    if(!r.ok)return null;rows=((await r.json()).data||[]).filter(z=>z.close>0);if(!rows.length)return null;_FMC.set(k,rows);}
+  const per=d=>iv==='1d'?d:iv==='1mo'?d.slice(0,7):_wk(d),B=[];
+  rows.forEach(z=>{const L=B.at(-1),key=per(z.date);
+    if(L&&L.k===key){L.h=Math.max(L.h,z.max);L.l=Math.min(L.l,z.min);L.c=z.close;L.v+=z.Trading_Volume||0;}
+    else B.push({k:key,t:Date.parse(z.date+'T09:00:00+08:00')/1000,o:z.open,h:z.max,l:z.min,c:z.close,v:z.Trading_Volume||0});});
+  const last=rows.at(-1);
+  return{chart:{result:[{meta:{symbol:code,regularMarketPrice:last.close,regularMarketTime:Date.parse(last.date+'T13:30:00+08:00')/1000,src:'finmind'},
+    timestamp:B.map(b=>b.t),indicators:{quote:[{open:B.map(b=>b.o),high:B.map(b=>b.h),low:B.map(b=>b.l),close:B.map(b=>b.c),volume:B.map(b=>b.v)}]}}]}};
 }
 async function fetchOneSuffix(code,suffix){
   try{
@@ -3767,11 +3800,24 @@ function renderPositions(){
   html+=`</tbody></table></div>`;
 
   // 碰到的停損停利（照 holdRules）：寫在每檔的卡片上
-  const hitList=p=>{const x=SIG[p.code];if(!x)return[];
-    return [...new Set(holdRules(p,x).r.filter(z=>(z.lvl==='sell'||z.lvl==='warn')&&/你選的|→/.test(z.t)&&!/^碰到你設的/.test(z.t)).map(z=>z.t))];};
+  const hitList=posHitList;
   const when=hitWhen();
   html+='</div>';
   el.innerHTML=html.replace('<!--POSCARDS-->',posMobCards(LIST,hitList,when));
+}
+// 每檔碰到的停損停利（照 holdRules）＋目標價＋還沒選停損停利：卡片、總覽提醒共用
+function posHitList(p){const x=SIG[p.code];if(!x)return[];
+  return [...new Set(holdRules(p,x).r.filter(z=>(z.lvl==='sell'||z.lvl==='warn')&&/你選的|→/.test(z.t)&&!/^碰到你設的/.test(z.t)).map(z=>z.t))];}
+function posHits(p,when){
+  const {avgPrice:a0}=calcAvg(p.lots||[{price:p.buy,qty:p.qty}]),raw=a0?(p.cur-a0)/a0*100:0;
+  const num=t=>t&&/^[\d,]+$/.test(t)?parseFloat(t.replace(/,/g,'')):null,pt=num(p.profit),st=num(p.stop);
+  const hs=posHitList(p).map(t=>hitShort(t,when));
+  if(pt&&p.cur>=pt&&!noTake(p))hs.unshift(`已達停利目標 ${pt}`);
+  if(st&&p.cur<=st&&!noStop(p))hs.unshift(`已觸及停損目標 ${st}`);
+  if(raw>=10&&!p.profit&&!noTake(p))hs.push('獲利超過 10%，還沒選停利條件，點名稱進去選');
+  // 短線（不含存股、成長型）沒選停損：一律提醒，不等虧損
+  if(!p.stop&&!noStop(p)&&!/^G/.test(stratKey(p.strat)||''))hs.push(raw<=-7?`虧損 ${Math.abs(raw).toFixed(1)}%，還沒選停損條件，點名稱進去選`:'還沒選停損條件，點名稱進去選');
+  return hs;
 }
 // 手機版持倉卡片：該出場、注意排前面；提醒（盤中碰到／尾盤提醒／收盤）直接寫在卡片上
 function posMobCards(LIST,hitList,when){
@@ -3784,11 +3830,7 @@ function posMobCards(LIST,hitList,when){
     const {avgPrice,totalQty}=calcAvg(p.lots),BC=brokerCalc(p),pos=BC.pnl>=0,col=pos?'var(--sf)':'var(--nw)',pct=(Math.trunc(BC.pct*100)/100).toFixed(2);
     const {avgPrice:a0}=calcAvg(p.lots),raw=(p.cur-a0)/a0*100;
     const num=t=>t&&/^[\d,]+$/.test(t)?parseFloat(t.replace(/,/g,'')):null,pt=num(p.profit),st=num(p.stop);
-    const hs=hitList(p).map(t=>hitShort(t,when));
-    if(pt&&p.cur>=pt&&!noTake(p))hs.unshift(`已達停利目標 ${pt}`);
-    if(st&&p.cur<=st&&!noStop(p))hs.unshift(`已觸及停損目標 ${st}`);
-    if(raw>=10&&!p.profit&&!noTake(p))hs.push('獲利超過 10%，還沒選停利條件，點名稱進去選');
-    if(raw<=-7&&!p.stop&&!noStop(p))hs.push(`虧損 ${Math.abs(raw).toFixed(1)}%，還沒選停損條件，點名稱進去選`);
+    const hs=posHits(p,when);
     const tag=p.type&&p.type!=='現股'?`<span style="font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:#dd6b20;color:#fff;margin-left:4px">${esc(p.type)}</span>`:'';
     const R=H?H.r.map(z=>{const c={sell:'#e8590c',warn:'#dd6b20',buy:'#2f855a',ok:'#2b6cb0'}[z.lvl]||'var(--txt2)';return`<div style="color:${c}">・${esc(z.t)}</div>`;}).join(''):'';
     return`<div style="background:var(--bg2);border:1px solid var(--bdr);border-left:4px solid ${v.c};border-radius:10px;padding:10px 12px;margin-bottom:8px">
@@ -3797,7 +3839,7 @@ function posMobCards(LIST,hitList,when){
           <div style="font-size:13px;color:var(--txt2);margin-top:3px">現價 <b style="color:${col}">${p.cur}</b>｜均價 ${avgPrice.toFixed(2)}｜${totalQty.toLocaleString()} 股</div></div>
         <div style="text-align:right;flex:none"><div class="pv" style="font-size:19px;font-weight:800;color:${col};line-height:1.15">${pos?'+':''}${Math.round(BC.pnl).toLocaleString()}</div><div class="pv" style="font-size:13px;font-weight:700;color:${col}">${pos?'+':''}${pct}%</div></div>
       </div>
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:12px;font-weight:700;color:${v.c};background:${v.bg};padding:2px 9px;border-radius:99px">${v.t}</span>${p.strat?stratPills(p.strat):'<span style="font-size:12px;color:var(--txt3)">未設策略</span>'}<span style="margin-left:auto;font-size:12px;color:var(--txt3);white-space:nowrap">占比 <b style="font-size:14px;color:var(--txt)">${mvAll?(_mv(p)/mvAll*100).toFixed(1)+'%':'—'}</b></span></div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:12px;font-weight:700;color:${v.c};background:${v.bg};padding:2px 9px;border-radius:99px">${v.t==='續抱／觀望'?'續抱':v.t}</span>${p.strat?stratPills(p.strat):'<span style="font-size:12px;color:var(--txt3)">未設策略</span>'}<span style="margin-left:auto;font-size:12px;color:var(--txt3);white-space:nowrap">占比 <b style="font-size:14px;color:var(--txt)">${mvAll?(_mv(p)/mvAll*100).toFixed(1)+'%':'—'}</b></span></div>
       ${hs.map(t=>`<div style="font-size:13px;font-weight:700;color:${v.t==='該出場'?'#e8590c':'#dd6b20'};margin-top:6px;line-height:1.45">⚠ ${esc(t)}</div>`).join('')}
       <details style="margin-top:6px"><summary style="font-size:12px;color:var(--txt3);cursor:pointer;padding:4px 0">展開：停損停利、成本、均線、全部判斷</summary>
         <div style="font-size:12.5px;color:var(--txt2);line-height:1.7;margin-top:4px">
@@ -3828,18 +3870,18 @@ setInterval(checkCloseTime,60000);
 function renderAlerts(){
   const el=document.getElementById('alerts-container');const a=[];
   // 風度提醒已在「大盤」那張卡，這裡只放持股
+  const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),when=hitWhen();
   S.positions.forEach(p=>{
-    const {avgPrice}=calcAvg(p.lots||[{price:p.buy,qty:p.qty}]);
-    const pct=(p.cur-avgPrice)/avgPrice*100;
-    if(pct<=-5&&!noStop(p))a.push({c:'nw',t:`${p.name} 虧損${Math.abs(pct).toFixed(1)}%，確認停損！`});   // 存股不停損
-    if(pct>=10&&!noTake(p))a.push({c:'sf',t:`${p.name} 獲利${pct.toFixed(1)}%，進入停利保護。`});   // 存股不停利
+    const hs=posHits(p,when);
+    if(hs.length){const x=SIG[p.code],out=x&&verdictOf(holdRules(p,x).r).t==='該出場';
+      a.push({c:'lt',s:out?'color:#e8590c;background:rgba(232,89,12,.1);border-color:rgba(232,89,12,.35)':'color:#dd6b20;background:rgba(221,107,32,.08);border-color:rgba(221,107,32,.3)',t:`<b>${esc(p.name)}</b>${out?'（該出場）':''}：${hs.map(esc).join('；')}`});}
     // 當時買入風度的顏色
     const bw=p.wind||'';
     const wc={'強風':'sf','陣風':'gf','亂流':'lt','無風':'nw'}[bw]||'gf';
     if(bw==='無風')a.push({c:wc,t:`${p.name} 當時無風買入，特別注意。`});
   });
   if(!a.length){el.innerHTML='<div class="empty">今日無特別提醒 🎉</div>';return;}
-  el.innerHTML=a.map(x=>`<div class="alert ${x.c}">${x.t}</div>`).join('');
+  el.innerHTML=a.map(x=>`<div class="alert ${x.c}"${x.s?` style="${x.s}"`:''}>${x.t}</div>`).join('');
 }
 function renderStats(){
   document.getElementById('m-pos').textContent=S.positions.length;
