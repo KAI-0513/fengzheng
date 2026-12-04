@@ -531,16 +531,15 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
     <input type="hidden" id="sell-id">
     <div id="sell-pos-info" style="background:var(--bg3);border-radius:10px;padding:12px;margin-bottom:12px;font-size:13px;color:var(--txt2);line-height:1.7"></div>
     <div class="form-grid">
-      <div class="field"><label>賣出日期</label><input type="date" id="sell-date"></div>
+      <div class="field"><label>賣出日期</label><input type="date" id="sell-date" onchange="updateSellPreview()"></div>
       <div class="field"><label>賣出價格</label><input type="number" id="sell-price" placeholder="賣出均價" oninput="updateSellPreview()"></div>
     </div>
     <div class="field"><label>賣出股數（留空＝全部賣出）</label><input type="number" id="sell-qty" placeholder="全部賣出則留空" oninput="updateSellPreview()"></div>
     <div class="field"><label>賣出原因</label>
-      <select id="sell-reason">
-        <option>停利（獲利≥10%）</option><option>停損（虧損≥5%）</option>
-        <option>跌破停損條件</option><option>風度轉差先出</option>
-        <option>換股操作</option><option>其他</option>
-      </select>
+      <select id="sell-reason"></select>
+    </div>
+    <div class="field"><label>有照規則嗎</label>
+      <select id="sell-rule"><option value="">請選</option><option>照規則出場</option><option>提早出場（還沒碰到條件）</option><option>太晚出場（碰到後才賣）</option></select>
     </div>
     <div class="field"><label>備註</label><input type="text" id="sell-note" placeholder="例：陣風轉亂流，提前出場"></div>
     <div id="sell-preview" style="background:var(--bg3);border-radius:10px;padding:12px;margin-bottom:12px;font-size:13px;display:none;line-height:1.8"></div>
@@ -2389,7 +2388,7 @@ function addCashFlow(){
   const key=acct==='凱基'?'kg':'hn',signed=dir==='out'?-amt:amt;
   S.water[key]=Math.round(((S.water[key]||0)+signed)*100)/100;
   if(!S.cashLog)S.cashLog=[];
-  S.cashLog.unshift({id:Date.now(),date:document.getElementById('cf-date').value||new Date().toISOString().slice(0,10),acct,amt:signed,note:document.getElementById('cf-note').value.trim(),after:S.water[key]});
+  S.cashLog.unshift({id:Date.now(),date:document.getElementById('cf-date').value||twToday(),acct,amt:signed,note:document.getElementById('cf-note').value.trim(),after:S.water[key]});
   document.getElementById('cf-amt').value='';document.getElementById('cf-note').value='';
   msg.textContent=`✅ ${acct} ${signed>0?'存入':'轉出'} ${amt.toLocaleString()}，現在 ${S.water[key].toLocaleString()} 元`;
   fillWaterInputs();save();calcWater();renderCashLog();
@@ -2987,7 +2986,6 @@ function showTab(id,el){
   if(id==='strat')renderStrat();
   if(id==='history')renderHistory();
 }
-function openAddPos(){updateStopOptions();document.getElementById('pos-modal').classList.remove('hidden');}
 function closeModal(id){document.getElementById(id).classList.add('hidden');}
 
 // 不提醒停損／停利：存股，或停損／停利選了「不停損」「不停利」（例如觀察不賣）
@@ -3051,7 +3049,7 @@ function updateCustomProfit(){
 function openAddPos(){
   updateStopOptions();
   // 預設今天日期
-  document.getElementById('p-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('p-date').value=twToday();
   document.getElementById('pos-modal').classList.remove('hidden');
 }
 function addPosition(){
@@ -3065,7 +3063,7 @@ function addPosition(){
   const stop=stopV==='自訂…'?document.getElementById('p-stop-custom').value.trim():stopV;
   const profitV=document.getElementById('p-profit-sel').value;
   const profit=profitV==='自訂…'?document.getElementById('p-profit-custom').value.trim():profitV;
-  const dateVal=document.getElementById('p-date').value||new Date().toISOString().split('T')[0];
+  const dateVal=document.getElementById('p-date').value||twToday();
   if(document.getElementById('p-type').value==='融資'&&!(parseFloat(document.getElementById('p-actual-cost').value)>0)){alert('融資請填「實際出資」（券商寫的自備款），利息和損益才會對');return;}
   S.positions.push({id:Date.now(),name,
     lots:[{price:buy,qty,date:dateVal}],
@@ -3117,7 +3115,7 @@ function openEdit(id){
   document.getElementById('e-note').value=p.memo||'';
   {const ew=document.getElementById('e-why');ew.value=p.buyWhy||candWhyOn(p.name,p.date);
    if(!p.buyWhy){const v0=ew.value;buyWhyAuto(p.name,p.code,p.date).then(t=>{if(t&&ew.value===v0)ew.value=t;});}}
-  document.getElementById('e-add-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('e-add-date').value=twToday();
   // 停利/停損下拉（依策略填選項，再選到目前值或設自訂）
   const strat=optKey(p.strat);
   const stopOpts=STOP_OPTS[strat]||['自訂…'];
@@ -3163,7 +3161,8 @@ function hitShort(t,w){
   return`${pre}${x}（${k}）`;
 }
 // 券商算法（全站共用：編輯持倉、持倉列表、帳戶小計、總覽帳面損益）
-function brokerCalc(p){
+function twToday(){return new Date(Date.now()+8*3600e3).toISOString().slice(0,10);}
+function brokerCalc(p,asOf){
   const buyLots=(p.lots||[{price:p.buy,qty:p.qty}]).filter(l=>l.type!=='sell');
   const {avgPrice,totalQty}=calcAvg(buyLots.length?buyLots:p.lots||[{price:p.buy,qty:p.qty}]);
   if(!totalQty)return {avgPrice:avgPrice||0,totalQty:0,cost:0,loanAmt:0,interest:0,income:0,pnl:0,pct:0,bep:'0.00'};
@@ -3180,7 +3179,7 @@ function brokerCalc(p){
   //   今天不是交易日 → 用下一個交易日當賣出日
   let interest=margin?(p.interest||0):0;
   if(margin&&p.date&&!p.intManual){
-    const [y,mo,dd]=String(p.date).split(/[-\/]/).map(Number),bd=new Date(y,mo-1,dd),td=new Date();td.setHours(0,0,0,0);
+    const [y,mo,dd]=String(p.date).split(/[-\/]/).map(Number),bd=new Date(y,mo-1,dd),td=asOf?new Date(String(asOf).replace(/-/g,'/')):new Date();td.setHours(0,0,0,0);
     while(!twTradeDay(td))td.setDate(td.getDate()+1);
     const days=Math.max(0,Math.round((twT2(td)-twT2(bd))/86400000));
     interest=Math.round(loanAmt*0.0645/365*days);
@@ -3494,13 +3493,30 @@ function deletePosition(id){
   S.positions=S.positions.filter(x=>x.id!==id);
   save();renderPositions();renderStats();renderAlerts();calcWater();
 }
+// 賣出這幾股的券商算法：用賣出價、賣出日；融資的實際出資、手動利息照股數比例
+function sellCalc(p,price,qty,date){
+  const lots=(p.lots||[{price:p.buy,qty:p.qty,date:p.date}]).filter(l=>l.type!=='sell');
+  const {avgPrice,totalQty}=calcAvg(lots),n=Math.min(qty,totalQty),k=totalQty?n/totalQty:1;
+  const q={...p,cur:price,lots:[{price:avgPrice,qty:n}]};
+  if(p.actualCost)q.actualCost=Math.round(p.actualCost*k);
+  if(p.intManual&&p.interest)q.interest=Math.round(p.interest*k);
+  return brokerCalc(q,date);
+}
+// 賣出原因：帶入卡片現在碰到的條件
+function sellReasonOpts(p){
+  const hs=posHits(p,hitWhen()).filter(t=>!/還沒選/.test(t));
+  return [...hs,'有賺錢就賣（照策略）','換股操作','其他'];
+}
 function openSell(id){
   const p=S.positions.find(x=>x.id===id);if(!p)return;
   const {avgPrice,totalQty}=calcAvg(p.lots||[{price:p.buy,qty:p.qty,date:p.date}]);
   document.getElementById('sell-id').value=id;
-  document.getElementById('sell-date').value=new Date().toISOString().split('T')[0];
-  document.getElementById('sell-price').value='';
+  document.getElementById('sell-date').value=twToday();
+  document.getElementById('sell-price').value=p.cur||'';
   document.getElementById('sell-qty').value='';
+  {const o=sellReasonOpts(p),e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+   document.getElementById('sell-reason').innerHTML=o.map(t=>`<option>${e(t)}</option>`).join('');
+   document.getElementById('sell-rule').value=o.length>3?'照規則出場':'';}
   document.getElementById('sell-note').value='';
   document.getElementById('sell-preview').style.display='none';
   document.getElementById('sell-pos-info').innerHTML=
@@ -3508,6 +3524,7 @@ function openSell(id){
      買入均價 <strong style="color:var(--sf)">$${avgPrice.toFixed(1)}</strong>　持有 <strong>${totalQty.toLocaleString()}股</strong>　現價 <strong style="color:${p.cur>=avgPrice?'var(--sf)':'var(--nw)'}">${p.cur}</strong>　
      帳面 <strong style="color:${p.cur>=avgPrice?'var(--sf)':'var(--nw)'}">${((p.cur-avgPrice)/avgPrice*100).toFixed(1)}%</strong>`;
   document.getElementById('sell-modal').classList.remove('hidden');
+  updateSellPreview();
 }
 function updateSellPreview(){
   const id=parseInt(document.getElementById('sell-id').value);
@@ -3516,16 +3533,13 @@ function updateSellPreview(){
   const {avgPrice,totalQty}=calcAvg(p.lots||[{price:p.buy,qty:p.qty,date:p.date}]);
   const sellQtyInput=parseInt(document.getElementById('sell-qty').value)||totalQty;
   const sellQty=Math.min(sellQtyInput,totalQty);
-  const cost=avgPrice*sellQty*1.001425; // 買入含手續費
-  const revenue=sellPrice*sellQty*(1-0.001425-0.003); // 賣出扣手續費+交易稅
-  const pnl=revenue-cost;
-  const pct=(sellPrice-avgPrice)/avgPrice*100;
+  const B=sellCalc(p,sellPrice,sellQty,document.getElementById('sell-date').value),pnl=B.pnl;
   const prev=document.getElementById('sell-preview');
   prev.style.display='block';
-  prev.innerHTML=`賣出 <strong style="color:var(--txt)">${sellQty.toLocaleString()}股</strong> @ <strong style="color:var(--sf)">$${sellPrice}</strong><br>
-    買入成本（含稅）<strong>${Math.round(cost).toLocaleString()}</strong><br>
-    賣出所得（扣稅費）<strong>${Math.round(revenue).toLocaleString()}</strong><br>
-    <strong style="font-size:15px;color:${pnl>=0?'var(--sf)':'var(--nw)'}">已實現損益：${pnl>=0?'+':''}${Math.round(pnl).toLocaleString()} 元（${pct.toFixed(1)}%）</strong>`;
+  prev.innerHTML=`賣出 <strong style="color:var(--txt)">${sellQty.toLocaleString()}股</strong> @ <strong style="color:var(--sf)">$${sellPrice}</strong>（照券商算法）<br>
+    投資成本 <strong class="pv">${B.cost.toLocaleString()}</strong>${B.margin?`　融資 ${B.loanAmt.toLocaleString()}　利息 <span class="pv">${B.interest.toLocaleString()}</span>`:''}<br>
+    帳面收入（扣手續費、稅${B.margin?'、融資、利息':''}）<strong class="pv">${B.income.toLocaleString()}</strong><br>
+    <strong class="pv" style="font-size:15px;color:${pnl>=0?'var(--sf)':'var(--nw)'}">已實現損益：${pnl>=0?'+':''}${pnl.toLocaleString()} 元（${B.pct.toFixed(2)}%）</strong>`;
 }
 function confirmSell(){
   const id=parseInt(document.getElementById('sell-id').value);
@@ -3535,20 +3549,18 @@ function confirmSell(){
   const {avgPrice,totalQty}=calcAvg(p.lots||[{price:p.buy,qty:p.qty,date:p.date}]);
   const sellQtyInput=parseInt(document.getElementById('sell-qty').value)||totalQty;
   const sellQty=Math.min(sellQtyInput,totalQty);
-  const cost=avgPrice*sellQty*1.001425;
-  const revenue=sellPrice*sellQty*(1-0.001425-0.003);
-  const pnl=Math.round(revenue-cost);
-  const pct=(sellPrice-avgPrice)/avgPrice*100;
-  const sellDate=document.getElementById('sell-date').value||new Date().toISOString().split('T')[0];
+  const sellDate=document.getElementById('sell-date').value||twToday();
+  const B=sellCalc(p,sellPrice,sellQty,sellDate),pnl=B.pnl,pct=B.pct;
   // 加到歷史
   if(!S.history)S.history=[];
   S.history.unshift({
     id:Date.now(),name:p.name,code:p.code||'',acct:p.acct,strat:p.strat,
     buyPrice:avgPrice,buyDate:p.date||'',buyWind:p.wind||'',
     sellPrice,sellDate,sellQty,
-    cost:Math.round(cost),revenue:Math.round(revenue),
-    pnl,pct:parseFloat(pct.toFixed(1)),
+    cost:B.cost,revenue:B.income,interest:B.interest||0,type:p.type||'現股',sellWind:S.wind||'',
+    pnl,pct:parseFloat(pct.toFixed(2)),
     reason:document.getElementById('sell-reason').value,
+    rule:document.getElementById('sell-rule').value,
     note:document.getElementById('sell-note').value.trim()
   });
   // 部分賣出 or 全部賣出
@@ -3596,7 +3608,8 @@ function renderHistory(){
   const el=document.getElementById('history-list');
   if(!el)return;
   if(!list.length){el.innerHTML='<div class="empty">尚無歷史記錄<br>賣出持倉後會自動出現在這裡</div>';return;}
-  el.innerHTML=list.map(h=>{
+  const rd=list.filter(h=>h.rule),ok=rd.filter(h=>h.rule==='照規則出場').length;
+  el.innerHTML=(rd.length?`<div style="font-size:13px;color:var(--txt2);margin-bottom:8px">照規則出場 <b style="color:var(--txt)">${ok} / ${rd.length}</b> 筆（${Math.round(ok/rd.length*100)}%）</div>`:'')+list.map(h=>{
     const pos=h.pnl>0;
     return `<div class="pos-item">
       <div class="pos-top">
@@ -3611,7 +3624,7 @@ function renderHistory(){
       </div>
       <div style="font-size:12px;color:var(--txt2);margin-top:2px">
         買入均價 $${h.buyPrice.toFixed(1)}　賣出 $${h.sellPrice}　${h.sellQty.toLocaleString()}股<br>
-        原因：${h.reason}${h.note?' · '+h.note:''}
+        原因：${h.reason}${h.rule?' · <b>'+h.rule+'</b>':''}${h.note?' · '+h.note:''}
       </div>
       <div class="tags" style="margin-top:6px">
         <span class="tag ${pos?'grn':'nwt'}">${pos?'獲利':'虧損'}</span>
@@ -3878,7 +3891,8 @@ function renderAlerts(){
     // 當時買入風度的顏色
     const bw=p.wind||'';
     const wc={'強風':'sf','陣風':'gf','亂流':'lt','無風':'nw'}[bw]||'gf';
-    if(bw==='無風')a.push({c:wc,t:`${p.name} 當時無風買入，特別注意。`});
+    const _x=SIG[p.code],_d=_x?holdRules(p,_x).days:null;
+    if(bw==='無風'&&(_d==null||_d<=3))a.push({c:wc,t:`${p.name} 當時無風買入，特別注意。`});
   });
   if(!a.length){el.innerHTML='<div class="empty">今日無特別提醒 🎉</div>';return;}
   el.innerHTML=a.map(x=>`<div class="alert ${x.c}"${x.s?` style="${x.s}"`:''}>${x.t}</div>`).join('');
@@ -4515,7 +4529,7 @@ setWind(S.wind,true);
 if(S.water.hn)document.getElementById('w-hn').value=S.water.hn;
 try{renderCashLog();}catch(e){}
 if(S.water.kg)document.getElementById('w-kg').value=S.water.kg;
-document.getElementById('e-add-date').value=new Date().toISOString().split('T')[0];
+document.getElementById('e-add-date').value=twToday();
 renderStats();renderAlerts();renderNotes();renderPositions();renderPlans();renderStrat();calcWater();
 setWindView('d');renderHistory();renderNoteWind();renderWindDash();
 updateStopOptions();initStratBoxes();
