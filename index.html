@@ -1394,6 +1394,7 @@ function openApiSetup(){
       <input id="api-url-in" style="width:100%;margin:4px 0 10px;font-size:14px;padding:9px;border-radius:8px;background:var(--bg3);border:1px solid var(--bdr2);color:var(--txt)" placeholder="https://script.google.com/macros/s/……/exec">
       <label style="font-size:12px;color:var(--txt2)">備份密碼</label>
       <input id="api-key-in" style="width:100%;margin:4px 0 6px;font-size:14px;padding:9px;border-radius:8px;background:var(--bg3);border:1px solid var(--bdr2);color:var(--txt)">
+      <label style="display:flex;gap:6px;align-items:center;font-size:13px;color:var(--txt2);margin-bottom:6px"><input type="checkbox" id="api-sellrow" style="width:18px;height:18px" onchange="try{localStorage.setItem('fz_sellrow',this.checked?'1':'0')}catch(e){};if(this.checked)retrySellRows()">賣出時自動寫進「愷股票明細」（中繼要先加好程式）</label>
       <div id="api-test-msg" style="font-size:12px;color:var(--txt3);min-height:18px;margin-bottom:8px"></div>
       <div style="display:flex;gap:8px;justify-content:flex-end">
         <button class="btn sm" id="api-cancel">取消</button>
@@ -1411,7 +1412,7 @@ function openApiSetup(){
     };
   }
   m.querySelector('#api-url-in').value=API_URL;m.querySelector('#api-key-in').value=API_KEY;
-  m.querySelector('#api-test-msg').textContent='';m.style.display='flex';
+  m.querySelector('#api-test-msg').textContent='';m.querySelector('#api-sellrow').checked=localStorage.getItem('fz_sellrow')==='1';m.style.display='flex';
 }
 async function api(params){
   const good=WD_GOOD[params.a];
@@ -1975,7 +1976,7 @@ async function cloudPull(){
   try{
     const j=await api({a:'load',k:API_KEY}),d=j.data;
     if(d&&d.positions&&(d._ts||0)>(S._ts||0)){
-      S.positions=d.positions;S.plans=d.plans||[];S.notes=d.notes||[];S.history=d.history||[];S.water=d.water||S.water;S.stratNotes=d.stratNotes||{};S.cashLog=d.cashLog||[];S._ts=d._ts;fillWaterInputs();renderCashLog();
+      S.positions=d.positions;S.plans=d.plans||[];S.notes=d.notes||[];S.history=d.history||[];S.water=d.water||S.water;S.stratNotes=d.stratNotes||{};S.cashLog=d.cashLog||[];S._ts=d._ts;fillWaterInputs();renderCashLog();setTimeout(retrySellRows,3000);
       _lastSig=dataSig();_origSave();renderPositions();renderStats();renderAlerts();calcWater();renderNotes();loadSignals();
       cloudStatus('☁ 已從雲端更新 '+syncStamp());
     }else{_lastSig=dataSig();if((S._ts||0)>(d&&d._ts||0))cloudPush();else cloudStatus('☁ 已同步 '+syncStamp());}
@@ -3507,6 +3508,22 @@ function sellReasonOpts(p){
   const hs=posHits(p,hitWhen()).filter(t=>!/還沒選/.test(t));
   return [...hs,'有賺錢就賣（照策略）','換股操作','其他'];
 }
+// 賣出紀錄 → 中繼 → 愷股票明細（一列）。中繼沒加 fzSellRow 時會失敗，留著下次再送
+function sellRowOf(h){
+  const kind=/融資/.test(h.type||'')?'融資賣出':h.sellQty<1000?'零股賣出':'現股賣出';
+  return{id:h.id,buyWind:h.buyWind||'',buyDate:h.buyDate||'',strat:h.strat||'',sellWind:h.sellWind||'',name:h.name,
+    sellDate:String(h.sellDate||'').replace(/-/g,'/'),kind,price:h.sellPrice,qty:h.sellQty,cost:h.cost,income:h.revenue,pnl:h.pnl,
+    pct:Math.round((h.pct||0)*100)/10000,sellReview:[h.reason,h.rule,h.note].filter(Boolean).join('｜')};
+}
+async function sendSellRow(h,quiet){
+  if(!h)return;
+  if(!API_URL||!API_KEY||localStorage.getItem('fz_sellrow')!=='1'){if(!h.sheet){h.sheet='wait';save();}return;}
+  try{const j=await apiPost({a:'sellrow',k:API_KEY,row:sellRowOf(h)});h.sheet='ok';h.sheetRow=j.row||h.sheetRow||'';delete h.sheetErr;}
+  catch(e){h.sheet='fail';h.sheetErr=String(e.message||e).slice(0,80);
+    if(!quiet)alert(`⚠ 賣出紀錄還沒寫進「股票明細」：${h.sheetErr}\n（紀錄有存在網站，下次開網頁會再送）`);}
+  save();
+}
+function retrySellRows(){(S.history||[]).filter(h=>h.sheet==='fail'||h.sheet==='wait').forEach(h=>sendSellRow(h,true));}
 function openSell(id){
   const p=S.positions.find(x=>x.id===id);if(!p)return;
   const {avgPrice,totalQty}=calcAvg(p.lots||[{price:p.buy,qty:p.qty,date:p.date}]);
@@ -3581,6 +3598,7 @@ function confirmSell(){
   closeModal('sell-modal');save();
   renderPositions();renderStats();renderAlerts();calcWater();renderHistory();
   alert(`✅ 賣出完成！損益：${pnl>=0?'+':''}${pnl.toLocaleString()} 元`);
+  sendSellRow(S.history[0]);
 }
 
 // ── 歷史記錄 & 績效 ──────────────────────────────────────
