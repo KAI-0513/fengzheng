@@ -306,7 +306,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       <div id="my-card">
         <div style="display:flex;align-items:baseline;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;margin-bottom:6px">
           <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><div class="card-title" style="margin-bottom:0">我的持股</div><span style="font-size:12px;color:var(--txt2)"><b id="m-pos" style="font-size:17px;color:var(--txt)">0</b> 檔持倉</span><span id="m-plans" style="display:none">0</span></div>
-          <div><span style="font-size:12px;color:var(--txt2)">帳面損益</span> <b id="m-pnl" style="font-size:18px;color:var(--sf)">+0</b></div>
+          <div style="display:flex;align-items:center;gap:6px"><span style="font-size:12px;color:var(--txt2)">帳面損益</span> <b id="m-pnl" class="pv" style="font-size:18px;color:var(--sf)">+0</b><button id="pv-eye" onclick="pvToggle()" title="隱藏／顯示金額" aria-label="隱藏或顯示金額" style="border:0;background:none;color:var(--txt3);cursor:pointer;padding:6px;min-width:34px;min-height:34px;display:inline-flex;align-items:center;justify-content:center"></button></div>
         </div>
         <div id="ov-box"><div style="font-size:12px;color:var(--txt3)">載入中…</div></div>
       </div>
@@ -649,10 +649,10 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         <div style="color:var(--txt3)">股數 <span id="es-qty" style="color:var(--txt);font-weight:700"></span></div>
         <div style="color:var(--txt3)">現價 <span id="es-cur" style="color:#f6ad55;font-weight:700"></span></div>
         <div style="color:var(--txt3)">損平價 <span id="es-bep" style="color:var(--txt);font-weight:700"></span></div>
-        <div style="color:var(--txt3)">投資成本 <span id="es-cost" style="color:var(--txt);font-weight:700"></span></div>
-        <div style="color:var(--txt3)">利息 <span id="es-int" style="color:var(--txt);font-weight:700"></span> <button onclick="editInterest()" style="font-size:12px;padding:1px 7px;border-radius:4px;background:var(--bg2);border:1px solid var(--bdr2);color:var(--txt3);cursor:pointer">改</button></div>
-        <div style="color:var(--txt3)">帳面收入 <span id="es-income" style="color:var(--sf);font-weight:700"></span></div>
-        <div style="color:var(--txt3)">損益 <span id="es-pnl" style="font-weight:700"></span> <span id="es-pct" style="font-size:13px;font-weight:700"></span></div>
+        <div style="color:var(--txt3)">投資成本 <span id="es-cost" class="pv" style="color:var(--txt);font-weight:700"></span></div>
+        <div style="color:var(--txt3)">利息 <span id="es-int" class="pv" style="color:var(--txt);font-weight:700"></span> <button onclick="editInterest()" style="font-size:12px;padding:1px 7px;border-radius:4px;background:var(--bg2);border:1px solid var(--bdr2);color:var(--txt3);cursor:pointer">改</button></div>
+        <div style="color:var(--txt3)">帳面收入 <span id="es-income" class="pv" style="color:var(--sf);font-weight:700"></span></div>
+        <div style="color:var(--txt3)">損益 <span id="es-pnl" class="pv" style="font-weight:700"></span> <span id="es-pct" style="font-size:13px;font-weight:700"></span></div>
       </div>
     </div>
     <!-- 代號—名稱 | 買入日 | 風度 -->
@@ -3632,11 +3632,24 @@ function closeCheckMsg(p){
 
 let acctView='all';try{acctView=localStorage.getItem('fz_acct')||'all';}catch(e){}
 function setAcct(v){acctView=v;try{localStorage.setItem('fz_acct',v);}catch(e){}renderPositions();renderStats();}
+const PV_EYE={on:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',off:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>'};
+function pvApply(){
+  let h=false;try{h=localStorage.getItem('fz_pv_hide')==='1';}catch(e){}
+  document.body.classList.toggle('pv-hide',h);
+  const b=document.getElementById('pv-eye');if(b)b.innerHTML=h?PV_EYE.on:PV_EYE.off;
+}
+function pvToggle(){
+  const h=!document.body.classList.contains('pv-hide');
+  try{localStorage.setItem('fz_pv_hide',h?'1':'0');}catch(e){}
+  pvApply();
+}
+(()=>{const st=document.createElement('style');st.textContent='body.pv-hide .pv{filter:blur(7px);user-select:none;pointer-events:none}';document.head.appendChild(st);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pvApply);else pvApply();})();
 function acctBar(){
   const sum=a=>S.positions.filter(p=>a==='all'||p.acct===a).reduce((t,p)=>t+brokerCalc(p).pnl,0);   // 券商算法
   return `<div style="display:flex;gap:6px;margin-bottom:8px">`+[['all','全部'],['華南','華南'],['凱基','凱基']].map(([k,l])=>{
     const on=acctView===k,v=sum(k);
-    return `<button onclick="setAcct('${k}')" style="flex:1;padding:7px 4px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;border:1.5px solid ${on?'var(--grn)':'var(--bdr2)'};background:${on?'rgba(62,207,142,0.12)':'var(--bg3)'};color:${on?'var(--txt)':'var(--txt3)'}">${l}<br><span style="font-size:11px;color:${v>=0?'var(--sf)':'var(--nw)'}">${v>=0?'+':''}${Math.round(v).toLocaleString()}</span></button>`;}).join('')+`</div>`;
+    return `<button onclick="setAcct('${k}')" style="flex:1;padding:7px 4px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;border:1.5px solid ${on?'var(--grn)':'var(--bdr2)'};background:${on?'rgba(62,207,142,0.12)':'var(--bg3)'};color:${on?'var(--txt)':'var(--txt3)'}">${l}<br><span class="pv" style="font-size:11px;color:${v>=0?'var(--sf)':'var(--nw)'}">${v>=0?'+':''}${Math.round(v).toLocaleString()}</span></button>`;}).join('')+`</div>`;
 }
 function signalCards(list){
   // 華南在上；同帳戶人格越短線越上面：打工→上班族→自己挑→老闆→成長→存股、配股
@@ -3738,9 +3751,9 @@ function renderPositions(){
       })()}</td>
       <td style="font-size:13px;color:var(--txt)">${p.profit||'—'}${profitHit?' 🔔':''}</td>
       <td style="font-size:13px;color:var(--txt)">${p.stop||'—'}${stopHit?' 🔔':''}</td>
-      <td style="font-size:14px;color:var(--txt)">${displayCost.toLocaleString()}</td>
+      <td class="pv" style="font-size:14px;color:var(--txt)">${displayCost.toLocaleString()}</td>
       <td>
-        <div class="${pos?'pos-pnl-up':'pos-pnl-dn'}">${pos?'+':''}${Math.round(pnl).toLocaleString()}</div>
+        <div class="${pos?'pos-pnl-up':'pos-pnl-dn'} pv">${pos?'+':''}${Math.round(pnl).toLocaleString()}</div>
         <div style="font-size:13px;font-weight:600;color:${pos?'var(--sf)':'var(--nw)'};">${pos?'+':''}${(Math.trunc(pct*100)/100).toFixed(2)}%</div>
       </td>
       <td style="font-size:14px;font-weight:700;color:var(--txt);white-space:nowrap">${_mvAll?(_mv(p)/_mvAll*100).toFixed(1)+'%':'—'}</td>
@@ -3782,14 +3795,14 @@ function posMobCards(LIST,hitList,when){
       <div onclick="openEdit(${p.id})" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;cursor:pointer">
         <div style="min-width:0"><b style="font-size:16px;color:var(--txt)">${esc(p.name)}</b> <span style="font-size:12px;color:var(--txt3)">${esc(p.code)}・${esc(p.acct||'')}</span>${tag}
           <div style="font-size:13px;color:var(--txt2);margin-top:3px">現價 <b style="color:${col}">${p.cur}</b>｜均價 ${avgPrice.toFixed(2)}｜${totalQty.toLocaleString()} 股</div></div>
-        <div style="text-align:right;flex:none"><div style="font-size:19px;font-weight:800;color:${col};line-height:1.15">${pos?'+':''}${Math.round(BC.pnl).toLocaleString()}</div><div style="font-size:13px;font-weight:700;color:${col}">${pos?'+':''}${pct}%</div></div>
+        <div style="text-align:right;flex:none"><div class="pv" style="font-size:19px;font-weight:800;color:${col};line-height:1.15">${pos?'+':''}${Math.round(BC.pnl).toLocaleString()}</div><div style="font-size:13px;font-weight:700;color:${col}">${pos?'+':''}${pct}%</div></div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:12px;font-weight:700;color:${v.c};background:${v.bg};padding:2px 9px;border-radius:99px">${v.t}</span>${p.strat?stratPills(p.strat):'<span style="font-size:12px;color:var(--txt3)">未設策略</span>'}<span style="margin-left:auto;font-size:12px;color:var(--txt3);white-space:nowrap">占比 <b style="font-size:14px;color:var(--txt)">${mvAll?(_mv(p)/mvAll*100).toFixed(1)+'%':'—'}</b></span></div>
       ${hs.map(t=>`<div style="font-size:13px;font-weight:700;color:${v.t==='該出場'?'#e8590c':'#dd6b20'};margin-top:6px;line-height:1.45">⚠ ${esc(t)}</div>`).join('')}
       <details style="margin-top:6px"><summary style="font-size:12px;color:var(--txt3);cursor:pointer;padding:4px 0">展開：停損停利、成本、均線、全部判斷</summary>
         <div style="font-size:12.5px;color:var(--txt2);line-height:1.7;margin-top:4px">
           <div>停利：<b style="color:var(--txt)">${esc(p.profit||'—')}</b>　停損：<b style="color:var(--txt)">${esc(p.stop||'—')}</b></div>
-          <div>買入 ${esc(p.date||'—')}${H&&H.days!=null?`｜持有 ${H.days} 個交易日`:''}｜成本(含稅) ${BC.cost.toLocaleString()}${BC.interest?`｜利息 ${BC.interest}`:''}</div>
+          <div>買入 ${esc(p.date||'—')}${H&&H.days!=null?`｜持有 ${H.days} 個交易日`:''}｜成本(含稅) <span class="pv">${BC.cost.toLocaleString()}</span>${BC.interest?`｜利息 <span class="pv">${BC.interest}</span>`:''}</div>
           ${x?`<div>5日 ${x.ma5.toFixed(1)}・10日 ${x.ma10.toFixed(1)}・月 ${x.ma20.toFixed(1)}${x.ma60?`・季 ${x.ma60.toFixed(1)}`:''}</div>`:''}
           ${v.do?`<div style="font-weight:700;color:${v.c}">👉 ${esc(v.do)}</div>`:''}${R}
         </div>
