@@ -306,7 +306,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       <div id="my-card">
         <div style="display:flex;align-items:baseline;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;margin-bottom:6px">
           <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><div class="card-title" style="margin-bottom:0">我的持股</div><span style="font-size:12px;color:var(--txt2)"><b id="m-pos" style="font-size:17px;color:var(--txt)">0</b> 檔持倉</span><span id="m-plans" style="display:none">0</span></div>
-          <div style="display:flex;align-items:center;gap:6px"><span style="font-size:12px;color:var(--txt2)">帳面損益</span> <b id="m-pnl" class="pv" style="font-size:18px;color:var(--sf)">+0</b><button id="pv-eye" onclick="pvToggle()" title="隱藏／顯示金額" aria-label="隱藏或顯示金額" style="border:0;background:none;color:var(--txt3);cursor:pointer;padding:6px;min-width:34px;min-height:34px;display:inline-flex;align-items:center;justify-content:center"></button></div>
+          <div style="display:flex;align-items:center;gap:6px"><span style="font-size:12px;color:var(--txt2)">帳面損益</span> <b id="m-pnl" class="pv" style="font-size:18px;color:var(--sf)">+0</b><button id="pv-eye" class="pv-eye" onclick="pvToggle()" title="隱藏／顯示金額" aria-label="隱藏或顯示金額" style="border:0;background:none;color:var(--txt3);cursor:pointer;padding:6px;min-width:34px;min-height:34px;display:inline-flex;align-items:center;justify-content:center"></button></div>
         </div>
         <div id="ov-box"><div style="font-size:12px;color:var(--txt3)">載入中…</div></div>
       </div>
@@ -360,7 +360,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 
   <!-- 持倉 -->
   <div class="section" id="sec-positions">
-    <div class="section-header">持倉追蹤</div>
+    <div class="section-header" style="display:flex;align-items:center;gap:6px">持倉追蹤<button class="pv-eye" onclick="pvToggle()" title="隱藏／顯示金額" aria-label="隱藏或顯示金額" style="border:0;background:none;color:var(--txt3);cursor:pointer;padding:6px;min-width:34px;min-height:34px;display:inline-flex;align-items:center;justify-content:center"></button></div>
     <div id="positions-list"></div>
     <button class="btn" onclick="openAddPos()">＋ 新增持倉</button>  </div>
 
@@ -3636,14 +3636,14 @@ const PV_EYE={on:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" st
 function pvApply(){
   let h=false;try{h=localStorage.getItem('fz_pv_hide')==='1';}catch(e){}
   document.body.classList.toggle('pv-hide',h);
-  const b=document.getElementById('pv-eye');if(b)b.innerHTML=h?PV_EYE.on:PV_EYE.off;
+  document.querySelectorAll('.pv-eye').forEach(b=>{b.innerHTML=h?PV_EYE.on:PV_EYE.off;});
 }
 function pvToggle(){
   const h=!document.body.classList.contains('pv-hide');
   try{localStorage.setItem('fz_pv_hide',h?'1':'0');}catch(e){}
   pvApply();
 }
-(()=>{const st=document.createElement('style');st.textContent='body.pv-hide .pv{filter:blur(7px);user-select:none;pointer-events:none}';document.head.appendChild(st);
+(()=>{const st=document.createElement('style');st.textContent='body.pv-hide .pv{visibility:hidden}';document.head.appendChild(st);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pvApply);else pvApply();})();
 function acctBar(){
   const sum=a=>S.positions.filter(p=>a==='all'||p.acct===a).reduce((t,p)=>t+brokerCalc(p).pnl,0);   // 券商算法
