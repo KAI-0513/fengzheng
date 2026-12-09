@@ -1516,6 +1516,18 @@ function hnExp(){return S.positions.filter(p=>(p.acct||'華南')!=='凱基'&&!St
 function hnLoan(){return S.positions.filter(p=>(p.acct||'華南')!=='凱基'&&!String(p.strat||'').includes('認股')).reduce((a,p)=>a+brokerCalc(p).loanAmt,0);}
 function batchAmt(){const hn=S.water?.hn||0;if(!hn)return'（華南資金還沒設定，算不出每批金額）';const room=Math.max(0,hn*roleAdvice().lim/100-hnExp()),c=windCycle(),[lo,hi]=c==='強風循環'?[3,5]:c==='循環交界'?[5,10]:[10,15],f=v=>(Math.round(v/1000)*1000).toLocaleString();
   return room?`華南還能買 ${f(room)}，每批約 ${f(room/hi)}~${f(room/lo)} 元`:'華南已到水位上限，先不加碼';}
+// 老闆型這一檔：一筆買多少、買完佔資金幾%（單檔上限20%、華南水位上限，取小的；批數扣掉已買筆數）
+function bossBatch(p,buyLots){
+  const isKg=(p.acct||'華南')==='凱基',acct=isKg?'凱基':'華南',cap=isKg?S.water?.kg:S.water?.hn;
+  if(!cap)return`（${acct}資金還沒設定，算不出一筆多少）`;
+  const f=v=>(Math.round(v/1000)*1000).toLocaleString(),sh=v=>{const n=Math.floor(v/p.cur);return n>=1000?`${Math.floor(n/1000)}張${n%1000?n%1000+'股':''}`:`${n}股`;};
+  const qty=calcAvg(buyLots).totalQty,mv=p.cur*qty,pct=mv/cap*100;
+  let room=cap*0.2-mv,why='單檔上限20%';
+  if(!isKg){const wr=S.water.hn*roleAdvice().lim/100-hnExp();if(wr<room){room=wr;why='華南水位上限';}}
+  if(room<=0)return`這檔佔${acct}資金 ${pct.toFixed(1)}%，已到${why}`;
+  const c=windCycle(),[lo,hi]=c==='強風循環'?[3,5]:c==='循環交界'?[5,10]:[10,15],n=buyLots.length,l2=Math.max(1,lo-n),h2=Math.max(1,hi-n);
+  const a1=room/h2,a2=room/l2,p1=(mv+a1)/cap*100,p2=(mv+a2)/cap*100;
+  return`這檔現在佔${acct}資金 ${pct.toFixed(1)}%${pct>10?'（保守做法是10%）':''}，還能加 ${f(room)}（${why}）｜已買${n}筆，還剩${l2===h2?l2:l2+'~'+h2}筆 → 一筆約 ${f(a1)}${a1!==a2?'~'+f(a2):''} 元（${sh(a1)}${a1!==a2?'~'+sh(a2):''}），買完約佔 ${p1.toFixed(1)}${a1!==a2?'~'+p2.toFixed(1):''}%`;}
 function batchText(){const c=windCycle();return c==='強風循環'?'3~5筆':c==='循環交界'?'5~10筆':'10~15筆（也可暫停加碼）';}
 // 易跌（無風）循環：打工型、上班族型休息；易跌後第一次強風＝主角色回歸，不算休息
 function restNow(){return windCycle()==='無風循環'&&!firstGaleAfterDown();}
@@ -1656,11 +1668,27 @@ function holdRules(p,x){
     if(P<=-10&&!noStop(p)&&!r.some(z=>z.lvl==='sell'))R('sell',`虧損${Math.abs(P).toFixed(1)}%，停損線之前就跌破過了，站回均線也不算數 → 出場`);
     if(days!=null&&days>20&&!(noStop(p)&&noTake(p)))R('',`已持有${days}個交易日，超過短線策略的週期`);
   }
+  const buyLots=(p.lots&&p.lots.length?p.lots:[{price:p.buy,qty:p.qty}]).filter(l=>l.type!=='sell');
+  // 打工型日拉回：策略「拉回5日線附近買，分2筆」→ 只買1筆時提醒第2筆
+  if(S_==='D1'&&x.ma5&&buyLots.length<=1&&!r.some(z=>z.lvl==='sell')){
+    const n5=x.ma5&&Math.abs(p.cur/x.ma5-1)<=0.02,dn=x.prev&&p.cur<x.prev;
+    if(restNow()||S.wind==='無風')R('','第2筆：現在休息，不買');
+    else if(n5&&dn)R('buy',`拉回5日線附近（${x.ma5.toFixed(2)}） → 可買第2筆`);
+    else R('',`第2筆：等下跌拉回5日線附近（${x.ma5.toFixed(2)}）再買`);
+  }
   if(boss){
+    // 加碼要全部符合才亮綠；有一條不符合就說明為什麼先不加
+    const bl=buyLots.at(-1),dl=bl&&bl.price?(p.cur/bl.price-1)*100:P;
+    const isKg=(p.acct||'華南')==='凱基',cap=isKg?S.water?.kg:S.water?.hn,mv=p.cur*calcAvg(buyLots).totalQty;
     if(P>=5)R('','已賺5%以上，原則不加碼');
     else if(x.mH&&x.mH[1]<x.mH[0])R('','月MACD在縮短，月底確認前先不加碼');
-    else{const bl=(p.lots||[{price:p.buy}]).filter(l=>l.type!=='sell').at(-1),dl=bl&&bl.price?(p.cur/bl.price-1)*100:P;
-      if(dl<=-5&&!r.some(z=>z.lvl==='sell'))R('buy',`比上一筆買價 ${bl&&bl.price||''} 低${(-dl).toFixed(1)}% → 可加碼一批（${windCycle()} 分${batchText()}）｜${batchAmt()}`);}
+    else if(r.some(z=>z.lvl==='sell'));
+    else if(dl>-5)R('',`加碼：等比上一筆買價 ${bl&&bl.price||''} 再低5%以上（現在${dl>=0?'+':''}${dl.toFixed(1)}%）`);
+    else if(x.ma60&&p.cur<x.ma60)R('',`已跌破季線（${x.ma60.toFixed(2)}），不加碼`);
+    else if(cap&&mv>=cap/5)R('',`這檔市值 ${Math.round(mv).toLocaleString()} 已到單檔上限 20%（${Math.round(cap/5).toLocaleString()}），不加碼`);
+    else if(!isKg&&S.water?.hn&&S.water.hn*roleAdvice().lim/100-hnExp()<=0)R('','華南已到水位上限，先不加碼');
+    else if(!(x.prev&&p.cur<x.prev))R('',`比上一筆買價低${(-dl).toFixed(1)}%，但今天是紅K → 買綠不買紅，等下跌的日子再加碼`);
+    else{R('buy',`比上一筆買價 ${bl&&bl.price||''} 低${(-dl).toFixed(1)}% → 可加碼一批（${windCycle()} 分${batchText()}）`);R('',bossBatch(p,buyLots));}
   }
   return{r,P,days,flown};
 }
