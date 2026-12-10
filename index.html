@@ -1734,7 +1734,8 @@ function fitPersonas(x){
     const c=x.bars,wk15=sk!=='D1'||(c.length>6&&c.at(-2).c/c.at(-7).c-1>=0.15);   // 日拉回：前一週要漲15%以上
     const wkOk=sk==='W1'?x.wH&&x.wH[2]>0&&(x.wH[1]<=0||x.wH[0]<=0):sk==='W2'?x.wH&&x.wH[2]>0&&x.wH[2]>x.wH[1]:true;   // TOP6 沒經過 APP 篩選，週線要先往上
     const ok=wk15&&wkOk&&r.some(z=>z.lvl==='buy')&&!r.some(z=>z.lvl==='sell');
-    const why=(r.find(z=>z.lvl==='buy')||r.find(z=>z.lvl==='sell')||r.find(z=>z.lvl==='warn')||r[r.length-1]||{t:''}).t;return{sk,ok,why};});
+    const F=l=>r.find(z=>z.lvl===l);
+    const why=ok?F('buy').t:(F('sell')?.t||(!wk15?'前一週漲不到15%':!wkOk?'週線MACD還沒轉強':(F('warn')||r[r.length-1]||{t:''}).t));return{sk,ok,why};});
 }
 function verdictOf(r){
   if(r.some(z=>z.lvl==='sell'))return{c:'#e8590c',bg:'rgba(232,89,12,0.14)',t:'該出場',do:'碰到你的出場條件 → 照策略賣出，不要凹單'};
@@ -2713,7 +2714,7 @@ async function evalCandidates(){
         if(!x){el.textContent='抓不到K線';continue;}
         const f=fitPersonas(x),ok=f.filter(z=>z.ok);
         const sc=x.stale||!ok.length?'':await candScoreHtml(code,el.dataset.name,ok.map(z=>z.sk),x,true);
-        const msg=(x.stale?`<b style="color:#e02424">只有 ${x.stale} 的價格，等抓到即時價再判斷</b>`:ok.length?ok.map(z=>`<div><b style="color:${skColor(z.sk)}">✓ ${SK_NAME[z.sk]}</b> <span style="color:var(--txt2)">${z.why}</span></div>`).join(''):restNow()?`<b style="color:var(--nw)">休息</b> <span style="color:var(--txt2)">無風循環：打工型、上班族型不買，先觀察</span>`:`<span style="color:var(--txt3)">目前沒有符合的人格</span>`);
+        const msg=(x.stale?`<b style="color:#e02424">只有 ${x.stale} 的價格，等抓到即時價再判斷</b>`:ok.length?ok.map(z=>`<div><b style="color:${skColor(z.sk)}">✓ ${SK_NAME[z.sk]}</b> <span style="color:var(--txt2)">${z.why}</span></div>`).join(''):restNow()?`<b style="color:var(--nw)">休息</b> <span style="color:var(--txt2)">無風循環：打工型、上班族型不買，先觀察</span>`:`<div style="color:var(--txt2);font-weight:700;margin-bottom:2px">目前沒有符合的人格</div>`+f.map(z=>`<div style="font-size:12px;color:var(--txt3)">✗ ${SK_NAME[z.sk]}：${z.why||'條件不符'}</div>`).join(''));
         const pcBtn=`<button onclick="event.stopPropagation();pcOpenFor('${code}','')" style="flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--bdr2);background:var(--bg);color:var(--txt);font-size:13px;font-weight:700;cursor:pointer">🩺 體檢</button>`;
         el.innerHTML=(sc?sc+msg:`<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><div>${msg}</div>${pcBtn}</div>`)
           ;}
@@ -2820,17 +2821,17 @@ async function loadCandTech(name,code,strat,tid,period){
       const periodLabel=activePeriod==='d'?'日K':activePeriod==='w'?'週K':'月K';
       techContent.innerHTML=`
         <div style="display:flex;align-items:center;gap:6px;margin:2px 0 4px;flex-wrap:wrap">
-          <b style="color:var(--txt2);font-size:10px">${periodLabel}</b>
-          <span style="font-size:10px;color:var(--txt3)">現價 <b style="color:#ff0">${cur.toFixed(0)}</b></span>
-          <span style="font-size:9px;color:#fbbf24">MA5 ${m5?.toFixed(0)||'—'}</span>
-          <span style="font-size:9px;color:#f87171">${LB[0]} ${fv(m20)}</span>
-          <span style="font-size:9px;color:#60a5fa">${LB[1]} ${fv(ma60.at(-1))}</span>
-          <span style="font-size:9px;color:#a78bfa">${LB[2]} ${fv(ma120.at(-1))}</span>
-          <span style="font-size:9px;color:#f9a8d4">${LB[3]} ${fv(ma240.at(-1))}</span>
-          <span style="font-size:9px;color:${macdUp?'var(--sf)':'var(--nw)'}">MACD${hRed?'紅':'綠'}柱${hGrow?'增':'縮'}</span>
-          <span style="font-size:9px;color:var(--txt3);margin-left:auto">${recent.length} 根</span>
+          <b style="color:var(--txt);font-size:13px">${periodLabel}</b>
+          <span style="font-size:13px;color:var(--txt2)">現價 <b style="color:var(--txt)">${cur.toFixed(0)}</b></span>
+          <span style="font-size:12px;color:var(--txt2)"><i style="display:inline-block;width:12px;height:3px;border-radius:2px;background:#fbbf24;vertical-align:middle;margin-right:3px"></i>MA5 ${m5?.toFixed(0)||'—'}</span>
+          <span style="font-size:12px;color:var(--txt2)"><i style="display:inline-block;width:12px;height:3px;border-radius:2px;background:#f87171;vertical-align:middle;margin-right:3px"></i>${LB[0]} ${fv(m20)}</span>
+          <span style="font-size:12px;color:var(--txt2)"><i style="display:inline-block;width:12px;height:3px;border-radius:2px;background:#60a5fa;vertical-align:middle;margin-right:3px"></i>${LB[1]} ${fv(ma60.at(-1))}</span>
+          <span style="font-size:12px;color:var(--txt2)"><i style="display:inline-block;width:12px;height:3px;border-radius:2px;background:#a78bfa;vertical-align:middle;margin-right:3px"></i>${LB[2]} ${fv(ma120.at(-1))}</span>
+          <span style="font-size:12px;color:var(--txt2)"><i style="display:inline-block;width:12px;height:3px;border-radius:2px;background:#f9a8d4;vertical-align:middle;margin-right:3px"></i>${LB[3]} ${fv(ma240.at(-1))}</span>
+          <span style="font-size:12px;font-weight:700;color:${macdUp?'var(--sf)':'var(--nw)'}">MACD${hRed?'紅':'綠'}柱${hGrow?'增':'縮'}</span>
+          <span style="font-size:12px;color:var(--txt3);margin-left:auto">${recent.length} 根</span>
         </div>
-        <div class="k-info" style="font-size:11px;color:var(--txt2);height:33px;overflow:hidden;margin:0 0 3px;line-height:1.5"></div>
+        <div class="k-info" style="font-size:13px;color:var(--txt2);height:40px;overflow:hidden;margin:0 0 4px;line-height:1.55"></div>
         <svg class="k-main" width="${W}" height="${KH}" style="display:block;background:#111;border-radius:6px 6px 0 0;touch-action:none;cursor:crosshair">${yAxis}${kbars}${maLines}<line class="k-x" x1="-9" x2="-9" y1="0" y2="${KH}" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="3,2"/><text class="k-d" x="-99" y="${KH-3}" font-size="10" fill="#fff" text-anchor="middle"></text></svg>
         <div style="height:3px;width:${W}px;background:#0d0d0d"></div>
         <svg class="k-macd" width="${W}" height="${MH}" style="display:block;background:#0d0d0d;border-radius:0 0 6px 6px;margin-bottom:6px;touch-action:none;cursor:crosshair">
