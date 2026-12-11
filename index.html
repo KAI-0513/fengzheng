@@ -1888,7 +1888,7 @@ function stLine(){
   const sh=document.getElementById('sheet-sync-status')?.textContent||'',cl=document.getElementById('sync-status')?.textContent||'';
   const G='#0e9f6e',R='#e02424',N='var(--txt3)',e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const m=sh.match(/風度同步到 \d{4}\D(\d{1,2})\D(\d{1,2})（(.+?)）/),pv=sh.match(/今天暫定 (\S+?)（/);
-  const sm=innerWidth<=520,w=pv?['#dd6b20',`${sm?'':'風度 '}今天 ${pv[1]}（暫定）`,sh]:m?[G,`${sm?'':'風度 '}${m[1]}/${m[2]} ${m[3]}`,sh]:/❌/.test(sh)?[R,'風度讀取失敗',sh]:/⚙/.test(sh)?[R,'風度：中繼未設定',sh]:[N,'風度 讀取中',''];
+  const sm=innerWidth<=520,_cl=new Date().getHours()*60+new Date().getMinutes()>=810,w=pv?(_cl?[G,`${sm?'':'風度 '}今天 ${pv[1]}`,'13:30 收盤後的風度就是今天的風度，不會再變']:['#dd6b20',`${sm?'':'風度 '}今天 ${pv[1]}（盤中）`,'盤中風度，13:30 收盤才定案']):m?[G,`${sm?'':'風度 '}${m[1]}/${m[2]} ${m[3]}`,sh]:/❌/.test(sh)?[R,'風度讀取失敗',sh]:/⚙/.test(sh)?[R,'風度：中繼未設定',sh]:[N,'風度 讀取中',''];
   let nd='',nt='',at=0;S.positions.forEach(p=>{const q=p.code&&QT[p.code];if(q&&q.d){at=Math.max(at,q.at||0);if((q.d+' '+q.t)>(nd+' '+nt)){nd=q.d;nt=q.t;}}});
   let px;
   if(!nd)px=PX.err?[R,'股價抓不到',PX.err]:[N,'股價 —',''];
