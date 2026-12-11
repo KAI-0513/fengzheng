@@ -3487,6 +3487,12 @@ function confirmSell(){
   } else {
     S.positions=S.positions.filter(x=>x.id!==id);
   }
+  // 賺賠算進該帳戶資金（認股不是證券戶的錢不算），記一筆在資金進出，刪掉那筆就會還原
+  {const k=(p.acct||'華南')==='凱基'?'kg':'hn';
+   if(S.water&&S.water[k]&&pnl&&!String(p.strat||'').includes('認股')){
+     S.water[k]=Math.round((S.water[k]+pnl)*100)/100;if(!S.cashLog)S.cashLog=[];
+     S.cashLog.unshift({id:Date.now(),date:sellDate,acct:p.acct||'華南',amt:pnl,note:`賣出${p.name}損益`,after:S.water[k]});
+     fillWaterInputs();renderCashLog();}}
   closeModal('sell-modal');save();
   renderPositions();renderStats();renderAlerts();calcWater();renderHistory();
   alert(`✅ 賣出完成！損益：${pnl>=0?'+':''}${pnl.toLocaleString()} 元`);
