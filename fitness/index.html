@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>健身訓練區</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f4f0; --card:#ffffff; --ink:#17181c; --muted:#5d6068; --line:#e3e3da;
+  --accent:#e4571d; --accent-ink:#ffffff; --accent-soft:#fdeee6;
+  --good:#1d7a4f; --good-soft:#e2f2e9; --warn:#9a5b00; --warn-soft:#fdf0d8;
+  --bad:#b3261e; --bad-soft:#fbe9e7; --chip:#ecece4; --input:#fbfbf8;
+  --shadow:0 1px 3px rgba(20,20,20,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121316; --card:#1c1e23; --ink:#f2f2ee; --muted:#a6a9b2; --line:#2c2f36;
+    --accent:#ff7a3c; --accent-ink:#1a120b; --accent-soft:#33200f;
+    --good:#4cc38a; --good-soft:#14301f; --warn:#f0b34a; --warn-soft:#33270e;
+    --bad:#ff8a80; --bad-soft:#381a18; --chip:#26292f; --input:#17191d;
+    --shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+  font-size:16px;line-height:1.55;
+  padding-bottom:calc(120px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.num{font-family:"Barlow Condensed","Noto Sans TC",sans-serif;letter-spacing:.02em}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+
+/* header */
+header{padding:20px 0 6px}
+.date-line{color:var(--muted);font-size:14px;font-weight:500}
+h1{margin:2px 0 0;font-size:30px;font-weight:900;line-height:1.2}
+h1 .tag{color:var(--accent)}
+.sub{color:var(--muted);font-size:14px;margin-top:4px}
+
+/* tabs */
+nav.tabs{position:sticky;top:0;z-index:30;background:var(--bg);
+  padding:10px 0 8px;display:flex;gap:8px}
+nav.tabs button{flex:1;min-height:44px;white-space:nowrap;padding:0 2px;border:1px solid var(--line);background:var(--card);
+  border-radius:12px;font-weight:700;font-size:15px;color:var(--muted)}
+nav.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* cards & blocks */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:16px;margin:12px 0;box-shadow:var(--shadow)}
+.card h2{margin:0 0 8px;font-size:19px;font-weight:900}
+.card h3{margin:0;font-size:17px;font-weight:900}
+.muted{color:var(--muted)} .small{font-size:13.5px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--chip);
+  font-size:13px;font-weight:700;color:var(--muted)}
+.pill.hot{background:var(--accent-soft);color:var(--accent)}
+.pill.ok{background:var(--good-soft);color:var(--good)}
+
+/* stats row */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center;box-shadow:var(--shadow)}
+.stat .v{font-size:30px;font-weight:700;line-height:1.1}
+.stat .v small{font-size:15px;color:var(--muted)}
+.stat .k{font-size:13px;color:var(--muted);font-weight:700;margin-top:2px}
+.weekdots{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.weekdots span{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:var(--muted)}
+.weekdots span.done{background:var(--good);border-color:var(--good);color:#fff}
+.weekdots span.today{border-color:var(--accent);color:var(--accent)}
+
+/* day switch */
+.dayswitch{display:flex;gap:8px;margin:12px 0 0}
+.dayswitch button{flex:1;min-height:52px;border-radius:14px;border:1px solid var(--line);
+  background:var(--card);font-weight:900;font-size:15px;line-height:1.25;padding:6px 2px}
+.dayswitch button small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.dayswitch button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.dayswitch button.on small{color:var(--accent-ink);opacity:.85}
+
+/* exercise */
+.ex{padding:16px}
+.ex-head{display:flex;align-items:flex-start;gap:10px}
+.ex-no{flex:none;width:34px;height:34px;border-radius:10px;background:var(--accent-soft);
+  color:var(--accent);font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center}
+.ex-title{flex:1;min-width:0}
+.ex-title h3{line-height:1.3}
+.ex-meta{color:var(--muted);font-size:13.5px;font-weight:700;margin-top:1px}
+.ex-meta b{color:var(--accent)}
+.cue{margin-top:10px;background:var(--accent-soft);border-radius:12px;padding:10px 12px;font-size:14.5px}
+.cue b{color:var(--accent)}
+details.more{margin-top:8px}
+details.more summary{min-height:40px;display:flex;align-items:center;gap:6px;
+  font-weight:700;font-size:14.5px;color:var(--muted);cursor:pointer;list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:"▾";margin-left:auto}
+details.more[open] summary::after{content:"▴"}
+.mistake{font-size:14.5px;background:var(--warn-soft);border-radius:12px;padding:10px 12px}
+.mistake b{color:var(--warn)}
+.vlink{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin-top:8px;
+  padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--input);
+  color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
+.vlink:active{opacity:.7}
+
+/* set rows */
+.sets{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.setrow{display:grid;grid-template-columns:52px 1fr 1fr 52px;gap:8px;align-items:center}
+.setrow .sn{font-weight:900;color:var(--muted);font-size:14px;text-align:center}
+.field{position:relative}
+.field input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;
+  background:var(--input);padding:6px 34px 6px 12px;font-size:17px;font-weight:700;text-align:center}
+.field label{position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  font-size:12.5px;color:var(--muted);font-weight:700;pointer-events:none}
+.donebtn{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--input);
+  font-size:19px;font-weight:900;color:var(--muted)}
+.donebtn.on{background:var(--good);border-color:var(--good);color:#fff}
+.setrow.finished input{opacity:.55}
+.lasttime{font-size:13px;color:var(--muted);margin-top:8px}
+.lasttime b{color:var(--ink)}
+
+/* buttons */
+.bigbtn{display:block;width:100%;min-height:56px;border:none;border-radius:16px;
+  background:var(--accent);color:var(--accent-ink);font-size:18px;font-weight:900;margin:16px 0}
+.bigbtn.done-state{background:var(--good);color:#fff}
+.ghostbtn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;
+  padding:8px 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);
+  font-weight:700;font-size:15px}
+.ghostbtn.danger{color:var(--bad);border-color:var(--bad)}
+
+/* pain */
+.painrow{display:grid;grid-template-columns:64px 1fr 44px;gap:10px;align-items:center;margin:10px 0}
+.painrow .pl{font-weight:900}
+.painrow .pv{font-size:22px;font-weight:700;text-align:center}
+input[type=range]{width:100%;height:40px;accent-color:var(--accent)}
+textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--input);
+  padding:10px 12px;min-height:64px;resize:vertical}
+.rule{display:flex;gap:10px;padding:10px 12px;border-radius:12px;font-size:14.5px;margin-top:8px}
+.rule.warn{background:var(--warn-soft)} .rule.bad{background:var(--bad-soft)}
+.rule .ic{flex:none;font-weight:900}
+.rule.warn .ic{color:var(--warn)} .rule.bad .ic{color:var(--bad)}
+
+/* forms */
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.formgrid .full{grid-column:1/-1}
+.flabel{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:4px;display:block}
+.finput{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;
+  background:var(--input);padding:6px 12px;font-size:16px;font-weight:700}
+
+/* lists */
+.hist-item{border-top:1px solid var(--line);padding:12px 0}
+.hist-item:first-of-type{border-top:none}
+.hist-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hist-head .d{font-weight:900}
+.hist-head .sp{flex:1}
+.delbtn{min-height:40px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);
+  background:var(--input);color:var(--bad);font-weight:700;font-size:13.5px}
+.hist-detail{font-size:14px;color:var(--muted);margin-top:6px;white-space:pre-line}
+.empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:15px}
+table.body{width:100%;border-collapse:collapse;font-size:14.5px}
+table.body th,table.body td{padding:9px 4px;border-bottom:1px solid var(--line);text-align:right}
+table.body th:first-child,table.body td:first-child{text-align:left}
+table.body th{color:var(--muted);font-size:13px}
+.diff-up{color:var(--good);font-weight:700}.diff-down{color:var(--bad);font-weight:700}
+
+/* rest timer bar */
+#timerbar{position:fixed;left:0;right:0;bottom:0;z-index:40;
+  padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line)}
+#timerbar .inner{max-width:760px;margin:0 auto}
+.timer-top{display:flex;align-items:center;gap:12px}
+#timer-clock{font-size:40px;font-weight:700;line-height:1;min-width:104px}
+#timer-clock.ringing{color:var(--good)}
+.timer-label{font-size:13px;color:var(--muted);font-weight:700;line-height:1.3}
+.timer-btns{margin-left:auto;display:flex;gap:8px}
+.timer-btns button{min-height:48px;min-width:64px;border-radius:12px;border:none;
+  background:var(--accent);color:var(--accent-ink);font-weight:900;font-size:15px;padding:0 14px}
+.timer-btns button.alt{background:var(--chip);color:var(--ink)}
+.presets{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.presets button{min-height:40px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);
+  background:var(--input);font-weight:700;font-size:14px}
+.presets button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.presets .custom{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--muted);font-weight:700}
+.presets .custom input{width:54px;min-height:40px;border:1px solid var(--line);border-radius:10px;
+  background:var(--input);text-align:center;font-weight:700}
+.progress{height:6px;border-radius:3px;background:var(--chip);margin-top:10px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);width:0%;transition:width .25s linear}
+
+.restday{text-align:center;padding:28px 16px}
+.restday .big{font-size:26px;font-weight:900}
+.notice{font-size:13.5px;color:var(--muted);background:var(--chip);border-radius:12px;padding:10px 12px;margin:12px 0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  z-index:50;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;
+  font-weight:700;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+@media (min-width:640px){ h1{font-size:36px} .setrow{grid-template-columns:64px 1fr 1fr 64px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="date-line" id="date-line"></div>
+    <h1 id="page-title">健身訓練區</h1>
+    <div class="sub">週一 A 胸肩三頭・週二 B 背二頭・週四 C 腿腹肌｜每次約 60 分鐘</div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="today" class="on">今日訓練</button>
+    <button data-tab="plan">課表</button>
+    <button data-tab="history">紀錄</button>
+    <button data-tab="body">身體</button>
+    <button data-tab="backup">備份</button>
+  </nav>
+
+  <main id="view"></main>
+</div>
+
+<div id="timerbar">
+  <div class="inner">
+    <div class="timer-top">
+      <div>
+        <div id="timer-clock" class="num">1:30</div>
+        <div class="timer-label" id="timer-label">休息計時器｜打勾一組自動開始</div>
+      </div>
+      <div class="timer-btns">
+        <button id="timer-toggle">開始</button>
+        <button id="timer-reset" class="alt">重設</button>
+      </div>
+    </div>
+    <div class="presets" id="presets"></div>
+    <div class="progress"><i id="timer-prog"></i></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============ 課表資料 ============ */
+var ACE = "https://www.acefitness.org/resources/everyone/exercise-library/";
+var DAYS = {
+  A:{ name:"A・胸肩三頭", weekday:1, focus:"胸、肩、三頭", exercises:[
+    {id:"a1",name:"器械胸推（或啞鈴臥推）",sets:3,reps:"8–12",rest:90,
+     cue:"肩胛骨往後下壓、貼住椅背，想像用胸把把手往前推，不是手臂在推。推到底手肘不要鎖死，回放時慢慢放，感覺胸被拉開。",
+     mistake:"聳肩、肩膀往前捲（變成肩膀在出力）；屁股離開椅子借力；放太快用彈的。",
+     link:ACE+"188/seated-chest-press/",linkName:"ACE 器械胸推解析"},
+    {id:"a2",name:"上斜啞鈴臥推",sets:2,reps:"10–12",rest:90,
+     cue:"椅背約 30–45 度就好。啞鈴往上推時想像往中間靠攏，下放到上胸兩側，手肘約 45 度不要全開。肩胛一樣壓好貼椅背。",
+     mistake:"椅背太陡變成肩推；手肘開到 90 度壓肩膀；兩支啞鈴撞在一起。",
+     link:ACE+"25/incline-chest-press/",linkName:"ACE 上斜臥推解析"},
+    {id:"a3",name:"滑輪飛鳥",sets:2,reps:"12–15",rest:60,
+     cue:"想像抱一棵大樹：手肘微彎角度固定不變，用胸把手臂往中間夾，手到胸前停 1 秒夾緊。身體微前傾、核心收好，腰不要塌。",
+     mistake:"手肘一直彎直變成推的動作；重量太重用身體甩；手開太後面拉到肩膀。",
+     link:null},
+    {id:"a4",name:"器械肩推",sets:2,reps:"8–12",rest:90,
+     cue:"背貼好椅背、肚子收緊，往上推時想像把天花板推開。推到手肘快直就好，下放到耳朵高度附近，不要放太低。",
+     mistake:"腰往後凹借力（你的腰要特別避免）；聳肩推；下放太深肩膀不舒服。",
+     link:null},
+    {id:"a5",name:"啞鈴側平舉",sets:2,reps:"12–15",rest:60,
+     cue:"用手肘帶動往兩側抬，想像手肘往牆壁推、把水倒出來。抬到肩膀高度就好，肩膀往下壓、不要聳肩。寧可輕、不要甩。",
+     mistake:"用身體晃動甩上去；聳肩用斜方肌代償；抬太高超過肩膀。",
+     link:"https://www.acefitness.org/resources/everyone/exercise-library/26/lateral-raise/?srsltid=AY6E963pcsQluofiIXDhqFawMF6bSE1SYP7RKLlV39ink8NtJp5DrAek",linkName:"ACE 側平舉解析"},
+    {id:"a6",name:"滑輪三頭下壓",sets:2,reps:"10–15",rest:60,
+     cue:"手肘夾在身體兩側固定不動，只有前臂往下壓。壓到底手臂打直、停 1 秒感覺三頭夾緊，回放慢慢放到前臂約水平。",
+     mistake:"手肘往前跑變成用背和胸壓；身體壓上去用體重；回放太快沒控制。",
+     link:ACE+"3/triceps-pressdown/",linkName:"ACE 三頭下壓解析"},
+    {id:"a7",name:"斜坡快走",sets:1,reps:"8 分鐘",rest:0,cardio:true,
+     cue:"跑步機坡度 8–12、速度快走到微喘但還能講話。扶手輕扶就好，不要整個人掛在扶手上，坡度效果會打折。",
+     mistake:"抓扶手太用力、身體後仰；速度快到變跑步（膝蓋負擔變大）。",
+     link:null}
+  ]},
+  B:{ name:"B・背二頭", weekday:2, focus:"背、二頭", exercises:[
+    {id:"b1",name:"滑輪下拉",sets:3,reps:"8–12",rest:90,
+     cue:"先把肩膀往下壓（遠離耳朵），想像手肘往肋骨兩側往下壓，不是手在拉。拉到上胸停 1 秒，回放時讓背被拉長、手臂打直。",
+     mistake:"身體往後倒太多變成划船；聳肩拉；拉到脖子後面。",
+     link:ACE+"158/seated-lat-pulldown/",linkName:"ACE 滑輪下拉解析"},
+    {id:"b2",name:"胸靠划船機",sets:3,reps:"10–12",rest:90,
+     cue:"胸貼好靠墊（腰完全不用出力，這台最適合你）。想像手肘往後口袋的方向帶，不要用手拉；拉到底停 1 秒，感覺肩胛骨往中間夾。放回時慢慢放，讓背被拉長。",
+     mistake:"聳肩；用腰甩（胸離開靠墊）；拉太快、放回直接放掉。",
+     link:ACE+"168/seated-row/",linkName:"ACE 胸靠划船解析"},
+    {id:"b3",name:"坐姿滑輪划船",sets:2,reps:"10–12",rest:90,
+     cue:"坐直、胸挺、肚子收緊。手肘貼著身體往後帶到腰側，肩胛夾緊停 1 秒。回放時手臂伸直、背被拉長，但腰不要跟著彎。",
+     mistake:"身體前後搖晃借力；彎腰駝背放回（你的腰要注意）；聳肩。",
+     link:ACE+"46/seated-high-back-row/",linkName:"ACE 坐姿划船解析"},
+    {id:"b4",name:"直臂下壓",sets:2,reps:"12–15",rest:60,
+     cue:"手臂微彎固定角度，想像用腋下把槓往大腿方向壓，感覺背的兩側（闊背）在出力。身體微前傾就好，核心收好不要塌腰。",
+     mistake:"手肘彎太多變三頭下壓；用身體下壓借力；重量太重聳肩。",
+     link:null},
+    {id:"b5",name:"反向飛鳥",sets:2,reps:"12–15",rest:60,
+     cue:"胸貼靠墊或趴上斜椅（不要站著彎腰做，保護腰）。手肘微彎往兩側打開，想像肩胛骨往中間夾，感覺後肩和上背出力。重量輕、動作慢。",
+     mistake:"用腰甩；聳肩；手肘彎太多變划船。",
+     link:ACE+"34/incline-reverse-fly/",linkName:"ACE 反向飛鳥解析"},
+    {id:"b6",name:"上斜啞鈴彎舉",sets:2,reps:"10–12",rest:60,
+     cue:"椅背 45 度，手臂自然垂在身體後方，二頭被拉長。手肘固定不動，只彎前臂往上舉，頂端停 1 秒，慢慢放到底。",
+     mistake:"手肘往前跑；身體晃；放太快、沒拉長就接下一組。",
+     link:null},
+    {id:"b7",name:"錘式彎舉",sets:2,reps:"10–12",rest:60,
+     cue:"掌心相對像拿錘子，手肘貼身體兩側固定。往上舉到肩膀前停一下，慢慢放下。站穩、肚子收緊，不要用腰晃。",
+     mistake:"用身體甩；手肘往後拉；重量太重手腕彎掉。",
+     link:ACE+"10/hammer-curl/",linkName:"ACE 錘式彎舉解析"}
+  ]},
+  C:{ name:"C・腿腹肌", weekday:4, focus:"腿、腹肌", exercises:[
+    {id:"c1",name:"腿推機",sets:3,reps:"10–12",rest:120,
+     cue:"腳跟踩穩踏板，膝蓋跟腳尖同方向。推的時候想像把地板推開；回放慢慢彎，彎到大腿約 90 度就好，腰和屁股不要離開椅背（離開代表放太深、腰在代償）。",
+     mistake:"膝蓋往內夾；屁股捲起來離開椅背；推到底膝蓋鎖死；只用腳尖推。",
+     link:"http://www.acefitness.org/exerciselibrary/154/seated-leg-press",linkName:"ACE 腿推機解析"},
+    {id:"c2",name:"高腳杯箱式深蹲",sets:2,reps:"8–10",rest:90,
+     cue:"啞鈴抱胸前，身後放箱子或椅子。屁股往後坐、輕碰箱子就站起來，不要整個人坐下去放鬆。膝蓋跟腳尖同方向，腳跟踩穩，胸挺、肚子收緊。",
+     mistake:"膝蓋往內夾（左膝要特別注意）；腳跟浮起來；彎腰駝背；坐下去完全放鬆再站。",
+     link:null},
+    {id:"c3",name:"腿伸展機",sets:2,reps:"12–15",rest:60,
+     cue:"背貼椅背、雙手抓扶手把屁股壓住。慢慢踢直、頂端停 1 秒夾緊大腿前側，慢慢放下。左膝如果怪怪的就減重或縮小範圍，不要硬撐。",
+     mistake:"用甩的踢上去；屁股離開椅子；放下直接放掉沒控制。",
+     link:null},
+    {id:"c4",name:"腿彎舉機",sets:2,reps:"10–12",rest:60,
+     cue:"肚子收緊、骨盆壓好不要翹屁股。用大腿後側把腳跟往屁股方向勾，頂端停 1 秒，慢慢放回。感覺後腿出力，不是腰。",
+     mistake:"翹屁股塌腰用腰代償；用甩的；放回太快。",
+     link:ACE+"153/lying-hamstrings-curl/",linkName:"ACE 腿彎舉解析"},
+    {id:"c5",name:"站姿提踵",sets:3,reps:"12–15",rest:60,
+     cue:"前腳掌踩穩，慢慢踮到最高停 1 秒，慢慢放到腳跟低於踏板感覺小腿被拉長。膝蓋微彎固定，不要彈。",
+     mistake:"上下彈跳借力；範圍太小；身體前後晃。",
+     link:null},
+    {id:"c6",name:"死蟲式",sets:2,reps:"每邊 6–8 下",rest:45,core:true,
+     cue:"躺著腰貼緊地板（這是重點）。對側手腳慢慢伸出去，腰不能離開地板；一離開就代表伸太遠，縮小範圍。吐氣時伸、吸氣回來。",
+     mistake:"腰浮起來拱起；動作太快；憋氣。",
+     link:null},
+    {id:"c7",name:"側棒式",sets:2,reps:"每邊 20–30 秒",rest:45,core:true,
+     cue:"手肘在肩膀正下方，身體成一直線，屁股往前推不要往後掉。撐不住就膝蓋跪地做，姿勢對比撐久重要。",
+     mistake:"屁股下沉或往後掉；聳肩；憋氣。",
+     link:null},
+    {id:"c8",name:"飛輪",sets:1,reps:"8 分鐘",rest:0,cardio:true,
+     cue:"阻力調到微喘、腿有感覺但還能講話。膝蓋跟腳尖同方向，不要內夾。左膝不舒服就降阻力。",
+     mistake:"阻力太重硬踩傷膝蓋；座椅太低膝蓋彎太多。",
+     link:null}
+  ]}
+};
+var DAY_ORDER=["A","B","C"];
+
+/* ============ 儲存（localStorage，只存在這台手機的瀏覽器） ============ */
+var LS_KEY="kai-fitness-v1";
+function loadData(){
+  try{
+    var raw=localStorage.getItem(LS_KEY);
+    if(raw){ var d=JSON.parse(raw); if(d&&typeof d==="object") return normalize(d); }
+  }catch(e){}
+  return normalize({});
+}
+function normalize(d){
+  if(!d.logs||typeof d.logs!=="object") d.logs={};
+  if(!Array.isArray(d.body)) d.body=[];
+  if(!d.settings||typeof d.settings!=="object") d.settings={};
+  if(!(d.settings.rest>0)) d.settings.rest=90;
+  return d;
+}
+function saveData(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(data)); }catch(e){ toast("儲存失敗，瀏覽器空間可能不足"); } }
+var data=loadData();
+
+/* ============ 日期工具 ============ */
+function pad(n){return (n<10?"0":"")+n;}
+function dateKey(dt){return dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate());}
+function todayKey(){return dateKey(new Date());}
+function parseKey(k){var p=k.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+var WEEK_CN=["日","一","二","三","四","五","六"];
+function fmtKey(k){var d=parseKey(k);return (d.getMonth()+1)+"/"+d.getDate()+"（週"+WEEK_CN[d.getDay()]+"）";}
+function mondayOf(dt){var d=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate());
+  var diff=(d.getDay()+6)%7; d.setDate(d.getDate()-diff); return d;}
+function scheduledDay(dt){
+  for(var i=0;i<DAY_ORDER.length;i++){ if(DAYS[DAY_ORDER[i]].weekday===dt.getDay()) return DAY_ORDER[i]; }
+  return null;
+}
+function nextTraining(dt){
+  for(var i=1;i<=7;i++){ var d=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+i);
+    var s=scheduledDay(d); if(s) return {date:d,day:s}; }
+  return null;
+}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+var toastTimer=null;
+function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2600);}
+
+/* ============ 統計 ============ */
+function weekDoneCount(monday){
+  var n=0;
+  for(var i=0;i<7;i++){var d=new Date(monday);d.setDate(d.getDate()+i);
+    var log=data.logs[dateKey(d)]; if(log&&log.done) n++;}
+  return Math.min(n,3);
+}
+function streakWeeks(){
+  var monday=mondayOf(new Date()), streak=0;
+  if(weekDoneCount(monday)>=3) streak++;
+  var m=new Date(monday);
+  for(var i=0;i<104;i++){ m.setDate(m.getDate()-7);
+    if(weekDoneCount(m)>=3) streak++; else break; }
+  return streak;
+}
+function trainingWeekNo(){
+  var keys=Object.keys(data.logs).filter(function(k){return data.logs[k]&&data.logs[k].done;}).sort();
+  if(!keys.length) return 1;
+  var first=mondayOf(parseKey(keys[0])), now=mondayOf(new Date());
+  return Math.max(1,Math.round((now-first)/(7*864e5))+1);
+}
+function lastPerformance(exId,beforeKey){
+  var keys=Object.keys(data.logs).sort().reverse();
+  for(var i=0;i<keys.length;i++){
+    if(keys[i]>=beforeKey) continue;
+    var log=data.logs[keys[i]];
+    if(log&&log.sets&&log.sets[exId]){
+      var done=log.sets[exId].filter(function(s){return s&&s.done&&(s.w||s.r);});
+      if(done.length) return {date:keys[i],sets:done};
+    }
+  }
+  return null;
+}
+/* ============ 狀態 ============ */
+var currentTab="today";
+var viewDay=null; /* 今日頁正在看的課表 A/B/C */
+function todayLog(create){
+  var k=todayKey();
+  if(!data.logs[k]&&create){
+    data.logs[k]={day:viewDay||scheduledDay(new Date())||"A",sets:{},done:false,
+      pain:{back:0,knee:0,note:""}};
+  }
+  return data.logs[k]||null;
+}
+function ensureSets(log,dayKey){
+  DAYS[dayKey].exercises.forEach(function(ex){
+    if(!Array.isArray(log.sets[ex.id])) log.sets[ex.id]=[];
+    while(log.sets[ex.id].length<ex.sets) log.sets[ex.id].push({w:"",r:"",done:false});
+  });
+}
+
+/* ============ 今日頁 ============ */
+function statsHTML(){
+  var monday=mondayOf(new Date()), done=weekDoneCount(monday);
+  var dots=DAY_ORDER.map(function(dk){
+    var d=new Date(monday); d.setDate(d.getDate()+((DAYS[dk].weekday+6)%7));
+    var log=data.logs[dateKey(d)];
+    var cls=(log&&log.done)?"done":(dateKey(d)===todayKey()?"today":"");
+    return '<span class="'+cls+'">'+dk+'</span>';
+  }).join("");
+  return '<div class="stats">'
+    +'<div class="stat"><div class="v num">'+done+'<small> / 3</small></div><div class="k">本週完成</div><div class="weekdots">'+dots+'</div></div>'
+    +'<div class="stat"><div class="v num">'+streakWeeks()+'<small> 週</small></div><div class="k">連續全完成</div><div class="k" style="margin-top:8px">每週 3 練全到</div></div>'
+    +'<div class="stat"><div class="v num">120<small> 克</small></div><div class="k">今日蛋白質目標</div><div class="k" style="margin-top:8px">雞胸＋乳清別放著</div></div>'
+    +'</div>';
+}
+function safetyHTML(){
+  var wk=trainingWeekNo();
+  var rir = wk<=2 ? "現在是第 "+wk+" 週（適應期）：每組留 3–4 下的力氣，不要做到力竭。"
+        : wk<=4 ? "現在是第 "+wk+" 週：每組留約 2 下的力氣。"
+        : "現在是第 "+wk+" 週：維持每組留約 2 下，次數先做到上限、再加重。";
+  return '<div class="card"><h2>今天的強度與安全規則</h2>'
+    +'<p style="margin:0" class="small"><b>'+esc(rir)+'</b> 先加次數到上限，再加重。熱身：飛輪或快走 5 分鐘＋第一個動作 1–2 組輕重量暖身。</p>'
+    +'<div class="rule warn"><span class="ic">!</span><span><b>腰或膝蓋痛超過 3 天</b>＝量太大了，下次訓練減重、減組數，不要硬撐。</span></div>'
+    +'<div class="rule bad"><span class="ic">✕</span><span>訓練中腰、臀或腿出現<b>麻、刺痛</b>：立刻停該動作，不要硬撐；若持續或反覆出現，找醫生或物理治療師確認。今天課表不排硬舉、俯身划船、槓鈴深蹲、仰臥起坐。</span></div>'
+    +'</div>';
+}
+function exerciseHTML(ex,idx,log,editable){
+  var h='<div class="card ex"><div class="ex-head"><div class="ex-no num">'+(idx+1)+'</div>'
+    +'<div class="ex-title"><h3>'+esc(ex.name)+'</h3>'
+    +'<div class="ex-meta"><b>'+ex.sets+' 組 × '+esc(ex.reps)+'</b>'
+    +(ex.rest?'　休息約 '+ex.rest+' 秒':'')+'</div></div></div>'
+    +'<div class="cue"><b>發力提示</b>　'+esc(ex.cue)+'</div>'
+    +'<details class="more"><summary>常見錯誤</summary><div class="mistake"><b>注意</b>　'+esc(ex.mistake)+'</div></details>';
+  if(ex.link) h+='<a class="vlink" href="'+esc(ex.link)+'" target="_blank" rel="noopener">▶ '+esc(ex.linkName||"動作解析")+'（ACE）</a>';
+  if(editable&&log){
+    var last=lastPerformance(ex.id,todayKey());
+    if(last) h+='<div class="lasttime">上次 '+fmtKey(last.date)+'：<b>'
+      +last.sets.map(function(s){return (s.w?s.w+"kg":"")+(s.w&&s.r?"×":"")+(s.r?s.r+"下":"");}).join("、")+'</b></div>';
+    h+='<div class="sets">';
+    for(var i=0;i<ex.sets;i++){
+      var s=log.sets[ex.id][i]||{w:"",r:"",done:false};
+      var wLabel=ex.cardio?"分鐘":(ex.core?"":"kg");
+      var rLabel=ex.cardio?"":(ex.core?"秒/下":"下");
+      h+='<div class="setrow'+(s.done?" finished":"")+'">'
+        +'<div class="sn">第 '+(i+1)+' 組</div>'
+        +'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" '
+        +'value="'+esc(s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="w" aria-label="重量">'
+        +(wLabel?'<label>'+wLabel+'</label>':"")+'</div>'
+        +'<div class="field"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" '
+        +'value="'+esc(s.r)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="r" aria-label="次數">'
+        +(rLabel?'<label>'+rLabel+'</label>':"")+'</div>'
+        +'<button class="donebtn'+(s.done?" on":"")+'" data-done="'+ex.id+'" data-set="'+i+'" '
+        +'aria-label="完成第 '+(i+1)+' 組">'+(s.done?"✓":"○")+'</button></div>';
+    }
+    h+='</div>';
+  }
+  return h+'</div>';
+}
+function renderToday(){
+  var now=new Date(), sched=scheduledDay(now);
+  if(!viewDay) viewDay=sched||nextTraining(now).day;
+  var log=todayLog(false);
+  if(log&&log.day) viewDay=log.day;
+  var hasProgress=log&&(log.done||Object.keys(log.sets||{}).some(function(k){return (log.sets[k]||[]).some(function(s){return s&&s.done;});}));
+  var isRest=!sched&&!hasProgress;
+  var h=statsHTML();
+  if(isRest){
+    var nx=nextTraining(now);
+    h+='<div class="card restday"><div class="big">今天休息</div>'
+      +'<p class="muted" style="margin:8px 0 0">下一個訓練日：<b style="color:var(--ink)">'
+      +(dateKey(nx.date)===dateKey(new Date(now.getTime()+864e5))?"明天":fmtKey(dateKey(nx.date)))
+      +' '+DAYS[nx.day].name+'</b><br>睡眠只有 5–6 小時，休息日就好好睡，肌肉是休息時長的。</p>'
+      +'<p class="small muted">想補練或提前練，點下面選課表就可以開始打卡。</p></div>';
+  }
+  h+='<div class="dayswitch">'+DAY_ORDER.map(function(dk){
+    return '<button data-day="'+dk+'" class="'+(viewDay===dk?"on":"")+'">'+DAYS[dk].name
+      +'<small>週'+WEEK_CN[DAYS[dk].weekday]+(sched===dk?"・今天":"")+'</small></button>';
+  }).join("")+'</div>';
+  h+=safetyHTML();
+  /* 確保今天有 log 可編輯（休息日選了課表也算） */
+  log=todayLog(true); log.day=viewDay; ensureSets(log,viewDay);
+  DAYS[viewDay].exercises.forEach(function(ex,i){ h+=exerciseHTML(ex,i,log,true); });
+  /* 疼痛紀錄 */
+  var p=log.pain||{back:0,knee:0,note:""};
+  h+='<div class="card"><h2>疼痛紀錄</h2><p class="small muted" style="margin:0">練完填：0＝完全沒事，10＝很痛。連續痛超過 3 天，下次自動減量。</p>'
+    +painRow("back","腰",p.back)+painRow("knee","左膝",p.knee)
+    +'<textarea id="pain-note" placeholder="備註：哪個動作不舒服、睡眠、精神狀況…">'+esc(p.note)+'</textarea></div>';
+  h+='<button class="bigbtn'+(log.done?" done-state":"")+'" id="finish-btn">'
+    +(log.done?"✓ 今天已完成打卡（點一下取消）":"完成今天訓練，打卡")+'</button>';
+  document.getElementById("view").innerHTML=h;
+  bindToday(log);
+}
+function painRow(key,label,val){
+  return '<div class="painrow"><div class="pl">'+label+'</div>'
+    +'<input type="range" min="0" max="10" step="1" value="'+val+'" data-pain="'+key+'" aria-label="'+label+'疼痛程度">'
+    +'<div class="pv num" id="pv-'+key+'">'+val+'</div></div>';
+}
+function bindToday(log){
+  document.querySelectorAll(".dayswitch button").forEach(function(b){
+    b.onclick=function(){ viewDay=b.getAttribute("data-day");
+      var l=todayLog(true); l.day=viewDay; ensureSets(l,viewDay); saveData(); renderToday(); };
+  });
+  document.querySelectorAll("input[data-ex]").forEach(function(inp){
+    inp.oninput=function(){
+      var ex=inp.getAttribute("data-ex"),i=+inp.getAttribute("data-set"),f=inp.getAttribute("data-f");
+      log.sets[ex][i][f]=inp.value; saveData();
+    };
+  });
+  document.querySelectorAll("button[data-done]").forEach(function(b){
+    b.onclick=function(){
+      var exId=b.getAttribute("data-done"),i=+b.getAttribute("data-set");
+      var s=log.sets[exId][i]; s.done=!s.done; saveData();
+      var ex=null; DAYS[viewDay].exercises.forEach(function(e){if(e.id===exId)ex=e;});
+      if(s.done&&ex&&ex.rest>0) startTimer(ex.rest);
+      renderToday();
+    };
+  });
+  document.querySelectorAll("input[data-pain]").forEach(function(inp){
+    inp.oninput=function(){ var k=inp.getAttribute("data-pain");
+      log.pain[k]=+inp.value; document.getElementById("pv-"+k).textContent=inp.value; saveData(); };
+  });
+  var note=document.getElementById("pain-note");
+  if(note) note.oninput=function(){ log.pain.note=note.value; saveData(); };
+  document.getElementById("finish-btn").onclick=function(){
+    log.done=!log.done; saveData();
+    if(log.done) toast("打卡完成，本週 "+weekDoneCount(mondayOf(new Date()))+" / 3。記得吃夠蛋白質 120 克");
+    renderToday();
+  };
+}
+/* ============ 課表頁 ============ */
+function renderPlan(){
+  var h='<div class="card"><h2>三練課表（先穩定再加第四天）</h2>'
+    +'<p class="small" style="margin:0">週一 A 胸肩三頭・週二 B 背二頭・週四 C 腿腹肌，每次約 60 分鐘。'
+    +'熱身：飛輪或快走 5 分鐘＋輕重量暖身組。前 2 週每組留 3–4 下力氣，第 3–4 週留 2 下；'
+    +'次數先做到上限，再加重。蛋白質每天約 120 克，肌酸照常吃，乳清練完或早餐喝一杯。</p>'
+    +'<p class="small muted" style="margin:8px 0 0">第四天（之後再加）：肩膀＋手臂補強＋心肺輕量，不衝重量。等三練穩定、腰膝都沒反應再說。</p></div>'
+    +safetyHTML();
+  DAY_ORDER.forEach(function(dk){
+    h+='<div class="card" style="padding-bottom:4px"><h2>週'+WEEK_CN[DAYS[dk].weekday]+'　'+DAYS[dk].name+'</h2></div>';
+    DAYS[dk].exercises.forEach(function(ex,i){ h+=exerciseHTML(ex,i,null,false); });
+  });
+  document.getElementById("view").innerHTML=h;
+}
+
+/* ============ 歷史紀錄 ============ */
+function renderHistory(){
+  var keys=Object.keys(data.logs).sort().reverse();
+  var h='<div class="card"><h2>訓練歷史</h2>'
+    +'<p class="small muted" style="margin:0">本週完成 '+weekDoneCount(mondayOf(new Date()))+' / 3，連續全完成 '+streakWeeks()+' 週。</p>';
+  if(!keys.length) h+='<div class="empty">還沒有紀錄。去「今日訓練」完成第一練吧。</div>';
+  keys.forEach(function(k){
+    var log=data.logs[k]; if(!log) return;
+    var lines=[];
+    var day=DAYS[log.day];
+    if(day) day.exercises.forEach(function(ex){
+      var sets=(log.sets&&log.sets[ex.id])||[];
+      var done=sets.filter(function(s){return s&&s.done;});
+      if(done.length) lines.push(ex.name+"："+done.map(function(s){
+        return (s.w?s.w+(ex.cardio?"分":"kg"):"")+(s.w&&s.r?"×":"")+(s.r?s.r+(ex.cardio?"":"下"):"")||"✓";
+      }).join("、"));
+    });
+    var p=log.pain||{};
+    var painTxt=[];
+    if(p.back) painTxt.push("腰痛 "+p.back+"/10");
+    if(p.knee) painTxt.push("左膝痛 "+p.knee+"/10");
+    if(p.note) painTxt.push(p.note);
+    h+='<div class="hist-item"><div class="hist-head"><span class="d">'+k+' '+fmtKey(k)+'</span>'
+      +'<span class="pill hot">'+esc(day?day.name:log.day||"")+'</span>'
+      +(log.done?'<span class="pill ok">已打卡</span>':'<span class="pill">未完成</span>')
+      +'<span class="sp"></span><button class="delbtn" data-del-log="'+k+'">刪除</button></div>'
+      +(lines.length?'<div class="hist-detail">'+esc(lines.join("\n"))+'</div>':"")
+      +(painTxt.length?'<div class="hist-detail">疼痛：'+esc(painTxt.join("；"))+'</div>':"")
+      +'</div>';
+  });
+  h+='</div>';
+  document.getElementById("view").innerHTML=h;
+  document.querySelectorAll("[data-del-log]").forEach(function(b){
+    b.onclick=function(){
+      if(b.getAttribute("data-arm")){ delete data.logs[b.getAttribute("data-del-log")]; saveData(); renderHistory(); toast("已刪除該日紀錄"); }
+      else{ b.setAttribute("data-arm","1"); b.textContent="再點一次確認刪除";
+        setTimeout(function(){ if(b.isConnected){b.removeAttribute("data-arm");b.textContent="刪除";} },3000); }
+    };
+  });
+}
+
+/* ============ 身體 / InBody ============ */
+function renderBody(){
+  var rows=data.body.slice().sort(function(a,b){return a.date<b.date?1:-1;});
+  var h='<div class="card"><h2>體重與 InBody</h2>'
+    +'<p class="small muted" style="margin:0 0 12px">量完 InBody 把數字填進來就好：體重、體脂率、骨骼肌量。建議每 2–4 週量一次，同一時段量比較準。</p>'
+    +'<div class="formgrid">'
+    +'<div class="full"><span class="flabel">日期</span><input class="finput" type="date" id="b-date" value="'+todayKey()+'"></div>'
+    +'<div><span class="flabel">體重（kg）</span><input class="finput" type="number" inputmode="decimal" step="0.1" min="0" id="b-weight" placeholder="69.0"></div>'
+    +'<div><span class="flabel">體脂率（%）</span><input class="finput" type="number" inputmode="decimal" step="0.1" min="0" id="b-fat" placeholder="—"></div>'
+    +'<div><span class="flabel">骨骼肌量（kg）</span><input class="finput" type="number" inputmode="decimal" step="0.1" min="0" id="b-muscle" placeholder="—"></div>'
+    +'<div style="display:flex;align-items:flex-end"><button class="ghostbtn" id="b-add" style="flex:1;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:900">新增紀錄</button></div>'
+    +'</div></div>';
+  h+='<div class="card"><h2>變化趨勢</h2>';
+  if(!rows.length) h+='<div class="empty">還沒有身體紀錄。第一次量 InBody 後填進來，當作起點。</div>';
+  else{
+    h+='<div style="overflow-x:auto"><table class="body"><tr><th>日期</th><th>體重</th><th>體脂率</th><th>骨骼肌</th><th></th></tr>';
+    rows.forEach(function(r,i){
+      var prev=rows[i+1];
+      function cell(v,unit,goodUp){
+        if(v==null||v==="") return "—";
+        var s=v+unit;
+        if(prev&&prev._k!=null){}
+        return s;
+      }
+      function diff(cur,old,goodUp){
+        if(cur==null||cur===""||old==null||old==="") return "";
+        var d=Math.round((+cur-+old)*10)/10;
+        if(!d) return "";
+        var good=goodUp?d>0:d<0;
+        return ' <span class="'+(good?"diff-up":"diff-down")+'">('+(d>0?"+":"")+d+')</span>';
+      }
+      h+='<tr><td>'+esc(r.date)+'</td>'
+        +'<td>'+cell(r.weight,"kg")+diff(r.weight,prev&&prev.weight,false)+'</td>'
+        +'<td>'+cell(r.fat,"%")+diff(r.fat,prev&&prev.fat,false)+'</td>'
+        +'<td>'+cell(r.muscle,"kg")+diff(r.muscle,prev&&prev.muscle,true)+'</td>'
+        +'<td><button class="delbtn" data-del-body="'+esc(r.date)+'">刪除</button></td></tr>';
+    });
+    h+='</table></div><p class="small muted">括號是跟上一次的差。目標方向：體脂往下、骨骼肌往上，體重不用急著掉。</p>';
+  }
+  h+='</div>';
+  document.getElementById("view").innerHTML=h;
+  document.getElementById("b-add").onclick=function(){
+    var date=document.getElementById("b-date").value||todayKey();
+    var w=document.getElementById("b-weight").value;
+    var f=document.getElementById("b-fat").value;
+    var m=document.getElementById("b-muscle").value;
+    if(!w&&!f&&!m){ toast("至少填一個數字"); return; }
+    data.body=data.body.filter(function(r){return r.date!==date;});
+    data.body.push({date:date,weight:w||null,fat:f||null,muscle:m||null});
+    saveData(); renderBody(); toast("已記錄 "+date);
+  };
+  document.querySelectorAll("[data-del-body]").forEach(function(b){
+    b.onclick=function(){
+      if(b.getAttribute("data-arm")){ data.body=data.body.filter(function(r){return r.date!==b.getAttribute("data-del-body");});
+        saveData(); renderBody(); toast("已刪除"); }
+      else{ b.setAttribute("data-arm","1"); b.textContent="確認刪除？";
+        setTimeout(function(){ if(b.isConnected){b.removeAttribute("data-arm");b.textContent="刪除";} },3000); }
+    };
+  });
+}
+
+/* ============ 備份 ============ */
+function renderBackup(){
+  var nLogs=Object.keys(data.logs).length;
+  document.getElementById("view").innerHTML=
+    '<div class="card"><h2>紀錄存在哪裡？</h2>'
+    +'<p class="small" style="margin:0">這是公開網址版，<b>所有紀錄只存在這台手機的瀏覽器裡</b>（目前 '+nLogs+' 天訓練、'+data.body.length+' 筆身體紀錄）。'
+    +'清瀏覽器快取、換手機、或用無痕模式打開，紀錄都會不見。建議每週匯出一次備份，存在手機檔案或雲端。</p></div>'
+    +'<div class="card"><h2>匯出備份</h2><p class="small muted" style="margin:0 0 12px">下載一個 JSON 檔，包含全部訓練、疼痛與 InBody 紀錄。</p>'
+    +'<button class="ghostbtn" id="export-btn" style="width:100%;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:900;min-height:52px">匯出備份（JSON）</button></div>'
+    +'<div class="card"><h2>匯入備份</h2><p class="small muted" style="margin:0 0 12px">換手機或清完快取後，選之前匯出的 JSON 檔還原。匯入會覆蓋目前的紀錄。</p>'
+    +'<label class="ghostbtn" style="width:100%;min-height:52px;font-weight:900">選擇備份檔匯入<input type="file" id="import-file" accept=".json,application/json" style="display:none"></label>'
+    +'<div id="import-msg" class="small" style="margin-top:10px"></div></div>'
+    +'<div class="card"><h2>清除全部紀錄</h2><p class="small muted" style="margin:0 0 12px">刪掉這台手機瀏覽器裡的全部紀錄，無法復原。先匯出備份再清。</p>'
+    +'<button class="ghostbtn danger" id="clear-btn" style="width:100%;min-height:52px">清除全部紀錄</button></div>';
+  document.getElementById("export-btn").onclick=function(){
+    var blob=new Blob([JSON.stringify({app:"kai-fitness",version:1,exportedAt:new Date().toISOString(),data:data},null,2)],
+      {type:"application/json"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="健身訓練區備份-"+todayKey()+".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+    toast("備份已下載，存好它");
+  };
+  document.getElementById("import-file").onchange=function(ev){
+    var file=ev.target.files&&ev.target.files[0]; if(!file) return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var parsed=JSON.parse(reader.result);
+        var incoming=parsed&&parsed.data?parsed.data:parsed;
+        if(!incoming||typeof incoming!=="object"||!incoming.logs) throw new Error("格式不對");
+        data=normalize(incoming); saveData(); viewDay=null;
+        document.getElementById("import-msg").innerHTML='<span style="color:var(--good);font-weight:700">匯入成功：'
+          +Object.keys(data.logs).length+' 天訓練、'+data.body.length+' 筆身體紀錄。</span>';
+        toast("備份匯入成功");
+      }catch(e){
+        document.getElementById("import-msg").innerHTML='<span style="color:var(--bad);font-weight:700">匯入失敗：這不是健身訓練區的備份檔。</span>';
+      }
+    };
+    reader.readAsText(file);
+  };
+  var clearBtn=document.getElementById("clear-btn");
+  clearBtn.onclick=function(){
+    if(clearBtn.getAttribute("data-arm")){
+      data=normalize({}); saveData(); viewDay=null; renderBackup(); toast("全部紀錄已清除");
+    }else{
+      clearBtn.setAttribute("data-arm","1"); clearBtn.textContent="確定要清除？再點一次";
+      setTimeout(function(){ if(clearBtn.isConnected){clearBtn.removeAttribute("data-arm");clearBtn.textContent="清除全部紀錄";} },4000);
+    }
+  };
+}
+/* ============ 休息計時器 ============ */
+var timer={total:data.settings.rest,left:data.settings.rest,running:false,endAt:0,interval:null};
+var audioCtx=null;
+function fmtClock(sec){sec=Math.max(0,Math.ceil(sec));return Math.floor(sec/60)+":"+pad(sec%60);}
+function drawTimer(){
+  var clock=document.getElementById("timer-clock");
+  clock.textContent=fmtClock(timer.left);
+  clock.classList.toggle("ringing",timer.left<=0&&!timer.running);
+  document.getElementById("timer-prog").style.width=
+    (timer.total>0?Math.max(0,Math.min(100,(1-timer.left/timer.total)*100)):0)+"%";
+  document.getElementById("timer-toggle").textContent=timer.running?"暫停":(timer.left<timer.total&&timer.left>0?"繼續":"開始");
+  document.querySelectorAll("#presets button[data-sec]").forEach(function(b){
+    b.classList.toggle("on",+b.getAttribute("data-sec")===timer.total);
+  });
+}
+function beep(){
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    [0,0.25,0.5].forEach(function(off){
+      var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.type="sine"; o.frequency.value=880;
+      g.gain.setValueAtTime(0.001,audioCtx.currentTime+off);
+      g.gain.exponentialRampToValueAtTime(0.35,audioCtx.currentTime+off+0.03);
+      g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+off+0.22);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(audioCtx.currentTime+off); o.stop(audioCtx.currentTime+off+0.25);
+    });
+  }catch(e){}
+  if(navigator.vibrate) navigator.vibrate([200,100,200,100,300]);
+}
+function stopInterval(){ if(timer.interval){clearInterval(timer.interval);timer.interval=null;} }
+function tick(){
+  timer.left=(timer.endAt-Date.now())/1000;
+  if(timer.left<=0){
+    timer.left=0; timer.running=false; stopInterval();
+    document.getElementById("timer-label").textContent="休息結束，下一組！";
+    beep(); toast("休息結束，下一組");
+  }
+  drawTimer();
+}
+function startTimer(sec){
+  if(sec>0){ timer.total=sec; data.settings.rest=sec; saveData(); }
+  timer.left=timer.total;
+  timer.endAt=Date.now()+timer.left*1000;
+  timer.running=true; stopInterval(); timer.interval=setInterval(tick,200);
+  document.getElementById("timer-label").textContent="休息中…呼吸放慢，準備下一組";
+  /* 先在使用者點擊當下解鎖音訊，結束提示音才響得出來 */
+  try{ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume(); }catch(e){}
+  drawTimer();
+}
+function initTimer(){
+  var presets=[45,60,90,120,180];
+  document.getElementById("presets").innerHTML=
+    presets.map(function(s){return '<button data-sec="'+s+'">'+(s>=60?(s/60)+" 分":s+" 秒")+'</button>';}).join("")
+    +'<span class="custom">自訂 <input id="custom-sec" type="number" inputmode="numeric" min="5" max="1800" placeholder="秒"> 秒</span>';
+  document.querySelectorAll("#presets button[data-sec]").forEach(function(b){
+    b.onclick=function(){ startTimer(+b.getAttribute("data-sec")); };
+  });
+  document.getElementById("custom-sec").onchange=function(ev){
+    var v=parseInt(ev.target.value,10);
+    if(v>=5&&v<=1800) startTimer(v); else toast("請輸入 5–1800 秒");
+  };
+  document.getElementById("timer-toggle").onclick=function(){
+    if(timer.running){
+      timer.left=Math.max(0,(timer.endAt-Date.now())/1000);
+      timer.running=false; stopInterval();
+      document.getElementById("timer-label").textContent="已暫停";
+      drawTimer();
+    }else if(timer.left>0&&timer.left<timer.total){
+      timer.endAt=Date.now()+timer.left*1000;
+      timer.running=true; stopInterval(); timer.interval=setInterval(tick,200);
+      document.getElementById("timer-label").textContent="休息中…";
+      drawTimer();
+    }else startTimer(timer.total);
+  };
+  document.getElementById("timer-reset").onclick=function(){
+    stopInterval(); timer.running=false; timer.left=timer.total;
+    document.getElementById("timer-label").textContent="休息計時器｜打勾一組自動開始";
+    drawTimer();
+  };
+  drawTimer();
+}
+
+/* ============ 分頁與啟動 ============ */
+function render(){
+  if(currentTab==="today") renderToday();
+  else if(currentTab==="plan") renderPlan();
+  else if(currentTab==="history") renderHistory();
+  else if(currentTab==="body") renderBody();
+  else renderBackup();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("#tabs button").forEach(function(b){
+  b.onclick=function(){
+    currentTab=b.getAttribute("data-tab");
+    document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x===b);});
+    render();
+  };
+});
+(function init(){
+  var now=new Date(), sched=scheduledDay(now);
+  document.getElementById("date-line").textContent=
+    now.getFullYear()+" 年 "+(now.getMonth()+1)+" 月 "+now.getDate()+" 日・週"+WEEK_CN[now.getDay()];
+  document.getElementById("page-title").innerHTML=sched
+    ? '今天練 <span class="tag">'+DAYS[sched].name+'</span>'
+    : '今天<span class="tag">休息</span>';
+  initTimer();
+  render();
+})();
+</script>
+</body>
+</html>
