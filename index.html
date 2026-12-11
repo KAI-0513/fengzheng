@@ -1886,8 +1886,8 @@ function stLine(){
   const el=document.getElementById('st-line');if(!el)return;
   const sh=document.getElementById('sheet-sync-status')?.textContent||'',cl=document.getElementById('sync-status')?.textContent||'';
   const G='#0e9f6e',R='#e02424',N='var(--txt3)',e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const m=sh.match(/風度同步到 \d{4}\D(\d{1,2})\D(\d{1,2})（(.+?)）/);
-  const sm=innerWidth<=520,w=m?[G,`${sm?'':'風度 '}${m[1]}/${m[2]} ${m[3]}`,sh]:/❌/.test(sh)?[R,'風度讀取失敗',sh]:/⚙/.test(sh)?[R,'風度：中繼未設定',sh]:[N,'風度 讀取中',''];
+  const m=sh.match(/風度同步到 \d{4}\D(\d{1,2})\D(\d{1,2})（(.+?)）/),pv=sh.match(/今天暫定 (\S+?)（/);
+  const sm=innerWidth<=520,w=pv?['#dd6b20',`${sm?'':'風度 '}今天 ${pv[1]}（暫定）`,sh]:m?[G,`${sm?'':'風度 '}${m[1]}/${m[2]} ${m[3]}`,sh]:/❌/.test(sh)?[R,'風度讀取失敗',sh]:/⚙/.test(sh)?[R,'風度：中繼未設定',sh]:[N,'風度 讀取中',''];
   let nd='',nt='',at=0;S.positions.forEach(p=>{const q=p.code&&QT[p.code];if(q&&q.d){at=Math.max(at,q.at||0);if((q.d+' '+q.t)>(nd+' '+nt)){nd=q.d;nt=q.t;}}});
   let px;
   if(!nd)px=PX.err?[R,'股價抓不到',PX.err]:[N,'股價 —',''];
@@ -2328,7 +2328,7 @@ function addCashFlow(){
   const amt=parseFloat(document.getElementById('cf-amt').value);
   const msg=document.getElementById('cf-msg');
   if(!amt||amt<=0){msg.textContent='請輸入金額';return;}
-  if(dir==='xfer'){const to=document.getElementById('cf-to').value;if(!to||to===acct){msg.textContent='請選要轉到哪個帳戶';return;}constk1=acct==='凱基'?'kg':'hn',k2=to==='凱基'?'kg':'hn',xid=Date.now(),dt=document.getElementById('cf-date').value||twToday(),nt=document.getElementById('cf-note').value.trim();
+  if(dir==='xfer'){const to=document.getElementById('cf-to').value;if(!to||to===acct){msg.textContent='請選要轉到哪個帳戶';return;}const k1=acct==='凱基'?'kg':'hn',k2=to==='凱基'?'kg':'hn',xid=Date.now(),dt=document.getElementById('cf-date').value||twToday(),nt=document.getElementById('cf-note').value.trim();
     S.water[k1]=Math.round(((S.water[k1]||0)-amt)*100)/100;S.water[k2]=Math.round(((S.water[k2]||0)+amt)*100)/100;if(!S.cashLog)S.cashLog=[];
     S.cashLog.unshift({id:xid+1,xid,date:dt,acct:to,amt:amt,note:`從${acct}轉入${nt?'・'+nt:''}`,after:S.water[k2]},{id:xid,xid,date:dt,acct,amt:-amt,note:`轉到${to}${nt?'・'+nt:''}`,after:S.water[k1]});
     document.getElementById('cf-amt').value='';document.getElementById('cf-note').value='';
@@ -2391,7 +2391,8 @@ async function autoWind(){
     msgs.push(`✅ 風度同步到 ${lastSheet}（${sheetMap.get(lastSheet)}）`);
     // 2) 指數序列只給「風度循環」卡片畫圖用；風度一律以 APP（試算表）為準，不再自動計算補日子
     const wCut=_ymd(wdCut()),wOk=WD.sCut===wCut&&['otc','tse'].every(k=>(WD.series&&WD.series[k]||[]).some(r=>r.date>=wCut));
-    if(!wOk||(WD.force&&Date.now()-WD.force<30000))try{const w=await api({a:'wind'});WD.sCut=wCut;if((w.otc||[]).length&&(w.tse||[]).length){WD.series=w;WD.at=Date.now();}}catch(e){}
+    // 試算表還沒有今天 → 每次都重抓中繼，拿當下的今天風度
+    if(!wOk||(WD.force&&Date.now()-WD.force<30000)||lastSheet<twToday().replace(/-/g,'/'))try{const w=await api({a:'wind'});WD.sCut=wCut;if((w.otc||[]).length&&(w.tse||[]).length){WD.series=w;WD.at=Date.now();}}catch(e){}
     // 重建風度紀錄：統一日期格式、去重。只留 APP（試算表）的風度
     const _nd=d=>{const m=String(d).match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);return m?`${m[1]}/${m[2].padStart(2,'0')}/${m[3].padStart(2,'0')}`:null;};
     const _fin=new Map();
@@ -2400,7 +2401,11 @@ async function autoWind(){
     sheetMap.forEach((w,d)=>_fin.set(d,{date:d,wind:w}));
     S.windLog=[..._fin.values()].sort((a,b)=>a.date.localeCompare(b.date));
     const latest=noteWindToday();
-    if(latest)setWind(latest.wind,true);
+    // 試算表今天還沒更新（16:37 前）：用中繼依櫃買算出的今天風度當「暫定」，不寫進紀錄，收盤後以試算表為準
+    const _td=twToday().replace(/-/g,'/'),_ot=WD.series&&(WD.series.otc||[]).at(-1);
+    if(lastSheet<_td&&_ot&&_ot.date===_td&&WCFG[_ot.wind]){setWind(_ot.wind,true);msgs.push(`今天暫定 ${_ot.wind}（試算表還沒更新）`);}
+    else if(latest)setWind(latest.wind,true);
+    if(candData){try{renderCandidates();}catch(e){}}   // 風度變了，候選頁照新風度重判
     save();
     renderOverview();
     if(status)status.textContent=msgs.join('｜')+`　🕒 ${syncStamp()}`;
@@ -2979,6 +2984,7 @@ function openAddPos(){
   updateStopOptions();
   // 預設今天日期
   document.getElementById('p-date').value=twToday();
+  document.getElementById('p-wind').value=WCFG[S.wind]?S.wind:'強風';   // 買入風度預設今天的風度
   document.getElementById('pos-modal').classList.remove('hidden');
 }
 function addPosition(){
