@@ -456,6 +456,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
       <div class="field"><label>賣出日期</label><input type="date" id="sell-date" onchange="updateSellPreview()"></div>
       <div class="field"><label>賣出價格</label><input type="number" id="sell-price" placeholder="賣出均價" oninput="updateSellPreview()"></div>
     </div>
+    <div class="field"><label>賣出當下風度</label><select id="sell-wind"><option>強風</option><option>陣風</option><option>亂流</option><option>無風</option></select></div>
     <div class="field"><label>賣出股數（留空＝全部賣出）</label><input type="number" id="sell-qty" placeholder="全部賣出則留空" oninput="updateSellPreview()"></div>
     <div class="field"><label>賣出原因</label>
       <select id="sell-reason"></select>
@@ -3394,9 +3395,14 @@ function sellReasonOpts(p){
   return [...hs,'有賺錢就賣（照策略）','換股操作','其他'];
 }
 // 賣出紀錄 → 中繼 → 愷股票明細（一列）。中繼沒加 fzSellRow 時會失敗，留著下次再送
+// 股票明細的「選擇策略」「風度」欄有下拉選單（嚴格），網站名稱要換成選單裡的字，不在選單的不填
+const SHEET_STRAT={'打工型強勢日':'打工型強勢','打工型日拉回':'打工型日拉','上班族起漲週':'上班族強勢','上班族強勢週':'上班族強勢',
+  '上班族週趨勢':'上班族週趨','老闆型週拉回':'老闆週拉回','老闆週拉回':'老闆週拉回','老闆型廉價收購':'老闆型廉價','自己挑股票':'自己挑股票','配股':'配股'};
+function sheetStrat(s){return[...new Set(String(s||'').split(',').map(v=>SHEET_STRAT[v.trim()]).filter(Boolean))].join(', ');}
+function sheetWind(w){return['強風','陣風','亂流','無風'].includes(w)?w:'';}
 function sellRowOf(h){
   const kind=/融資/.test(h.type||'')?'融資賣出':'現股賣出';
-  return{id:h.id,buyWind:h.buyWind||'',buyDate:h.buyDate||'',strat:h.strat||'',sellWind:h.sellWind||'',name:h.name,
+  return{id:h.id,buyWind:sheetWind(h.buyWind),buyDate:h.buyDate||'',strat:sheetStrat(h.strat),sellWind:sheetWind(h.sellWind),name:h.name,
     sellDate:String(h.sellDate||'').replace(/-/g,'/'),kind,price:h.sellPrice,qty:h.sellQty,cost:h.cost,income:h.revenue,pnl:h.pnl,
     pct:Math.round((h.pct||0)*100)/10000,sellReview:[h.reason,h.rule,h.note].filter(Boolean).join('｜')};
 }
@@ -3420,6 +3426,7 @@ function openSell(id){
    document.getElementById('sell-reason').innerHTML=o.map(t=>`<option>${e(t)}</option>`).join('');
    document.getElementById('sell-rule').value=o.length>3?'照規則出場':'';}
   document.getElementById('sell-note').value='';
+  document.getElementById('sell-wind').value=sheetWind(S.wind)||'無風';
   document.getElementById('sell-preview').style.display='none';
   document.getElementById('sell-pos-info').innerHTML=
     `<strong style="color:var(--txt);font-size:14px">${p.name}</strong>　${p.acct}　${p.strat}<br>
@@ -3459,7 +3466,7 @@ function confirmSell(){
     id:Date.now(),name:p.name,code:p.code||'',acct:p.acct,strat:p.strat,
     buyPrice:avgPrice,buyDate:p.date||'',buyWind:p.wind||'',
     sellPrice,sellDate,sellQty,
-    cost:B.cost,revenue:B.income,interest:B.interest||0,type:p.type||'現股',sellWind:S.wind||'',
+    cost:B.cost,revenue:B.income,interest:B.interest||0,type:p.type||'現股',sellWind:document.getElementById('sell-wind').value||S.wind||'',
     pnl,pct:parseFloat(pct.toFixed(2)),
     reason:document.getElementById('sell-reason').value,
     rule:document.getElementById('sell-rule').value,
