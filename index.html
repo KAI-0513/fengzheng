@@ -1498,6 +1498,7 @@ function windCycle(){
 // 無風循環後第一次出現強風（課程第七章：主角色回歸）
 function firstGaleAfterDown(){
   const L=(S.windLog||[]);
+  if(S.wind&&S.wind!=='強風')return false;   // 今天（含盤中暫定）不是強風，就不算「強風回歸」
   const last=L.at(-1);if(!last||last.wind!=='強風')return false;
   const R=WD.series?wdRows('otc').filter(r=>r.ma20):[],dk=t=>String(t).replace(/\//g,'-');
   if(R.length>=2){   // 和循環同一套：往前跳過交界，最近一段要是無風循環（20個交易日內），而且那段開始後還沒出過強風
