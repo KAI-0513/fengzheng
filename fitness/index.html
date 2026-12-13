@@ -360,7 +360,7 @@ function normalize(d){
   if(!(d.settings.rest>0)) d.settings.rest=90;
   return d;
 }
-function saveData(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(data)); }catch(e){ toast("儲存失敗，瀏覽器空間可能不足"); } }
+function saveData(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(data)); }catch(e){ toast("儲存失敗，瀏覽器空間可能不足"); } scheduleSync(); }
 var data=loadData();
 
 /* ============ 日期工具 ============ */
@@ -910,6 +910,45 @@ function renderBody(){
   });
 }
 
+
+/* ============ GitHub 私人倉庫同步 ============ */
+var SYNC_REPO="KAI-0513/fitness-data", SYNC_PATH="fitness-data.json";
+var syncTimer=null, syncing=false;
+function syncToken(){ try{return localStorage.getItem("kai-fitness-sync-token")||"";}catch(e){return "";} }
+function syncAuto(){ try{return localStorage.getItem("kai-fitness-sync-auto")==="1";}catch(e){return false;} }
+function scheduleSync(){ if(!syncAuto()||!syncToken()) return; clearTimeout(syncTimer); syncTimer=setTimeout(function(){pushSync(true);},4000); }
+function b64utf8(str){ return btoa(unescape(encodeURIComponent(str))); }
+function syncHeaders(){ return {"Authorization":"Bearer "+syncToken(),"Accept":"application/vnd.github+json","Content-Type":"application/json"}; }
+function syncMsg(t,ok){ var el=document.getElementById("sync-msg"); if(el) el.innerHTML='<span style="color:var(--'+(ok?"good":"bad")+');font-weight:700">'+t+'</span>'; }
+function pushSync(silent){
+  if(syncing) return; if(!syncToken()){ if(!silent) syncMsg("先貼上 GitHub 鑰匙再同步。",false); return; }
+  syncing=true; if(!silent) syncMsg("同步中…",true);
+  var url="https://api.github.com/repos/"+SYNC_REPO+"/contents/"+SYNC_PATH;
+  fetch(url,{headers:syncHeaders()}).then(function(r){ return r.status===404?null:r.json(); }).then(function(cur){
+    var payload={app:"kai-fitness",version:1,exportedAt:new Date().toISOString(),data:data};
+    var body={message:"健身紀錄同步 "+todayKey(),content:b64utf8(JSON.stringify(payload,null,2))};
+    if(cur&&cur.sha) body.sha=cur.sha;
+    return fetch(url,{method:"PUT",headers:syncHeaders(),body:JSON.stringify(body)});
+  }).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(){
+    try{localStorage.setItem("kai-fitness-sync-last",new Date().toISOString());}catch(e){}
+    syncing=false; syncMsg("同步成功，紀錄已上傳到私人倉庫。",true); if(!silent) toast("同步成功");
+    var el=document.getElementById("sync-last"); if(el) el.textContent="上次同步："+new Date().toLocaleString("zh-TW");
+  }).catch(function(e){ syncing=false; syncMsg("同步失敗（"+e.message+"）。檢查鑰匙權限與網路，紀錄仍存在手機裡。",false); });
+}
+function pullSync(){
+  if(!syncToken()){ syncMsg("先貼上 GitHub 鑰匙再還原。",false); return; }
+  syncMsg("下載中…",true);
+  fetch("https://api.github.com/repos/"+SYNC_REPO+"/contents/"+SYNC_PATH,{headers:syncHeaders()})
+  .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+  .then(function(cur){
+    var text=decodeURIComponent(escape(atob(cur.content.replace(/\n/g,""))));
+    var parsed=JSON.parse(text); var incoming=parsed&&parsed.data?parsed.data:parsed;
+    if(!incoming||!incoming.logs) throw new Error("格式不對");
+    data=normalize(incoming); try{localStorage.setItem(LS_KEY,JSON.stringify(data));}catch(e){}
+    viewDay=null; renderBackup(); toast("已從私人倉庫還原"); syncMsg("還原成功："+Object.keys(data.logs).length+" 天訓練。",true);
+  }).catch(function(e){ syncMsg("還原失敗（"+e.message+"）。",false); });
+}
+
 /* ============ 備份 ============ */
 function renderBackup(){
   var nLogs=Object.keys(data.logs).length;
@@ -917,6 +956,13 @@ function renderBackup(){
     '<div class="card"><h2>紀錄存在哪裡？</h2>'
     +'<p class="small" style="margin:0">這是公開網址版，<b>所有紀錄只存在這台手機的瀏覽器裡</b>（目前 '+nLogs+' 天訓練、'+data.body.length+' 筆身體紀錄）。'
     +'清瀏覽器快取、換手機、或用無痕模式打開，紀錄都會不見。建議每週匯出一次備份，存在手機檔案或雲端。</p></div>'
+    +'<div class="card"><h2>同步到私人倉庫</h2><p class="small muted" style="margin:0 0 12px">把紀錄上傳到你的私人 GitHub 倉庫 fitness-data，Muse 檢討時讀那邊。鑰匙只存在這台手機，不會出現在公開頁面程式裡。</p>'
+    +'<input id="sync-token" type="password" placeholder="貼上 GitHub 鑰匙（github_pat_ 開頭）" value="'+(syncToken()?"••••••••••••":"")+'" style="width:100%;min-height:48px;margin-bottom:10px">'
+    +'<label class="small" style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input type="checkbox" id="sync-auto" '+(syncAuto()?"checked":"")+'> 記錄後自動同步</label>'
+    +'<button class="ghostbtn" id="sync-push" style="width:100%;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:900;min-height:52px;margin-bottom:10px">立即同步上傳</button>'
+    +'<button class="ghostbtn" id="sync-pull" style="width:100%;min-height:48px">從私人倉庫還原（覆蓋目前紀錄）</button>'
+    +'<div id="sync-last" class="small muted" style="margin-top:10px">'+(function(){try{var t=localStorage.getItem("kai-fitness-sync-last");return t?"上次同步："+new Date(t).toLocaleString("zh-TW"):"尚未同步";}catch(e){return "";}})()+'</div>'
+    +'<div id="sync-msg" class="small" style="margin-top:6px"></div></div>'
     +'<div class="card"><h2>匯出備份</h2><p class="small muted" style="margin:0 0 12px">下載一個 JSON 檔，包含全部訓練、疼痛與 InBody 紀錄。</p>'
     +'<button class="ghostbtn" id="export-btn" style="width:100%;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:900;min-height:52px">匯出備份（JSON）</button></div>'
     +'<div class="card"><h2>匯入備份</h2><p class="small muted" style="margin:0 0 12px">換手機或清完快取後，選之前匯出的 JSON 檔還原。匯入會覆蓋目前的紀錄。</p>'
@@ -924,6 +970,10 @@ function renderBackup(){
     +'<div id="import-msg" class="small" style="margin-top:10px"></div></div>'
     +'<div class="card"><h2>清除全部紀錄</h2><p class="small muted" style="margin:0 0 12px">刪掉這台手機瀏覽器裡的全部紀錄，無法復原。先匯出備份再清。</p>'
     +'<button class="ghostbtn danger" id="clear-btn" style="width:100%;min-height:52px">清除全部紀錄</button></div>';
+  document.getElementById("sync-token").onchange=function(ev){ var v=ev.target.value.trim(); if(v&&v.indexOf("•")<0){ try{localStorage.setItem("kai-fitness-sync-token",v);}catch(e){} syncMsg("鑰匙已存在這台手機。",true);} };
+  document.getElementById("sync-auto").onchange=function(ev){ try{localStorage.setItem("kai-fitness-sync-auto",ev.target.checked?"1":"0");}catch(e){} if(ev.target.checked) scheduleSync(); };
+  document.getElementById("sync-push").onclick=function(){ var v=document.getElementById("sync-token").value.trim(); if(v&&v.indexOf("•")<0){ try{localStorage.setItem("kai-fitness-sync-token",v);}catch(e){} } pushSync(false); };
+  document.getElementById("sync-pull").onclick=function(){ var v=document.getElementById("sync-token").value.trim(); if(v&&v.indexOf("•")<0){ try{localStorage.setItem("kai-fitness-sync-token",v);}catch(e){} } pullSync(); };
   document.getElementById("export-btn").onclick=function(){
     var blob=new Blob([JSON.stringify({app:"kai-fitness",version:1,exportedAt:new Date().toISOString(),data:data},null,2)],
       {type:"application/json"});
