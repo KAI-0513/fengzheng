@@ -47,7 +47,10 @@ h1 .tag{color:var(--accent)}
 nav.tabs{position:sticky;top:0;z-index:30;background:var(--bg);
   padding:10px 0 8px;display:flex;gap:8px}
 nav.tabs button{flex:1;min-height:44px;white-space:nowrap;padding:0 2px;border:1px solid var(--line);background:var(--card);
-  border-radius:12px;font-weight:700;font-size:15px;color:var(--muted)}
+  border-radius:12px;font-weight:700;font-size:14px;color:var(--muted)}
+.weekswitch{display:flex;gap:6px;margin:12px 0 0}
+.weekswitch button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:900;font-size:13.5px;color:var(--muted);padding:0 2px}
+.weekswitch button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 nav.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 /* cards & blocks */
@@ -210,6 +213,7 @@ table.body th{color:var(--muted);font-size:13px}
   <nav class="tabs" id="tabs">
     <button data-tab="today" class="on">今日訓練</button>
     <button data-tab="plan">課表</button>
+    <button data-tab="ski">滑雪季前</button>
     <button data-tab="history">紀錄</button>
     <button data-tab="body">身體</button>
     <button data-tab="backup">備份</button>
@@ -350,6 +354,8 @@ function loadData(){
 function normalize(d){
   if(!d.logs||typeof d.logs!=="object") d.logs={};
   if(!Array.isArray(d.body)) d.body=[];
+  if(!d.ski||typeof d.ski!=="object") d.ski={logs:{}};
+  if(!d.ski.logs||typeof d.ski.logs!=="object") d.ski.logs={};
   if(!d.settings||typeof d.settings!=="object") d.settings={};
   if(!(d.settings.rest>0)) d.settings.rest=90;
   return d;
@@ -510,6 +516,10 @@ function renderToday(){
     return '<button data-day="'+dk+'" class="'+(viewDay===dk?"on":"")+'">'+DAYS[dk].name
       +'<small>週'+WEEK_CN[DAYS[dk].weekday]+(sched===dk?"・今天":"")+'</small></button>';
   }).join("")+'</div>';
+  if(sched&&todayKey()>="2026-12-14"&&todayKey()<="2027-01-20"){
+    h+='<div class="card"><h2>滑雪季前加強</h2><p class="small" style="margin:0 0 10px">今天有滑雪季前加強動作（加在 '+DAYS[viewDay].name+' 後面）。</p>'
+      +'<button class="ghostbtn" id="goto-ski" style="width:100%;font-weight:900">看今天的滑雪加強動作</button></div>';
+  }
   h+=safetyHTML();
   /* 確保今天有 log 可編輯（休息日選了課表也算） */
   log=todayLog(true); log.day=viewDay; ensureSets(log,viewDay);
@@ -530,6 +540,10 @@ function painRow(key,label,val){
     +'<div class="pv num" id="pv-'+key+'">'+val+'</div></div>';
 }
 function bindToday(log){
+  var gs=document.getElementById("goto-ski");
+  if(gs) gs.onclick=function(){ currentTab="ski"; skiDay=viewDay; skiWeek=skiCurrentWeek();
+    document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x.getAttribute("data-tab")==="ski");});
+    render(); };
   document.querySelectorAll(".dayswitch button").forEach(function(b){
     b.onclick=function(){ viewDay=b.getAttribute("data-day");
       var l=todayLog(true); l.day=viewDay; ensureSets(l,viewDay); saveData(); renderToday(); };
@@ -574,6 +588,224 @@ function renderPlan(){
     DAYS[dk].exercises.forEach(function(ex,i){ h+=exerciseHTML(ex,i,null,false); });
   });
   document.getElementById("view").innerHTML=h;
+}
+
+/* ============ 滑雪季前六週（2026/12/14 起，1/21 出發） ============ */
+var SKI_START="2026-12-14";
+var SKI_EX={
+ balance:{name:"單腳站平衡",rest:30,wLabel:"",rLabel:"秒",
+  cue:"站直、骨盆水平，支撐腳大拇指與腳跟三點踩穩，膝蓋微彎不要鎖死、跟腳尖同方向。想像頭頂往上拉長，臀部輕輕收緊幫忙穩住。旁邊有牆或扶手，晃了就扶，不要硬撐到扭傷。",
+  mistake:"骨盆一邊掉下來；膝蓋往內夾或鎖死；用腳踝一直晃硬撐、憋氣。"},
+ pallof:{name:"Pallof 抗旋轉推",rest:45,wLabel:"kg",rLabel:"下",
+  cue:"滑輪調胸口高度，側站、雙手握把手在胸前。肚子收緊、骨盆與肩膀朝前，慢慢把手往前推直，抵抗身體被拉轉的力，停 1 秒再收回。滑雪轉彎時核心就是這樣穩住上半身。",
+  mistake:"身體跟著轉過去；聳肩；腰往後凹；重量太重站不穩。"},
+ sideplank:{name:"側棒式（滑雪加強）",rest:45,wLabel:"",rLabel:"秒",
+  cue:"手肘在肩膀正下方，身體成一直線，屁股往前推不要往後掉，上方腳往前踩幫忙穩。撐不住就膝蓋跪地，姿勢對比撐久重要。左右邊都要做，弱邊先做。",
+  mistake:"屁股下沉或往後掉；聳肩；憋氣；腰痠就硬撐不休息。"},
+ glute:{name:"臀橋／臀推",rest:60,wLabel:"kg",rLabel:"下",
+  cue:"上背靠椅邊或躺地屈膝，腳跟踩穩、膝蓋跟腳尖同方向。用臀部把骨盆往上推，頂端夾臀停 1–2 秒，肋骨收好不要用腰往後凹代償。慢慢放下，臀部全程有感覺才對。",
+  mistake:"用腰往後凹頂上去（腰會痠）；膝蓋往內夾；推太快用彈的；腳放太遠變大腿後側主導。"},
+ bandwalk:{name:"彈力帶側走",rest:45,wLabel:"",rLabel:"步",
+  cue:"彈力帶套膝蓋上方或腳踝，半蹲、屁股往後坐一點、胸挺核心收。往側邊跨步，膝蓋全程跟腳尖同方向、不要內夾，腳掌踩穩再跨下一步。臀部外側痠是對的。",
+  mistake:"膝蓋往內夾；身體左右搖晃；站太直沒蹲；步伐太大骨盆晃。"},
+ slrdl:{name:"單腳羅馬尼亞式（徒手／輕啞鈴）",rest:60,wLabel:"kg",rLabel:"下",
+  cue:"扶牆或椅背，支撐腳膝蓋微彎，另一腳往後伸，身體像蹺蹺板從髖部折疊、背打直，幅度小就好（手到膝蓋附近即可）。用臀部把身體拉回站直。腰有任何拉扯感就縮小幅度或改做臀橋。",
+  mistake:"彎腰駝背往下摸地；骨盆翻開一邊高一邊低；支撐膝內夾；幅度太大硬拉。"},
+ legpress:{name:"腿推機（滑雪加強）",rest:120,wLabel:"kg",rLabel:"下",
+  cue:"腳跟踩穩踏板、腳放稍高一點，膝蓋跟腳尖同方向。想像把地板推開，推到膝蓋快直不要鎖死；回放慢慢彎到大腿約 90 度，腰和屁股不要離開椅背。滑雪大腿耐力主要靠這個累積。",
+  mistake:"膝蓋往內夾；屁股捲起離開椅背（放太深）；膝蓋鎖死；只用腳尖推。"},
+ split:{name:"分腿蹲（扶牆）",rest:90,wLabel:"kg",rLabel:"下",
+  cue:"前後腳站穩、軀幹直立，身體垂直往下蹲，前腳腳跟踩穩、膝蓋跟腳尖同方向，後腳腳尖點地幫平衡。下到前大腿約與地面平行前就停，左膝怪怪的就縮小深度。用前腳臀腿站起來。",
+  mistake:"前膝往內夾；身體往前撲彎腰；前腳跟浮起來；蹲太深膝蓋不適還硬撐。"},
+ bulgarian:{name:"保加利亞分腿蹲",rest:90,wLabel:"kg",rLabel:"下",
+  cue:"後腳背放在低椅或箱上，前腳往前站夠遠。軀幹微前傾但背打直，垂直往下蹲，前膝跟腳尖同方向、腳跟踩穩。用前腳臀部與大腿站起，頂端不要鎖膝。先徒手，穩了才拿輕啞鈴。",
+  mistake:"前膝內夾；站太近膝蓋壓力大又不穩；彎腰駝背；用後腳蹬地借力。"},
+ stepdown:{name:"低階梯離心下踏",rest:60,wLabel:"kg",rLabel:"下",
+  cue:"站低階梯或踏板邊緣，一腳慢慢往下點地（3 秒放下），支撐腳膝蓋跟腳尖同方向、骨盆水平，點到地輕觸就用支撐腳站回。練的是滑雪下坡時大腿煞車控制，慢比高重要。",
+  mistake:"膝蓋往內夾；骨盆一邊掉；直接掉下去沒控制；階梯太高膝蓋不適。"},
+ wallsit:{name:"靠牆靜蹲",rest:60,wLabel:"",rLabel:"秒",
+  cue:"背貼牆、腳往前站，慢慢滑下到大腿與地面約 45–60 度就好（不用蹲到 90 度，膝蓋比較保守）。膝蓋跟腳尖同方向、腳跟踩穩，呼吸保持，模擬滑雪長時間半蹲的耐力。",
+  mistake:"蹲太深膝蓋痛還硬撐；膝蓋往內夾；憋氣；腳跟浮起來。"},
+ ham1:{name:"單腳腿彎舉機",rest:60,wLabel:"kg",rLabel:"下",
+  cue:"骨盆壓好不要翹屁股，一腳用大腿後側把腳跟往屁股勾，頂端停 1 秒，慢慢放回。左右邊重量次數分開記，弱邊先做、次數以弱邊為準。",
+  mistake:"翹屁股塌腰代償；用甩的；放回太快；兩邊差太多還硬加重量。"},
+ calf1:{name:"單腳提踵（扶牆）",rest:45,wLabel:"kg",rLabel:"下",
+  cue:"扶牆保持平衡，前腳掌踩穩，慢慢踮到最高停 1 秒，慢慢放下。膝蓋微彎固定、不要彈。滑雪靴裡腳踝穩定靠小腿，左右邊都要練。",
+  mistake:"上下彈跳借力；範圍太小；身體前後晃；膝蓋鎖死。"},
+ lateral:{name:"側向跨步蹲",rest:60,wLabel:"kg",rLabel:"下",
+  cue:"往側邊跨一大步，跨出腳屁股往後坐蹲下、膝蓋跟腳尖同方向，另一腳打直腳掌貼地。臀部與大腿內側有感覺，用跨出腳推回站直。練滑雪左右換刃的側向力量。",
+  mistake:"膝蓋往內夾；彎腰駝背；跨太小沒蹲；腳跟浮起來。"}
+};
+/* 每週：days A/B/C 陣列 [動作id, 組數, 處方] */
+var SKI_WEEKS=[
+ {label:"第 1 週・適應",range:"12/14（一）–12/20（日）",focus:"先學動作、量保守，每組留 3–4 下力氣。腰膝有反應就記下來。",
+  A:[["balance",2,"每邊 30 秒・可扶牆"],["pallof",2,"每邊 8 下・輕重量"]],
+  B:[["glute",2,"12 下・徒手臀橋，頂端停 1 秒"],["bandwalk",2,"每邊 10 步"]],
+  C:[["legpress",3,"10–12 下"],["split",2,"每邊 6–8 下・徒手扶牆"],["wallsit",2,"30 秒・淺角度"],["ham1",2,"每邊 8 下・輕重量"],["calf1",2,"每邊 10 下・扶牆"]]},
+ {label:"第 2 週・建立",range:"12/21（一）–12/27（日）",focus:"平衡不扶牆、加下踏控制。次數先做到上限再加重。",
+  A:[["balance",2,"每邊 40 秒・不扶牆"],["pallof",2,"每邊 10 下"]],
+  B:[["glute",2,"12–15 下・頂端停 2 秒"],["slrdl",2,"每邊 6 下・徒手扶牆、小幅度"]],
+  C:[["legpress",3,"12 下"],["split",2,"每邊 8–10 下"],["stepdown",2,"每邊 6 下・低階梯、3 秒放下"],["wallsit",2,"40 秒"],["calf1",2,"每邊 12 下"]]},
+ {label:"第 3 週・漸進",range:"12/28（一）–1/3（日）",focus:"分腿蹲升級保加利亞式，臀推開始加輕重量。每組留約 2 下力氣。",
+  A:[["balance",2,"每邊 45 秒・慢慢轉頭"],["sideplank",2,"每邊 25–30 秒"]],
+  B:[["glute",3,"10–12 下・臀推加輕重量"],["bandwalk",2,"每邊 12 步"]],
+  C:[["legpress",3,"10–12 下・比上週重一點"],["bulgarian",2,"每邊 6–8 下・徒手或輕啞鈴"],["stepdown",2,"每邊 8 下"],["ham1",2,"每邊 10 下"],["wallsit",3,"40 秒"]]},
+ {label:"第 4 週・強化",range:"1/4（一）–1/10（日）",focus:"單腳力量與側向力量加強，靜蹲拉長。睡不好那天就維持不加重。",
+  A:[["balance",2,"每邊 45 秒・軟墊或閉眼 5 秒交替"],["pallof",2,"每邊 12 下"]],
+  B:[["glute",3,"12 下・臀推"],["slrdl",2,"每邊 8 下・輕啞鈴、扶牆"]],
+  C:[["legpress",3,"12 下"],["bulgarian",3,"每邊 8 下"],["lateral",2,"每邊 8 下"],["wallsit",3,"50 秒"],["calf1",3,"每邊 12 下"]]},
+ {label:"第 5 週・耐力高峰",range:"1/11（一）–1/17（日）",focus:"出發前最後一週加強：耐力拉滿但不做到力竭、不練到鐵腿好幾天。",
+  A:[["balance",2,"每邊 60 秒"],["sideplank",2,"每邊 35–40 秒"]],
+  B:[["glute",3,"12–15 下・臀推"],["bandwalk",3,"每邊 12 步"]],
+  C:[["legpress",3,"12–15 下・不力竭"],["bulgarian",3,"每邊 8–10 下"],["stepdown",3,"每邊 8 下・慢放"],["ham1",2,"每邊 12 下"],["wallsit",3,"60 秒"]]},
+ {label:"第 6 週・減量出發",range:"1/18（一）–1/20（三）練，1/21（四）出發",focus:"減量週：量減半、重量輕，目標是帶著新鮮的腿出發，不要練到痠痛。1/21 出發後不排訓練。",
+  A:[["balance",2,"每邊 30 秒・輕鬆"],["pallof",2,"每邊 8 下・輕重量"]],
+  B:[["glute",2,"10 下・輕重量"],["slrdl",1,"每邊 6 下・徒手"]],
+  C:[["legpress",2,"10 下・輕重量"],["split",2,"每邊 6 下・徒手"],["wallsit",2,"30 秒"],["calf1",1,"每邊 10 下"]]}
+];
+var SKI_DAY_NOTE={
+ A:"加在週一 A（胸肩三頭）課表後面，約 10 分鐘。時間緊時斜坡快走縮短到 5 分鐘或取代它，總時長維持約 60 分鐘。",
+ B:"加在週二 B（背二頭）課表後面，約 10 分鐘。時間緊時取代錘式彎舉，總時長維持約 60 分鐘。",
+ C:"週四 C（腿腹肌）滑雪加強版：取代高腳杯箱式深蹲與腿伸展機，死蟲／側棒式二選一保留，總時長維持約 60 分鐘。"
+};
+var skiWeek=null, skiDay=null;
+function skiCurrentWeek(){
+  var start=parseKey(SKI_START), now=new Date();
+  var diff=Math.floor((mondayOf(now)-mondayOf(start))/(7*864e5));
+  return Math.max(0,Math.min(5,diff));
+}
+function skiSessionDate(weekIdx,dayKey){
+  var d=parseKey(SKI_START);
+  var off={A:0,B:1,C:3}[dayKey];
+  if(weekIdx===5&&dayKey==="C") off=2; /* 第6週週四1/21出發，腿部課提前週三1/20 */
+  d.setDate(d.getDate()+weekIdx*7+off);
+  return dateKey(d);
+}
+function skiLog(dateK,create){
+  if(!data.ski||typeof data.ski!=="object") data.ski={logs:{}};
+  if(!data.ski.logs||typeof data.ski.logs!=="object") data.ski.logs={};
+  if(!data.ski.logs[dateK]&&create)
+    data.ski.logs[dateK]={sets:{},pain:{back:0,knee:0,backDays:0,kneeDays:0,note:""}};
+  var log=data.ski.logs[dateK]||null;
+  if(log){ if(!log.sets)log.sets={};
+    if(!log.pain)log.pain={back:0,knee:0,backDays:0,kneeDays:0,note:""}; }
+  return log;
+}
+function skiPainWarnHTML(p){
+  var over=[];
+  if((+p.backDays||0)>3) over.push("腰痛已持續 "+p.backDays+" 天");
+  if((+p.kneeDays||0)>3) over.push("左膝痛已持續 "+p.kneeDays+" 天");
+  if(!over.length) return "";
+  return '<div class="rule bad" style="margin-top:12px"><span class="ic">!</span><span><b>'
+    +esc(over.join("、"))+'（超過 3 天）</b>：代表量太大了，先降量——下次訓練減重、減組數，不要硬撐。'
+    +'若持續不退、加重或出現麻木，建議找原本的醫生或物理治療師確認。這裡不做診斷。</span></div>';
+}
+function skiLastPerformance(exId,beforeKey){
+  var keys=Object.keys((data.ski&&data.ski.logs)||{}).sort().reverse();
+  for(var i=0;i<keys.length;i++){
+    if(keys[i]>=beforeKey) continue;
+    var log=data.ski.logs[keys[i]];
+    if(log&&log.sets&&log.sets[exId]){
+      var done=log.sets[exId].filter(function(s){return s&&s.done&&(s.w||s.r);});
+      if(done.length) return {date:keys[i],sets:done};
+    }
+  }
+  return null;
+}
+function skiExerciseHTML(item,idx,log,dateK){
+  var ex=SKI_EX[item[0]], sets=item[1], presc=item[2];
+  var h='<div class="card ex"><div class="ex-head"><div class="ex-no num">'+(idx+1)+'</div>'
+    +'<div class="ex-title"><h3>'+esc(ex.name)+'</h3>'
+    +'<div class="ex-meta"><b>'+sets+' 組 × '+esc(presc)+'</b>'
+    +(ex.rest?'　休息約 '+ex.rest+' 秒':'')+'</div></div></div>'
+    +'<div class="cue"><b>姿勢與發力</b>　'+esc(ex.cue)+'</div>'
+    +'<details class="more"><summary>常見錯誤</summary><div class="mistake"><b>注意</b>　'+esc(ex.mistake)+'</div></details>';
+  var last=skiLastPerformance(item[0],dateK);
+  if(last) h+='<div class="lasttime">上次 '+fmtKey(last.date)+'：<b>'
+    +last.sets.map(function(s){return (s.w?s.w+(ex.wLabel||""):"")+(s.w&&s.r?"×":"")+(s.r?s.r+(ex.rLabel||""):"");}).join("、")+'</b></div>';
+  if(!Array.isArray(log.sets[item[0]])) log.sets[item[0]]=[];
+  while(log.sets[item[0]].length<sets) log.sets[item[0]].push({w:"",r:"",done:false});
+  h+='<div class="sets">';
+  for(var i=0;i<sets;i++){
+    var s=log.sets[item[0]][i]||{w:"",r:"",done:false};
+    h+='<div class="setrow'+(s.done?" finished":"")+'">'
+      +'<div class="sn">第 '+(i+1)+' 組</div>'
+      +'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" '
+      +'value="'+esc(s.w)+'" data-ski-ex="'+item[0]+'" data-set="'+i+'" data-f="w" aria-label="重量">'
+      +(ex.wLabel?'<label>'+ex.wLabel+'</label>':"")+'</div>'
+      +'<div class="field"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" '
+      +'value="'+esc(s.r)+'" data-ski-ex="'+item[0]+'" data-set="'+i+'" data-f="r" aria-label="次數或秒數">'
+      +(ex.rLabel?'<label>'+ex.rLabel+'</label>':"")+'</div>'
+      +'<button class="donebtn'+(s.done?" on":"")+'" data-ski-done="'+item[0]+'" data-set="'+i+'" '
+      +'aria-label="完成第 '+(i+1)+' 組">'+(s.done?"✓":"○")+'</button></div>';
+  }
+  return h+'</div></div>';
+}
+function renderSki(){
+  if(skiWeek===null) skiWeek=skiCurrentWeek();
+  if(!skiDay) skiDay=scheduledDay(new Date())||"A";
+  var wk=SKI_WEEKS[skiWeek], dateK=skiSessionDate(skiWeek,skiDay);
+  var log=skiLog(dateK,true);
+  var h='<div class="card"><h2>滑雪季前六週</h2>'
+    +'<p class="small" style="margin:0">2026/12/14 起六週，2027/1/21 出發去東京滑雪。維持週一、二、四三練，不加第四天、不排硬舉；'
+    +'加強腿、臀、核心與單腳平衡，逐週漸進，第 6 週減量。原有三練課表照常，這裡是加在對應日的加強動作。</p>'
+    +'<div class="rule warn"><span class="ic">!</span><span>腰或左膝痛<b>超過 3 天</b>＝量太大，先降量不要硬撐；訓練中出現麻、刺痛立刻停該動作。</span></div></div>';
+  h+='<div class="weekswitch">'+SKI_WEEKS.map(function(w,i){
+    return '<button data-ski-week="'+i+'" class="'+(skiWeek===i?"on":"")+'">第 '+(i+1)+' 週</button>';
+  }).join("")+'</div>';
+  h+='<div class="card"><h2>'+esc(wk.label)+'</h2>'
+    +'<p class="small" style="margin:0"><b>'+esc(wk.range)+'</b><br>'+esc(wk.focus)+'</p></div>';
+  h+='<div class="dayswitch">'+DAY_ORDER.map(function(dk){
+    var dkDate=skiSessionDate(skiWeek,dk);
+    return '<button data-ski-day="'+dk+'" class="'+(skiDay===dk?"on":"")+'">'+DAYS[dk].name
+      +'<small>週'+WEEK_CN[parseKey(dkDate).getDay()]+'・'+fmtKey(dkDate)+(dkDate===todayKey()?"・今天":"")+'</small></button>';
+  }).join("")+'</div>';
+  h+='<div class="notice">'+esc((skiWeek===5&&skiDay==="C")?"第 6 週週四 1/21 出發，腿部減量課提前到週三 1/20 練，輕量就好，不要練到痠痛。":SKI_DAY_NOTE[skiDay])+' 本日日期：'+dateK+' '+fmtKey(dateK)+'，紀錄存在這支手機瀏覽器。</div>';
+  wk[skiDay].forEach(function(item,i){ h+=skiExerciseHTML(item,i,log,dateK); });
+  var p=log.pain;
+  h+='<div class="card"><h2>腰膝不適反應</h2>'
+    +'<p class="small muted" style="margin:0">練完填：0＝完全沒事，10＝很痛；再填痛持續幾天。超過 3 天會跳降量提醒。</p>'
+    +painRow("back","腰",p.back||0).replace('data-pain="back"','data-ski-pain="back"').replace('id="pv-back"','id="pv-ski-back"')
+    +painRow("knee","左膝",p.knee||0).replace('data-pain="knee"','data-ski-pain="knee"').replace('id="pv-knee"','id="pv-ski-knee"')
+    +'<div class="formgrid">'
+    +'<div><span class="flabel">腰痛持續天數</span><input class="finput" type="number" inputmode="numeric" min="0" step="1" id="ski-back-days" value="'+esc(p.backDays||0)+'"></div>'
+    +'<div><span class="flabel">左膝痛持續天數</span><input class="finput" type="number" inputmode="numeric" min="0" step="1" id="ski-knee-days" value="'+esc(p.kneeDays||0)+'"></div>'
+    +'</div>'
+    +'<textarea id="ski-pain-note" style="margin-top:10px" placeholder="備註：哪個動作不舒服、睡眠、精神狀況…">'+esc(p.note||"")+'</textarea>'
+    +'<div id="ski-pain-warn">'+skiPainWarnHTML(p)+'</div></div>';
+  document.getElementById("view").innerHTML=h;
+  document.querySelectorAll("[data-ski-week]").forEach(function(b){
+    b.onclick=function(){ skiWeek=+b.getAttribute("data-ski-week"); renderSki(); window.scrollTo(0,0); };
+  });
+  document.querySelectorAll("[data-ski-day]").forEach(function(b){
+    b.onclick=function(){ skiDay=b.getAttribute("data-ski-day"); renderSki(); };
+  });
+  document.querySelectorAll("input[data-ski-ex]").forEach(function(inp){
+    inp.oninput=function(){
+      log.sets[inp.getAttribute("data-ski-ex")][+inp.getAttribute("data-set")][inp.getAttribute("data-f")]=inp.value;
+      saveData();
+    };
+  });
+  document.querySelectorAll("button[data-ski-done]").forEach(function(b){
+    b.onclick=function(){
+      var exId=b.getAttribute("data-ski-done"),i=+b.getAttribute("data-set");
+      var s=log.sets[exId][i]; s.done=!s.done; saveData();
+      if(s.done&&SKI_EX[exId].rest>0) startTimer(SKI_EX[exId].rest);
+      renderSki();
+    };
+  });
+  document.querySelectorAll("input[data-ski-pain]").forEach(function(inp){
+    inp.oninput=function(){ var k=inp.getAttribute("data-ski-pain");
+      log.pain[k]=+inp.value;
+      document.getElementById("pv-ski-"+k).textContent=inp.value; saveData(); };
+  });
+  [["ski-back-days","backDays"],["ski-knee-days","kneeDays"]].forEach(function(pair){
+    var el=document.getElementById(pair[0]);
+    el.oninput=function(){ log.pain[pair[1]]=+el.value||0; saveData();
+      document.getElementById("ski-pain-warn").innerHTML=skiPainWarnHTML(log.pain); };
+  });
+  var note=document.getElementById("ski-pain-note");
+  note.oninput=function(){ log.pain.note=note.value; saveData(); };
 }
 
 /* ============ 歷史紀錄 ============ */
@@ -819,6 +1051,7 @@ function initTimer(){
 function render(){
   if(currentTab==="today") renderToday();
   else if(currentTab==="plan") renderPlan();
+  else if(currentTab==="ski") renderSki();
   else if(currentTab==="history") renderHistory();
   else if(currentTab==="body") renderBody();
   else renderBackup();
