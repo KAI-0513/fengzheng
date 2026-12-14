@@ -191,6 +191,11 @@ table.body th{color:var(--muted);font-size:13px}
   background:var(--input);text-align:center;font-weight:700}
 .progress{height:6px;border-radius:3px;background:var(--chip);margin-top:10px;overflow:hidden}
 .progress i{display:block;height:100%;background:var(--accent);width:0%;transition:width .25s linear}
+#timer-collapse{min-width:48px!important}
+#timerbar.collapsed .presets,#timerbar.collapsed .progress,#timerbar.collapsed .timer-label,#timerbar.collapsed #timer-reset{display:none}
+#timerbar.collapsed #timer-clock{font-size:26px;min-width:72px}
+#timerbar.collapsed .timer-btns button{min-height:42px}
+body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 
 .restday{text-align:center;padding:28px 16px}
 .restday .big{font-size:26px;font-weight:900}
@@ -232,6 +237,7 @@ table.body th{color:var(--muted);font-size:13px}
       <div class="timer-btns">
         <button id="timer-toggle">開始</button>
         <button id="timer-reset" class="alt">重設</button>
+        <button id="timer-collapse" class="alt" aria-label="收合計時器">收合</button>
       </div>
     </div>
     <div class="presets" id="presets"></div>
@@ -1053,7 +1059,8 @@ function tick(){
   }
   drawTimer();
 }
-function startTimer(sec){
+function setTimerCollapsed(c){ var bar=document.getElementById("timerbar"); bar.classList.toggle("collapsed",c); document.body.classList.toggle("timer-collapsed",c); document.getElementById("timer-collapse").textContent=c?"展開":"收合"; try{localStorage.setItem("kai-fitness-timer-collapsed",c?"1":"0");}catch(e){} }
+function startTimer(sec){ setTimerCollapsed(false);
   if(sec>0){ timer.total=sec; data.settings.rest=sec; saveData(); }
   timer.left=timer.total;
   timer.endAt=Date.now()+timer.left*1000;
@@ -1089,6 +1096,8 @@ function initTimer(){
       drawTimer();
     }else startTimer(timer.total);
   };
+  document.getElementById("timer-collapse").onclick=function(){ setTimerCollapsed(!document.getElementById("timerbar").classList.contains("collapsed")); };
+  try{ if(localStorage.getItem("kai-fitness-timer-collapsed")==="1") setTimerCollapsed(true); }catch(e){}
   document.getElementById("timer-reset").onclick=function(){
     stopInterval(); timer.running=false; timer.left=timer.total;
     document.getElementById("timer-label").textContent="休息計時器｜打勾一組自動開始";
