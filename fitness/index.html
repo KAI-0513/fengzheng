@@ -270,8 +270,8 @@ var SWAPS={
 function warmupCount(ex){ return (ex.cardio||ex.core)?0:2; }
 var DAYS = {
   A:{ name:"A・胸肩三頭", weekday:1, focus:"胸、肩、三頭", exercises:[
-    {id:"a1",name:"槓鈴臥推（用保護架）",sets:4,reps:"8–12",rest:90,
-     cue:"先把保護桿調到胸口高度、兩邊上槓片夾。肩胛骨往後下壓貼住椅子，腳踩穩地面，屁股貼椅不要大拱腰（保護你的腰）。握距比肩略寬，槓慢慢下放到下胸、輕觸就推起，手肘約 45–75 度不要全開。重量記總重（含槓 20 公斤）。正式組前先用空槓和輕重量熱身 2 組。",
+    {id:"a1",name:"槓鈴臥推（用保護架）",sets:4,reps:"8–12",rest:90,wLabel:"槓片kg",
+     cue:"先把保護桿調到胸口高度、兩邊上槓片夾。肩胛骨往後下壓貼住椅子，腳踩穩地面，屁股貼椅不要大拱腰（保護你的腰）。握距比肩略寬，槓慢慢下放到下胸、輕觸就推起，手肘約 45–75 度不要全開。重量只記兩邊槓片總重，不含槓（不用換算）。正式組前先用空槓和輕重量熱身 2 組。",
      mistake:"沒架保護桿就練；槓下放太快用胸彈；手肘開到 90 度壓肩膀；屁股離開椅子、大拱腰借力；推不起來還硬撐不放保護桿。",
      link:"https://www.acefitness.org/certifiednewsarticle/2884/ace-sponsored-research-top-3-most-effective-chest-exercises/",linkName:"ACE 臥推研究與做法"},
     {id:"a2",name:"上斜啞鈴臥推",sets:4,reps:"10–12",rest:90,
@@ -514,7 +514,7 @@ function exerciseHTML(ex,idx,log,editable){
     for(var i=0;i<ex.sets+warmupCount(ex);i++){
       var s=log.sets[ex.id][i]||{w:"",r:"",done:false};
       var isWarm=i<warmupCount(ex);
-      var wLabel=ex.cardio?"分鐘":(ex.core?"":"kg");
+      var wLabel=ex.wLabel||(ex.cardio?"分鐘":(ex.core?"":"kg"));
       var rLabel=ex.cardio?"":(ex.core?"秒/下":"下");
       h+='<div class="setrow'+(s.done?" finished":"")+(isWarm?" warmup":"")+'">'
         +'<div class="sn">'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex)+1)+" 組")+'</div>'
