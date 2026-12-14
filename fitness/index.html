@@ -232,12 +232,13 @@ body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0
   </header>
 
   <nav class="tabs" id="tabs">
-    <button data-tab="today" class="on">今日訓練</button>
+    <button data-tab="today" class="on">今日</button>
+    <button data-tab="food">飲食</button>
     <button data-tab="plan">課表</button>
-    <button data-tab="ski">滑雪季前</button>
+    <button data-tab="ski">滑雪</button>
     <button data-tab="history">紀錄</button>
     <button data-tab="body">身體</button>
-    <button data-tab="backup">備份</button>
+    <button data-tab="settings">設定</button>
   </nav>
 
   <main id="view"></main>
@@ -650,7 +651,8 @@ function renderToday(){
   if(log&&log.day) viewDay=log.day;
   var hasProgress=log&&(log.done||Object.keys(log.sets||{}).some(function(k){return (log.sets[k]||[]).some(function(s){return s&&s.done;});}));
   var isRest=!sched&&!hasProgress;
-  var h=statsHTML();
+  var ft=foodTotals(todayKey());
+  var h='<p class="small muted" style="margin:12px 2px 0">本週完成 '+weekDoneCount(mondayOf(new Date()))+' / 3・連續全完成 '+streakWeeks()+' 週・今日蛋白質 '+ft.protein+' / 120 克（飲食分頁記錄）</p>';
   if(isRest){
     var nx=nextTraining(now);
     h+='<div class="card restday"><div class="big">今天休息</div>'
@@ -659,15 +661,10 @@ function renderToday(){
       +' '+DAYS[nx.day].name+'</b><br>睡眠只有 5–6 小時，休息日就好好睡，肌肉是休息時長的。</p>'
       +'<p class="small muted">想補練或提前練，點下面選課表就可以開始打卡。</p></div>';
   }
-  h+=foodHTML();
   h+='<div class="dayswitch">'+DAY_ORDER.map(function(dk){
     return '<button data-day="'+dk+'" class="'+(viewDay===dk?"on":"")+'">'+DAYS[dk].name
       +'<small>週'+WEEK_CN[weekdayOf(dk)]+(sched===dk?"・今天":"")+'</small></button>';
   }).join("")+'</div>';
-  if(sched&&todayKey()>="2026-12-14"&&todayKey()<="2027-01-20"){
-    h+='<button class="ghostbtn" id="goto-ski" style="width:100%;font-weight:900;margin-top:12px">滑雪季前加強（加在 '+DAYS[viewDay].name+' 後面）→</button>';
-  }
-  h+=safetyHTML();
   /* 確保今天有 log 可編輯（休息日選了課表也算） */
   log=todayLog(true); log.day=viewDay; ensureSets(log,viewDay);
   DAYS[viewDay].exercises.forEach(function(ex,i){ h+=exerciseHTML(ex,i,log,true); });
@@ -686,21 +683,23 @@ function painRow(key,label,val){
     +'<input type="range" min="0" max="10" step="1" value="'+val+'" data-pain="'+key+'" aria-label="'+label+'疼痛程度">'
     +'<div class="pv num" id="pv-'+key+'">'+val+'</div></div>';
 }
-function bindToday(log){
+function bindFood(){
   document.querySelectorAll("button[data-food]").forEach(function(b){
     b.onclick=function(){ var f=foodOf(todayKey()),k=b.getAttribute("data-food"),d=+b.getAttribute("data-d");
       if(k==="popsicle"&&d>0&&popsicleWeekCount()>=data.settings.popsicleQuota){
         if(!confirm("本週冰棒已吃 "+popsicleWeekCount()+" 支，達到配額 "+data.settings.popsicleQuota+" 支了。先吃雞胸肉或喝高蛋白，再決定要不要吃？按確定照樣記錄。")) return;
       }
-      f[k]=Math.max(0,(f[k]||0)+d); saveData(); renderToday(); };
+      f[k]=Math.max(0,(f[k]||0)+d); saveData(); render(); };
   });
   document.querySelectorAll("button[data-whey-toggle]").forEach(function(b){
-    b.onclick=function(){ var f=foodOf(todayKey()); f.wheyDrank=!f.wheyDrank; saveData(); renderToday(); };
+    b.onclick=function(){ var f=foodOf(todayKey()); f.wheyDrank=!f.wheyDrank; saveData(); render(); };
   });
   var pq=document.getElementById("popsicle-quota");
-  if(pq) pq.onchange=function(){ data.settings.popsicleQuota=Math.max(0,Math.round(+pq.value||0)); saveData(); renderToday(); };
+  if(pq) pq.onchange=function(){ data.settings.popsicleQuota=Math.max(0,Math.round(+pq.value||0)); saveData(); render(); };
   var wp=document.getElementById("whey-protein");
-  if(wp) wp.onchange=function(){ var f=foodOf(todayKey()); f.wheyProtein=Math.max(0,+wp.value||0); saveData(); renderToday(); };
+  if(wp) wp.onchange=function(){ var f=foodOf(todayKey()); f.wheyProtein=Math.max(0,+wp.value||0); saveData(); render(); };
+}
+function bindToday(log){
   var gs=document.getElementById("goto-ski");
   if(gs) gs.onclick=function(){ currentTab="ski"; skiDay=viewDay; skiWeek=skiCurrentWeek();
     document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x.getAttribute("data-tab")==="ski");});
@@ -759,11 +758,15 @@ function bindToday(log){
   };
 }
 /* ============ 課表頁 ============ */
-function renderPlan(){
-  var h='<div class="card"><h2>訓練星期設定</h2><p class="small muted" style="margin:0 0 10px">選 A／B／C 各排星期幾，首頁與本週完成會跟著改。提醒排程不會自動改，改了星期要跟助理說一聲。</p>'
+function renderFood(){
+  document.getElementById("view").innerHTML=statsHTML()+foodHTML();
+  bindFood();
+}
+function weekdaySettingsHTML(){
+  return '<div class="card"><h2>訓練星期設定</h2><p class="small muted" style="margin:0 0 10px">選 A／B／C 各排星期幾，首頁與本週完成會跟著改。提醒排程不會自動改，改了星期要跟助理說一聲。</p>'
     +DAY_ORDER.map(function(dk){
       return '<div class="foodrow"><b>'+DAYS[dk].name+'</b><select data-weekday="'+dk+'" style="min-height:44px;border-radius:10px;padding:0 10px;font-weight:700">'
-      +[1,2,3,4,5,6,0].map(function(w){return '<option value="'+w+'"'+(weekdayOf(dk)===w?' selected':'')+'>週'+WEEK_CN[w]+'</option>';}).join('')
+      +[1,2,3,4,5,6,0].map(function(w){return '<option value="'+w+'"'+(((data.settings.weekdays||{})[dk])===w?' selected':'')+'>週'+WEEK_CN[w]+'</option>';}).join('')
       +'</select></div>';}).join('')
     +'<p class="small muted" style="margin:12px 0 0">本週臨時調整（只影響這一週，下週自動恢復固定排法）：</p>'
     +DAY_ORDER.map(function(dk){
@@ -771,8 +774,32 @@ function renderPlan(){
       return '<div class="foodrow"><b>'+DAYS[dk].name+' 本週</b><select data-week-override="'+dk+'" style="min-height:44px;border-radius:10px;padding:0 10px;font-weight:700">'
       +'<option value=""'+(cur==null?' selected':'')+'>照固定排法（週'+WEEK_CN[(data.settings.weekdays||{})[dk]]+'）</option>'
       +[1,2,3,4,5,6,0].map(function(w){return '<option value="'+w+'"'+(cur===w?' selected':'')+'>改週'+WEEK_CN[w]+'</option>';}).join('')
-      +'</select></div>';}).join('')+'</div>'
-    +'<div class="card"><h2>三練課表（先穩定再加第四天）</h2>'
+      +'</select></div>';}).join('')+'</div>';
+}
+function bindWeekdaySettings(){
+  document.querySelectorAll("select[data-week-override]").forEach(function(sel){
+    sel.onchange=function(){ var dk=sel.getAttribute("data-week-override");
+      if(!data.settings.weekOverride||data.settings.weekOverride.week!==dateKey(mondayOf(new Date())))
+        data.settings.weekOverride={week:dateKey(mondayOf(new Date())),map:{}};
+      if(sel.value==="") delete data.settings.weekOverride.map[dk];
+      else data.settings.weekOverride.map[dk]=+sel.value;
+      saveData(); viewDay=null;
+      toast(sel.value===""?DAYS[dk].name+" 本週照固定排法":DAYS[dk].name+" 本週改週"+WEEK_CN[+sel.value]);
+      renderSettings(); };
+  });
+  document.querySelectorAll("select[data-weekday]").forEach(function(sel){
+    sel.onchange=function(){ var dk=sel.getAttribute("data-weekday"), w=+sel.value;
+      var clash=DAY_ORDER.filter(function(k){return k!==dk&&(data.settings.weekdays||{})[k]===w;});
+      if(clash.length){ toast("週"+WEEK_CN[w]+"已經排了 "+DAYS[clash[0]].name+"，先把那天改走"); renderSettings(); return; }
+      data.settings.weekdays[dk]=w; saveData(); viewDay=null; toast(DAYS[dk].name+" 改到週"+WEEK_CN[w]); renderSettings(); };
+  });
+}
+function renderSettings(){
+  document.getElementById("view").innerHTML=weekdaySettingsHTML()+backupHTML();
+  bindWeekdaySettings(); bindBackup();
+}
+function renderPlan(){
+  var h='<div class="card"><h2>三練課表（先穩定再加第四天）</h2>'
     +'<p class="small" style="margin:0">'+DAY_ORDER.map(function(dk){return '週'+WEEK_CN[weekdayOf(dk)]+' '+DAYS[dk].name;}).join('・')+'，每次約 60 分鐘。'
     +'熱身：飛輪或快走 5 分鐘＋輕重量暖身組。前 2 週每組留 3–4 下力氣，第 3–4 週留 2 下；'
     +'次數先做到上限，再加重。蛋白質每天約 120 克，肌酸照常吃，乳清練完或早餐喝一杯。</p>'
@@ -783,22 +810,7 @@ function renderPlan(){
     DAYS[dk].exercises.forEach(function(ex,i){ h+=exerciseHTML(ex,i,null,false); });
   });
   document.getElementById("view").innerHTML=h;
-  document.querySelectorAll("select[data-week-override]").forEach(function(sel){
-    sel.onchange=function(){ var dk=sel.getAttribute("data-week-override");
-      if(!data.settings.weekOverride||data.settings.weekOverride.week!==dateKey(mondayOf(new Date())))
-        data.settings.weekOverride={week:dateKey(mondayOf(new Date())),map:{}};
-      if(sel.value==="") delete data.settings.weekOverride.map[dk];
-      else data.settings.weekOverride.map[dk]=+sel.value;
-      saveData(); viewDay=null;
-      toast(sel.value===""?DAYS[dk].name+" 本週照固定排法":DAYS[dk].name+" 本週改週"+WEEK_CN[+sel.value]);
-      renderPlan(); };
-  });
-  document.querySelectorAll("select[data-weekday]").forEach(function(sel){
-    sel.onchange=function(){ var dk=sel.getAttribute("data-weekday"), w=+sel.value;
-      var clash=DAY_ORDER.filter(function(k){return k!==dk&&weekdayOf(k)===w;});
-      if(clash.length){ toast("週"+WEEK_CN[w]+"已經排了 "+DAYS[clash[0]].name+"，先把那天改走"); renderPlan(); return; }
-      data.settings.weekdays[dk]=w; saveData(); viewDay=null; toast(DAYS[dk].name+" 改到週"+WEEK_CN[w]); renderPlan(); };
-  });
+
 }
 
 /* ============ 滑雪季前六週（2026/12/14 起，1/21 出發） ============ */
@@ -1227,14 +1239,14 @@ function pullSync(){
     var parsed=JSON.parse(text); var incoming=parsed&&parsed.data?parsed.data:parsed;
     if(!incoming||!incoming.logs) throw new Error("格式不對");
     data=normalize(incoming); try{localStorage.setItem(LS_KEY,JSON.stringify(data));}catch(e){}
-    viewDay=null; renderBackup(); toast("已從私人倉庫還原"); syncMsg("還原成功："+Object.keys(data.logs).length+" 天訓練。",true);
+    viewDay=null; renderSettings(); toast("已從私人倉庫還原"); syncMsg("還原成功："+Object.keys(data.logs).length+" 天訓練。",true);
   }).catch(function(e){ syncMsg("還原失敗（"+e.message+"）。",false); });
 }
 
 /* ============ 備份 ============ */
-function renderBackup(){
+function backupHTML(){
   var nLogs=Object.keys(data.logs).length;
-  document.getElementById("view").innerHTML=
+  return
     '<div class="card"><h2>紀錄存在哪裡？</h2>'
     +'<p class="small" style="margin:0">這是公開網址版，<b>所有紀錄只存在這台手機的瀏覽器裡</b>（目前 '+nLogs+' 天訓練、'+data.body.length+' 筆身體紀錄）。'
     +'清瀏覽器快取、換手機、或用無痕模式打開，紀錄都會不見。建議每週匯出一次備份，存在手機檔案或雲端。</p></div>'
@@ -1252,6 +1264,8 @@ function renderBackup(){
     +'<div id="import-msg" class="small" style="margin-top:10px"></div></div>'
     +'<div class="card"><h2>清除全部紀錄</h2><p class="small muted" style="margin:0 0 12px">刪掉這台手機瀏覽器裡的全部紀錄，無法復原。先匯出備份再清。</p>'
     +'<button class="ghostbtn danger" id="clear-btn" style="width:100%;min-height:52px">清除全部紀錄</button></div>';
+}
+function bindBackup(){
   document.getElementById("sync-token").onchange=function(ev){ var v=ev.target.value.trim(); if(v&&v.indexOf("•")<0){ try{localStorage.setItem("kai-fitness-sync-token",v);}catch(e){} syncMsg("鑰匙已存在這台手機。",true);} };
   document.getElementById("sync-auto").onchange=function(ev){ try{localStorage.setItem("kai-fitness-sync-auto",ev.target.checked?"1":"0");}catch(e){} if(ev.target.checked) scheduleSync(); };
   document.getElementById("sync-push").onclick=function(){ var v=document.getElementById("sync-token").value.trim(); if(v&&v.indexOf("•")<0){ try{localStorage.setItem("kai-fitness-sync-token",v);}catch(e){} } pushSync(false); };
@@ -1287,7 +1301,7 @@ function renderBackup(){
   var clearBtn=document.getElementById("clear-btn");
   clearBtn.onclick=function(){
     if(confirm("確定清除全部紀錄嗎？訓練、飲食、身體紀錄都會刪掉，無法復原。")){
-      data=normalize({}); saveData(); viewDay=null; renderBackup(); toast("全部紀錄已清除");
+      data=normalize({}); saveData(); viewDay=null; renderSettings(); toast("全部紀錄已清除");
     }
   };
 }
@@ -1389,11 +1403,12 @@ function initTimer(){
 /* ============ 分頁與啟動 ============ */
 function render(){
   if(currentTab==="today") renderToday();
+  else if(currentTab==="food") renderFood();
   else if(currentTab==="plan") renderPlan();
   else if(currentTab==="ski") renderSki();
   else if(currentTab==="history") renderHistory();
   else if(currentTab==="body") renderBody();
-  else renderBackup();
+  else renderSettings();
   window.scrollTo(0,0);
 }
 document.querySelectorAll("#tabs button").forEach(function(b){
