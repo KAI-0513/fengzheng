@@ -1037,12 +1037,7 @@ function inbodyHTML(){
   if(last&&last.score) h+='<p class="small" style="margin:10px 0 0"><b>最新 '+last.date+'：評分 '+last.score+'</b>・體脂肪重 '+last.fatKg+'kg・BMI '+last.bmi
     +'・腰臀圍比 '+last.whr+'・內臟脂肪級別 '+last.visceral+'・基礎代謝 '+last.bmr+'kcal・SMI '+last.smi+'<br>'
     +'部位別肌肉：'+esc(last.segMuscle)+'<br>部位別脂肪：'+esc(last.segFat)+'<br>'+esc(last.target)+'</p>';
-  h+='<div class="formgrid" style="margin-top:12px">'
-   +'<div><label class="flabel">日期</label><input class="finput" id="ib-date" type="date" value="'+todayKey()+'"></div>'
-   +'<div><label class="flabel">體重 kg</label><input class="finput" id="ib-weight" type="number" inputmode="decimal" step="0.1"></div>'
-   +'<div><label class="flabel">骨骼肌 kg</label><input class="finput" id="ib-muscle" type="number" inputmode="decimal" step="0.1"></div>'
-   +'<div><label class="flabel">體脂率 %</label><input class="finput" id="ib-fat" type="number" inputmode="decimal" step="0.1"></div></div>'
-   +'<button class="ghostbtn" id="ib-add" style="width:100%;margin-top:10px;font-weight:900">新增 InBody 紀錄</button></div>';
+  h+='<p class="small muted" style="margin:10px 0 0">之後量完 InBody 直接傳照片給我，我幫你輸入，不用自己填。</p></div>';
   return h;
 }
 function renderHistory(){
