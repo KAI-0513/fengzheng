@@ -599,8 +599,13 @@ function bindToday(log){
   document.querySelectorAll("button[data-done]").forEach(function(b){
     b.onclick=function(){
       var exId=b.getAttribute("data-done"),i=+b.getAttribute("data-set");
-      var s=log.sets[exId][i]; s.done=!s.done; saveData();
+      var s=log.sets[exId][i];
       var ex=null; DAYS[viewDay].exercises.forEach(function(e){if(e.id===exId)ex=e;});
+      if(!s.done){
+        var needW=ex&&!ex.core, needR=ex&&!ex.cardio;
+        if((needW&&!(+s.w>0))||(needR&&!(+s.r>0))){ toast("先輸入重量和下數，再打勾"); return; }
+      }
+      s.done=!s.done; saveData();
       if(s.done&&ex&&ex.rest>0) startTimer(ex.rest);
       renderToday();
     };
@@ -852,7 +857,12 @@ function renderSki(){
   document.querySelectorAll("button[data-ski-done]").forEach(function(b){
     b.onclick=function(){
       var exId=b.getAttribute("data-ski-done"),i=+b.getAttribute("data-set");
-      var s=log.sets[exId][i]; s.done=!s.done; saveData();
+      var s=log.sets[exId][i];
+      if(!s.done){
+        var sx=SKI_EX[exId];
+        if((sx.wLabel&&!(+s.w>0))||(sx.rLabel&&!(+s.r>0))){ toast("先輸入重量和下數，再打勾"); return; }
+      }
+      s.done=!s.done; saveData();
       if(s.done&&SKI_EX[exId].rest>0) startTimer(SKI_EX[exId].rest);
       renderSki();
     };
@@ -1117,7 +1127,7 @@ function tick(){
   drawTimer();
 }
 function setTimerCollapsed(c){ var bar=document.getElementById("timerbar"); bar.classList.toggle("collapsed",c); document.body.classList.toggle("timer-collapsed",c); document.getElementById("timer-collapse").textContent=c?"展開":"收合"; try{localStorage.setItem("kai-fitness-timer-collapsed",c?"1":"0");}catch(e){} }
-function startTimer(sec){ setTimerCollapsed(false);
+function startTimer(sec){
   if(sec>0){ timer.total=sec; data.settings.rest=sec; saveData(); }
   timer.left=timer.total;
   timer.endAt=Date.now()+timer.left*1000;
