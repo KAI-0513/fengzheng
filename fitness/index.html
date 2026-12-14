@@ -165,12 +165,13 @@ textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:v
   background:var(--input);padding:6px 12px;font-size:16px;font-weight:700}
 
 /* lists */
+.show-del .delbtn{display:inline-flex;align-items:center}
 .hist-item{border-top:1px solid var(--line);padding:12px 0}
 .hist-item:first-of-type{border-top:none}
 .hist-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .hist-head .d{font-weight:900}
 .hist-head .sp{flex:1}
-.delbtn{min-height:40px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);
+.delbtn{display:none;min-height:40px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);
   background:var(--input);color:var(--bad);font-weight:700;font-size:13.5px}
 .hist-detail{font-size:14px;color:var(--muted);margin-top:6px;white-space:pre-line}
 .empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:15px}
@@ -1031,7 +1032,7 @@ function inbodyHTML(){
   var h='<div class="card"><h2>InBody 歷史</h2>'
    +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;text-align:center">'
    +'<tr style="color:var(--muted)"><th style="padding:6px">日期</th><th>體重kg</th><th>骨骼肌kg</th><th>體脂率%</th><th></th></tr>'
-   +rows.map(function(r){return '<tr style="border-top:1px solid var(--line)"><td style="padding:8px 4px">'+r.date+'</td><td><b>'+r.weight+'</b></td><td>'+r.muscle+'</td><td>'+r.fatPct+'</td>'
+   +rows.map(function(r){return '<tr data-swipe="1" style="border-top:1px solid var(--line)"><td style="padding:8px 4px">'+r.date+'</td><td><b>'+r.weight+'</b></td><td>'+r.muscle+'</td><td>'+r.fatPct+'</td>'
      +'<td><button class="delbtn" data-del-inbody="'+r.date+'">刪除</button></td></tr>';}).join('')
    +'</table></div>';
   if(last&&last.score) h+='<p class="small" style="margin:10px 0 0"><b>最新 '+last.date+'：評分 '+last.score+'</b>・體脂肪重 '+last.fatKg+'kg・BMI '+last.bmi
@@ -1040,10 +1041,21 @@ function inbodyHTML(){
   h+='<p class="small muted" style="margin:10px 0 0">之後量完 InBody 直接傳照片給我，我幫你輸入，不用自己填。</p></div>';
   return h;
 }
+function bindSwipe(){
+  document.querySelectorAll("[data-swipe]").forEach(function(el){
+    var x0=null;
+    el.addEventListener("touchstart",function(e){ x0=e.touches[0].clientX; },{passive:true});
+    el.addEventListener("touchend",function(e){
+      if(x0==null) return;
+      var dx=e.changedTouches[0].clientX-x0; x0=null;
+      if(Math.abs(dx)>50) el.classList.toggle("show-del",dx<0);
+    },{passive:true});
+  });
+}
 function renderHistory(){
   var keys=Object.keys(data.logs).sort().reverse();
   var h=inbodyHTML()+'<div class="card"><h2>訓練歷史</h2>'
-    +'<p class="small muted" style="margin:0">本週完成 '+weekDoneCount(mondayOf(new Date()))+' / 3，連續全完成 '+streakWeeks()+' 週。</p>';
+    +'<p class="small muted" style="margin:0">紀錄往左或右滑才會出現刪除。 本週完成 '+weekDoneCount(mondayOf(new Date()))+' / 3，連續全完成 '+streakWeeks()+' 週。</p>';
   if(!keys.length) h+='<div class="empty">還沒有紀錄。去「今日訓練」完成第一練吧。</div>';
   keys.forEach(function(k){
     var log=data.logs[k]; if(!log) return;
@@ -1071,6 +1083,7 @@ function renderHistory(){
   });
   h+='</div>';
   document.getElementById("view").innerHTML=h;
+  bindSwipe();
   document.querySelectorAll("[data-del-inbody]").forEach(function(b){
     b.onclick=function(){ var d=b.getAttribute("data-del-inbody");
       if(confirm("確定刪除 "+d+" 的 InBody 紀錄嗎？刪了無法復原。")){
@@ -1127,7 +1140,7 @@ function renderBody(){
         var good=goodUp?d>0:d<0;
         return ' <span class="'+(good?"diff-up":"diff-down")+'">('+(d>0?"+":"")+d+')</span>';
       }
-      h+='<tr><td>'+esc(r.date)+'</td>'
+      h+='<tr data-swipe="1"><td>'+esc(r.date)+'</td>'
         +'<td>'+cell(r.weight,"kg")+diff(r.weight,prev&&prev.weight,false)+'</td>'
         +'<td>'+cell(r.fat,"%")+diff(r.fat,prev&&prev.fat,false)+'</td>'
         +'<td>'+cell(r.muscle,"kg")+diff(r.muscle,prev&&prev.muscle,true)+'</td>'
@@ -1147,6 +1160,7 @@ function renderBody(){
     data.body.push({date:date,weight:w||null,fat:f||null,muscle:m||null});
     saveData(); renderBody(); toast("已記錄 "+date);
   };
+  bindSwipe();
   document.querySelectorAll("[data-del-body]").forEach(function(b){
     b.onclick=function(){
       var d=b.getAttribute("data-del-body");
