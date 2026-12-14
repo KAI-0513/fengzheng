@@ -652,7 +652,7 @@ function renderToday(){
   var hasProgress=log&&(log.done||Object.keys(log.sets||{}).some(function(k){return (log.sets[k]||[]).some(function(s){return s&&s.done;});}));
   var isRest=!sched&&!hasProgress;
   var ft=foodTotals(todayKey());
-  var h='<p class="small muted" style="margin:12px 2px 0">本週完成 '+weekDoneCount(mondayOf(new Date()))+' / 3・連續全完成 '+streakWeeks()+' 週・今日蛋白質 '+ft.protein+' / 120 克（飲食分頁記錄）</p>';
+  var h='<p class="small muted" style="margin:12px 2px 0">本週完成 '+weekDoneCount(mondayOf(new Date()))+' / 3・連續全完成 '+streakWeeks()+' 週・蛋白質 '+ft.protein+'/120克</p>';
   if(isRest){
     var nx=nextTraining(now);
     h+='<div class="card restday"><div class="big">今天休息</div>'
@@ -1246,8 +1246,7 @@ function pullSync(){
 /* ============ 備份 ============ */
 function backupHTML(){
   var nLogs=Object.keys(data.logs).length;
-  return
-    '<div class="card"><h2>紀錄存在哪裡？</h2>'
+  return '<div class="card"><h2>紀錄存在哪裡？</h2>'
     +'<p class="small" style="margin:0">這是公開網址版，<b>所有紀錄只存在這台手機的瀏覽器裡</b>（目前 '+nLogs+' 天訓練、'+data.body.length+' 筆身體紀錄）。'
     +'清瀏覽器快取、換手機、或用無痕模式打開，紀錄都會不見。建議每週匯出一次備份，存在手機檔案或雲端。</p></div>'
     +'<div class="card"><h2>同步到私人倉庫</h2><p class="small muted" style="margin:0 0 12px">把紀錄上傳到你的私人 GitHub 倉庫 fitness-data，Muse 檢討時讀那邊。鑰匙只存在這台手機，不會出現在公開頁面程式裡。</p>'
