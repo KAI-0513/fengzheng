@@ -66,8 +66,8 @@ nav.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)
 
 /* stats row */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center;box-shadow:var(--shadow)}
-.stat .v{font-size:30px;font-weight:700;line-height:1.1}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 6px;text-align:center;box-shadow:var(--shadow)}
+.stat .v{font-size:24px;font-weight:700;line-height:1.1}
 .stat .v small{font-size:15px;color:var(--muted)}
 .stat .k{font-size:13px;color:var(--muted);font-weight:700;margin-top:2px}
 .weekdots{display:flex;justify-content:center;gap:6px;margin-top:6px}
@@ -111,6 +111,8 @@ details.more[open] summary::after{content:"▴"}
 /* set rows */
 .sets{margin-top:12px;display:flex;flex-direction:column;gap:8px}
 .cardiorow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.cardiorow .field input{padding:6px 46px 6px 8px;text-align:left}
+.setrow.cardio{grid-template-columns:52px 1fr 52px}
 .setrow{display:grid;grid-template-columns:52px 1fr 1fr 52px;gap:8px;align-items:center}
 .setrow .sn{font-weight:900;color:var(--muted);font-size:14px;text-align:center}
 .field{position:relative}
@@ -211,6 +213,8 @@ body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0
   font-weight:700;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
 @media (min-width:640px){ h1{font-size:36px} .cardiorow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.cardiorow .field input{padding:6px 46px 6px 8px;text-align:left}
+.setrow.cardio{grid-template-columns:52px 1fr 52px}
 .setrow{grid-template-columns:64px 1fr 1fr 64px} }
 </style>
 </head>
@@ -219,7 +223,7 @@ body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">週一 A 胸肩三頭・週二 B 背二頭・週四 C 腿腹肌｜每次約 60 分鐘</div>
+    <div class="sub">每次約 60 分鐘・先加次數到上限，再加重</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -518,8 +522,8 @@ function statsHTML(){
   }).join("");
   return '<div class="stats">'
     +'<div class="stat"><div class="v num">'+done+'<small> / 3</small></div><div class="k">本週完成</div><div class="weekdots">'+dots+'</div></div>'
-    +'<div class="stat"><div class="v num">'+streakWeeks()+'<small> 週</small></div><div class="k">連續全完成</div><div class="k" style="margin-top:8px">每週 3 練全到</div></div>'
-    +'<div class="stat"><div class="v num">120<small> 克</small></div><div class="k">今日蛋白質目標</div><div class="k" style="margin-top:8px">雞胸＋乳清別放著</div></div>'
+    +'<div class="stat"><div class="v num">'+streakWeeks()+'<small> 週</small></div><div class="k">連續全完成</div></div>'
+    +'<div class="stat"><div class="v num">120<small> 克</small></div><div class="k">蛋白質目標</div></div>'
     +'</div>';
 }
 function safetyHTML(){
@@ -527,11 +531,11 @@ function safetyHTML(){
   var rir = wk<=2 ? "現在是第 "+wk+" 週（適應期）：每組留 3–4 下的力氣，不要做到力竭。"
         : wk<=4 ? "現在是第 "+wk+" 週：每組留約 2 下的力氣。"
         : "現在是第 "+wk+" 週：維持每組留約 2 下，次數先做到上限、再加重。";
-  return '<div class="card"><h2>今天的強度與安全規則</h2>'
+  return '<details class="card more" style="margin-top:12px"><summary>今天的強度與安全規則（第 '+wk+' 週）</summary>'
     +'<p style="margin:0" class="small"><b>'+esc(rir)+'</b> 先加次數到上限，再加重。熱身：飛輪或快走 5 分鐘＋第一個動作 1–2 組輕重量暖身。</p>'
     +'<div class="rule warn"><span class="ic">!</span><span><b>腰或膝蓋痛超過 3 天</b>＝量太大了，下次訓練減重、減組數，不要硬撐。</span></div>'
     +'<div class="rule bad"><span class="ic">✕</span><span>訓練中腰、臀或腿出現<b>麻、刺痛</b>：立刻停該動作，不要硬撐；若持續或反覆出現，找醫生或物理治療師確認。今天課表不排硬舉、俯身划船、槓鈴深蹲、仰臥起坐。</span></div>'
-    +'</div>';
+    +'</details>';
 }
 function exerciseHTML(ex,idx,log,editable){
   var swapName=(editable&&log&&log.swaps&&log.swaps[ex.id])?log.swaps[ex.id]:"";
@@ -566,19 +570,19 @@ function exerciseHTML(ex,idx,log,editable){
       var isWarm=i<warmupCount(ex,idx,log);
       var wLabel=ex.cardio?"分鐘":(ex.core?"":(modeOf(ex,log)==="separate"?"單邊kg":(ex.id==="a1"?"槓片總kg":"總重kg")));
       var rLabel=ex.cardio?"":(ex.core?"秒/下":"下");
-      h+='<div class="setrow'+(s.done?" finished":"")+(isWarm?" warmup":"")+'">'
+      h+='<div class="setrow'+(ex.cardio?" cardio":"")+(s.done?" finished":"")+(isWarm?" warmup":"")+'">'
         +'<div class="sn">'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組")+'</div>'
         +'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" '
         +'value="'+esc(s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="w" aria-label="重量">'
         +(wLabel?'<label>'+wLabel+'</label>':"")+'</div>'
-        +'<div class="field"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" '
+        +(ex.cardio?'':'<div class="field"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" '
         +'value="'+esc(s.r)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="r" aria-label="次數">'
-        +(rLabel?'<label>'+rLabel+'</label>':"")+'</div>'
+        +(rLabel?'<label>'+rLabel+'</label>':"")+'</div>')
         +'<button class="donebtn'+(s.done?" on":"")+'" data-done="'+ex.id+'" data-set="'+i+'" '
         +'aria-label="完成'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組")+'">'+(s.done?"✓":"○")+'</button></div>';
       if(ex.cardio){
         h+='<div class="cardiorow">'
-        +[['incline','坡度%'],['speed','速度km/h'],['kcal','卡路里']].map(function(f){
+        +[['incline','坡度%'],['speed','km/h'],['kcal','卡路里']].map(function(f){
           return '<div class="field"><input inputmode="decimal" type="number" min="0" step="0.1" placeholder="—" value="'+esc(s[f[0]]||"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="'+f[0]+'" aria-label="'+f[1]+'"><label>'+f[1]+'</label></div>';
         }).join('')+'</div>';
       }
@@ -608,8 +612,7 @@ function renderToday(){
       +'<small>週'+WEEK_CN[DAYS[dk].weekday]+(sched===dk?"・今天":"")+'</small></button>';
   }).join("")+'</div>';
   if(sched&&todayKey()>="2026-12-14"&&todayKey()<="2027-01-20"){
-    h+='<div class="card"><h2>滑雪季前加強</h2><p class="small" style="margin:0 0 10px">今天有滑雪季前加強動作（加在 '+DAYS[viewDay].name+' 後面）。</p>'
-      +'<button class="ghostbtn" id="goto-ski" style="width:100%;font-weight:900">看今天的滑雪加強動作</button></div>';
+    h+='<button class="ghostbtn" id="goto-ski" style="width:100%;font-weight:900;margin-top:12px">滑雪季前加強（加在 '+DAYS[viewDay].name+' 後面）→</button>';
   }
   h+=safetyHTML();
   /* 確保今天有 log 可編輯（休息日選了課表也算） */
