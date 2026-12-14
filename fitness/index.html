@@ -236,7 +236,7 @@ body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0
     <div class="timer-top">
       <div>
         <div id="timer-clock" class="num">1:30</div>
-        <div class="timer-label" id="timer-label">休息計時器｜打勾一組自動開始</div>
+        <div class="timer-label" id="timer-label">休息計時器｜打勾只設定秒數，按開始才計時</div>
       </div>
       <div class="timer-btns">
         <button id="timer-toggle">開始</button>
@@ -311,7 +311,7 @@ var DAYS = {
     {id:"a1",name:"槓鈴臥推（用保護架）",sets:4,reps:"8–12",rest:90,wLabel:"槓片kg",
      cue:"先把保護桿調到胸口高度、兩邊上槓片夾。肩胛骨往後下壓貼住椅子，腳踩穩地面，屁股貼椅不要大拱腰（保護你的腰）。握距比肩略寬，槓慢慢下放到下胸、輕觸就推起，手肘約 45–75 度不要全開。重量只記兩邊槓片總重，不含槓（不用換算）。正式組前先用空槓和輕重量熱身 2 組。",
      mistake:"沒架保護桿就練；槓下放太快用胸彈；手肘開到 90 度壓肩膀；屁股離開椅子、大拱腰借力；推不起來還硬撐不放保護桿。"},
-    {id:"a2",name:"上斜啞鈴臥推",sets:4,reps:"10–12",rest:90,
+    {id:"a2",wLabel:"單邊kg",name:"上斜啞鈴臥推",sets:4,reps:"10–12",rest:90,
      cue:"椅背約 30–45 度就好。啞鈴往上推時想像往中間靠攏，下放到上胸兩側，手肘約 45 度不要全開。肩胛一樣壓好貼椅背。",
      mistake:"椅背太陡變成肩推；手肘開到 90 度壓肩膀；兩支啞鈴撞在一起。"},
     {id:"a3",name:"蝴蝶機（夾胸機）",sets:4,reps:"12–15",rest:60,
@@ -321,7 +321,7 @@ var DAYS = {
      cue:"背貼好椅背、肚子收緊，往上推時想像把天花板推開。推到手肘快直就好，下放到耳朵高度附近，不要放太低。",
      mistake:"腰往後凹借力（你的腰要特別避免）；聳肩推；下放太深肩膀不舒服。",
      link:null},
-    {id:"a5",name:"啞鈴側平舉",sets:4,reps:"12–15",rest:60,
+    {id:"a5",wLabel:"單邊kg",name:"啞鈴側平舉",sets:4,reps:"12–15",rest:60,
      cue:"用手肘帶動往兩側抬，想像手肘往牆壁推、把水倒出來。抬到肩膀高度就好，肩膀往下壓、不要聳肩。寧可輕、不要甩。",
      mistake:"用身體晃動甩上去；聳肩用斜方肌代償；抬太高超過肩膀。"},
     {id:"a6",name:"滑輪三頭下壓",sets:4,reps:"10–15",rest:60,
@@ -340,7 +340,7 @@ var DAYS = {
     {id:"b2",name:"胸靠划船機",sets:4,reps:"10–12",rest:90,
      cue:"胸貼好靠墊（腰完全不用出力，這台最適合你）。想像手肘往後口袋的方向帶，不要用手拉；拉到底停 1 秒，感覺肩胛骨往中間夾。放回時慢慢放，讓背被拉長。",
      mistake:"聳肩；用腰甩（胸離開靠墊）；拉太快、放回直接放掉。"},
-    {id:"b3",name:"單臂滑輪划船",sets:4,reps:"每邊 10–12",rest:90,
+    {id:"b3",wLabel:"單邊kg",name:"單臂滑輪划船",sets:4,reps:"每邊 10–12",rest:90,
      cue:"坐穩、胸挺、肚子收緊，另一隻手扶大腿或把手。手肘貼著身體往後帶到腰側，想像手肘往後口袋的方向拉，肩胛夾緊停 1 秒。回放時手臂伸直、背被拉長，但腰不要跟著彎或扭轉借力。兩邊各做完算一組。",
      mistake:"身體扭轉甩重量；彎腰駝背放回（你的腰要注意）；聳肩；只用手拉、手肘沒往後帶。",
      link:null},
@@ -351,11 +351,11 @@ var DAYS = {
     {id:"b5",name:"反向飛鳥",sets:4,reps:"12–15",rest:60,
      cue:"胸貼靠墊或趴上斜椅（不要站著彎腰做，保護腰）。手肘微彎往兩側打開，想像肩胛骨往中間夾，感覺後肩和上背出力。重量輕、動作慢。",
      mistake:"用腰甩；聳肩；手肘彎太多變划船。"},
-    {id:"b6",name:"上斜啞鈴彎舉",sets:4,reps:"10–12",rest:60,
+    {id:"b6",wLabel:"單邊kg",name:"上斜啞鈴彎舉",sets:4,reps:"10–12",rest:60,
      cue:"椅背 45 度，手臂自然垂在身體後方，二頭被拉長。手肘固定不動，只彎前臂往上舉，頂端停 1 秒，慢慢放到底。",
      mistake:"手肘往前跑；身體晃；放太快、沒拉長就接下一組。",
      link:null},
-    {id:"b7",name:"錘式彎舉",sets:4,reps:"10–12",rest:60,
+    {id:"b7",wLabel:"單邊kg",name:"錘式彎舉",sets:4,reps:"10–12",rest:60,
      cue:"掌心相對像拿錘子，手肘貼身體兩側固定。往上舉到肩膀前停一下，慢慢放下。站穩、肚子收緊，不要用腰晃。",
      mistake:"用身體甩；手肘往後拉；重量太重手腕彎掉。"}
   ]},
@@ -633,7 +633,7 @@ function bindToday(log){
         if((needW&&!(+s.w>0))||(needR&&!(+s.r>0))){ toast("先輸入重量和下數，再打勾"); return; }
       }
       s.done=!s.done; saveData();
-      if(s.done&&ex&&ex.rest>0) startTimer(ex.rest);
+      if(s.done&&ex&&ex.rest>0) presetTimer(ex.rest);
       renderToday();
     };
   });
@@ -891,7 +891,7 @@ function renderSki(){
         if((sx.wLabel&&!(+s.w>0))||(sx.rLabel&&!(+s.r>0))){ toast("先輸入重量和下數，再打勾"); return; }
       }
       s.done=!s.done; saveData();
-      if(s.done&&SKI_EX[exId].rest>0) startTimer(SKI_EX[exId].rest);
+      if(s.done&&SKI_EX[exId].rest>0) presetTimer(SKI_EX[exId].rest);
       renderSki();
     };
   });
@@ -1155,6 +1155,13 @@ function tick(){
   drawTimer();
 }
 function setTimerCollapsed(c){ var bar=document.getElementById("timerbar"); bar.classList.toggle("collapsed",c); document.body.classList.toggle("timer-collapsed",c); document.getElementById("timer-collapse").textContent=c?"展開":"收合"; try{localStorage.setItem("kai-fitness-timer-collapsed",c?"1":"0");}catch(e){} }
+function presetTimer(sec){
+  stopInterval(); timer.running=false;
+  if(sec>0){ timer.total=sec; data.settings.rest=sec; saveData(); }
+  timer.left=timer.total;
+  document.getElementById("timer-label").textContent="已設定 "+sec+" 秒，按開始計時";
+  drawTimer();
+}
 function startTimer(sec){
   if(sec>0){ timer.total=sec; data.settings.rest=sec; saveData(); }
   timer.left=timer.total;
@@ -1195,7 +1202,7 @@ function initTimer(){
   try{ if(localStorage.getItem("kai-fitness-timer-collapsed")==="1") setTimerCollapsed(true); }catch(e){}
   document.getElementById("timer-reset").onclick=function(){
     stopInterval(); timer.running=false; timer.left=timer.total;
-    document.getElementById("timer-label").textContent="休息計時器｜打勾一組自動開始";
+    document.getElementById("timer-label").textContent="休息計時器｜打勾只設定秒數，按開始才計時";
     drawTimer();
   };
   drawTimer();
