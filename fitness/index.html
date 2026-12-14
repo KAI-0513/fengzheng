@@ -253,7 +253,44 @@ body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0
 <script>
 "use strict";
 /* ============ 課表資料 ============ */
-var ACE = "https://www.acefitness.org/resources/everyone/exercise-library/";
+var VIDEOS={
+a1:"https://www.youtube.com/watch?v=B851hgzMwQM",a2:"https://www.youtube.com/watch?v=eM0XATpUn0Y",
+a3:"https://www.youtube.com/watch?v=3JNU56Nbz3k",a4:"https://www.youtube.com/watch?v=h4Q3arhhGQk",
+a5:"https://www.youtube.com/watch?v=vR5fCLCTNq4",a6:"https://www.youtube.com/watch?v=OpRMRhr0Ycc",
+a7:"https://www.youtube.com/watch?v=24pKwdm3PfQ",
+b1:"https://www.youtube.com/watch?v=2L_BErVeAe0",b2:"https://www.youtube.com/watch?v=ym-Mp8tCF00",
+b3:"https://www.youtube.com/shorts/d9Y2X6wMaWI",b4:"https://www.youtube.com/shorts/NzRFNQ929Xo",
+b5:"https://www.youtube.com/watch?v=tjH5Acz1pdg",b6:"https://www.youtube.com/watch?v=j5f_0rNkPwU",
+b7:"https://www.youtube.com/watch?v=hRJ73Y536HA",
+c1:"https://www.youtube.com/watch?v=6ObxTQvm_JM",c2:"https://www.youtube.com/shorts/ABM0t-3u_Jk",
+c3:"https://www.youtube.com/watch?v=caHLoAHGykg",c4:"https://www.youtube.com/watch?v=th4fscPB-bw",
+c5:"https://www.youtube.com/watch?v=21inrjhoFkQ",c6:"https://www.youtube.com/watch?v=KZ4mzxjgfmY",
+c7:"https://www.youtube.com/watch?v=clKZzyiYvVI",c8:"https://www.youtube.com/watch?v=fZ5v2q-vdxE",
+balance:"https://www.youtube.com/watch?v=1mKGxta6oPo",pallof:"https://www.youtube.com/shorts/lYLPC3WSG4c",
+sideplank:"https://www.youtube.com/watch?v=clKZzyiYvVI",glute:"https://www.youtube.com/watch?v=AyjZLOALVO4",
+bandwalk:"https://www.youtube.com/watch?v=WA8TQTTnjgE",slrdl:"https://www.youtube.com/watch?v=Gj1nNdNdBaw",
+legpress:"https://www.youtube.com/watch?v=6ObxTQvm_JM",split:"https://www.youtube.com/watch?v=KSIyLKNay8w",
+bulgarian:"https://www.youtube.com/watch?v=W5KcWastJK0",stepdown:"https://www.youtube.com/shorts/_E0PuvHkMGw",
+wallsit:"https://www.youtube.com/shorts/zbZvGSmMjYc",ham1:"https://www.youtube.com/watch?v=1gzzNgVcgyw",
+calf1:"https://www.youtube.com/shorts/BbqdMuRNmzo",lateral:"https://www.youtube.com/watch?v=ImTw0XgQHqs",
+"臀橋":"https://www.youtube.com/watch?v=uz1EYLh37A0","死蟲式":"https://www.youtube.com/watch?v=KZ4mzxjgfmY",
+"側棒式":"https://www.youtube.com/watch?v=clKZzyiYvVI","鳥狗式":"https://www.youtube.com/watch?v=Eb9DP2Teu5U",
+"腿推機":"https://www.youtube.com/watch?v=6ObxTQvm_JM","腿彎舉機":"https://www.youtube.com/watch?v=th4fscPB-bw",
+"站姿提踵":"https://www.youtube.com/watch?v=21inrjhoFkQ","斜坡快走":"https://www.youtube.com/watch?v=24pKwdm3PfQ",
+"飛輪":"https://www.youtube.com/watch?v=fZ5v2q-vdxE","高腳杯箱式深蹲":"https://www.youtube.com/shorts/ABM0t-3u_Jk",
+"分腿蹲（扶牆）":"https://www.youtube.com/watch?v=KSIyLKNay8w","保加利亞分腿蹲":"https://www.youtube.com/watch?v=W5KcWastJK0",
+"低階梯離心下踏":"https://www.youtube.com/shorts/_E0PuvHkMGw","靠牆靜蹲":"https://www.youtube.com/shorts/zbZvGSmMjYc",
+"單腳提踵（扶牆）":"https://www.youtube.com/shorts/BbqdMuRNmzo","輔助引體向上機":"https://www.youtube.com/watch?v=2L_BErVeAe0",
+"單臂滑輪划船":"https://www.youtube.com/shorts/d9Y2X6wMaWI","Pallof 抗旋轉推":"https://www.youtube.com/shorts/lYLPC3WSG4c",
+"彈力帶側走":"https://www.youtube.com/watch?v=WA8TQTTnjgE","臀橋／臀推":"https://www.youtube.com/watch?v=AyjZLOALVO4",
+"側向跨步蹲":"https://www.youtube.com/watch?v=ImTw0XgQHqs"};
+function videoLinkHTML(id,swapName,origName){
+  var url=swapName?(VIDEOS[swapName]||"https://www.youtube.com/results?search_query="+encodeURIComponent(swapName+" 動作教學")):VIDEOS[id];
+  if(!url) return "";
+  var label=swapName&&!VIDEOS[swapName]?"搜尋示範影片":"看標準動作影片";
+  return '<a class="vlink" href="'+esc(url)+'" target="_blank" rel="noopener">▶ '+label+'</a>';
+}
+
 var SWAPS={
  a1:["啞鈴臥推","器械胸推","史密斯臥推"],a2:["上斜器械胸推","上斜史密斯臥推","啞鈴臥推"],
  a3:["滑輪飛鳥","啞鈴飛鳥","伏地挺身"],a4:["坐姿啞鈴肩推","史密斯肩推","滑輪肩推"],
@@ -499,7 +536,7 @@ function exerciseHTML(ex,idx,log,editable){
     +(ex.rest?'　休息約 '+ex.rest+' 秒':'')+'</div></div></div>'
     +'<div class="cue"><b>發力提示</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][0]:ex.cue)+'</div>'
     +'<details class="more"><summary>常見錯誤</summary><div class="mistake"><b>注意</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][1]:ex.mistake)+'</div></details>';
-  if(ex.link) h+='<a class="vlink" href="'+esc(ex.link)+'" target="_blank" rel="noopener">▶ '+esc(ex.linkName||"動作解析")+'（ACE）</a>';
+  h+=videoLinkHTML(ex.id,swapName,ex.name);
   if(editable&&log&&SWAPS[ex.id]){
     h+='<div class="swaprow"><label>換動作</label><select data-swap="'+ex.id+'">'
       +'<option value=""'+(!swapName?' selected':'')+'>'+esc(ex.name)+'（原動作）</option>'
@@ -774,7 +811,8 @@ function skiExerciseHTML(item,idx,log,dateK){
     +'<div class="ex-meta"><b>'+sets+' 組 × '+esc(presc)+'</b>'
     +(ex.rest?'　休息約 '+ex.rest+' 秒':'')+'</div></div></div>'
     +'<div class="cue"><b>姿勢與發力</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][0]:ex.cue)+'</div>'
-    +'<details class="more"><summary>常見錯誤</summary><div class="mistake"><b>注意</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][1]:ex.mistake)+'</div></details>';
+    +'<details class="more"><summary>常見錯誤</summary><div class="mistake"><b>注意</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][1]:ex.mistake)+'</div></details>'
+    +videoLinkHTML(item[0],swapName,ex.name);
   if(SKI_SWAPS[item[0]]){
     h+='<div class="swaprow"><label>換動作</label><select data-ski-swap="'+item[0]+'">'
       +'<option value=""'+(!swapName?' selected':'')+'>'+esc(ex.name)+'（原動作）</option>'
