@@ -458,7 +458,11 @@ var WEEK_CN=["日","一","二","三","四","五","六"];
 function fmtKey(k){var d=parseKey(k);return (d.getMonth()+1)+"/"+d.getDate()+"（週"+WEEK_CN[d.getDay()]+"）";}
 function mondayOf(dt){var d=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate());
   var diff=(d.getDay()+6)%7; d.setDate(d.getDate()-diff); return d;}
-function weekdayOf(dk){ return (data.settings.weekdays&&data.settings.weekdays[dk]!=null)?data.settings.weekdays[dk]:DAYS[dk].weekday; }
+function weekdayOf(dk){
+  var ov=data.settings.weekOverride;
+  if(ov&&ov.week===dateKey(mondayOf(new Date()))&&ov.map&&ov.map[dk]!=null) return ov.map[dk];
+  return (data.settings.weekdays&&data.settings.weekdays[dk]!=null)?data.settings.weekdays[dk]:DAYS[dk].weekday;
+}
 function scheduledDay(dt){
   for(var i=0;i<DAY_ORDER.length;i++){ if(weekdayOf(DAY_ORDER[i])===dt.getDay()) return DAY_ORDER[i]; }
   return null;
@@ -760,6 +764,13 @@ function renderPlan(){
     +DAY_ORDER.map(function(dk){
       return '<div class="foodrow"><b>'+DAYS[dk].name+'</b><select data-weekday="'+dk+'" style="min-height:44px;border-radius:10px;padding:0 10px;font-weight:700">'
       +[1,2,3,4,5,6,0].map(function(w){return '<option value="'+w+'"'+(weekdayOf(dk)===w?' selected':'')+'>週'+WEEK_CN[w]+'</option>';}).join('')
+      +'</select></div>';}).join('')
+    +'<p class="small muted" style="margin:12px 0 0">本週臨時調整（只影響這一週，下週自動恢復固定排法）：</p>'
+    +DAY_ORDER.map(function(dk){
+      var ov=data.settings.weekOverride, cur=(ov&&ov.week===dateKey(mondayOf(new Date()))&&ov.map)?ov.map[dk]:null;
+      return '<div class="foodrow"><b>'+DAYS[dk].name+' 本週</b><select data-week-override="'+dk+'" style="min-height:44px;border-radius:10px;padding:0 10px;font-weight:700">'
+      +'<option value=""'+(cur==null?' selected':'')+'>照固定排法（週'+WEEK_CN[(data.settings.weekdays||{})[dk]]+'）</option>'
+      +[1,2,3,4,5,6,0].map(function(w){return '<option value="'+w+'"'+(cur===w?' selected':'')+'>改週'+WEEK_CN[w]+'</option>';}).join('')
       +'</select></div>';}).join('')+'</div>'
     +'<div class="card"><h2>三練課表（先穩定再加第四天）</h2>'
     +'<p class="small" style="margin:0">'+DAY_ORDER.map(function(dk){return '週'+WEEK_CN[weekdayOf(dk)]+' '+DAYS[dk].name;}).join('・')+'，每次約 60 分鐘。'
@@ -772,6 +783,16 @@ function renderPlan(){
     DAYS[dk].exercises.forEach(function(ex,i){ h+=exerciseHTML(ex,i,null,false); });
   });
   document.getElementById("view").innerHTML=h;
+  document.querySelectorAll("select[data-week-override]").forEach(function(sel){
+    sel.onchange=function(){ var dk=sel.getAttribute("data-week-override");
+      if(!data.settings.weekOverride||data.settings.weekOverride.week!==dateKey(mondayOf(new Date())))
+        data.settings.weekOverride={week:dateKey(mondayOf(new Date())),map:{}};
+      if(sel.value==="") delete data.settings.weekOverride.map[dk];
+      else data.settings.weekOverride.map[dk]=+sel.value;
+      saveData(); viewDay=null;
+      toast(sel.value===""?DAYS[dk].name+" 本週照固定排法":DAYS[dk].name+" 本週改週"+WEEK_CN[+sel.value]);
+      renderPlan(); };
+  });
   document.querySelectorAll("select[data-weekday]").forEach(function(sel){
     sel.onchange=function(){ var dk=sel.getAttribute("data-weekday"), w=+sel.value;
       var clash=DAY_ORDER.filter(function(k){return k!==dk&&weekdayOf(k)===w;});
@@ -1073,7 +1094,7 @@ function renderHistory(){
     if(p.back) painTxt.push("腰痛 "+p.back+"/10");
     if(p.knee) painTxt.push("左膝痛 "+p.knee+"/10");
     if(p.note) painTxt.push(p.note);
-    h+='<div class="hist-item"><div class="hist-head"><span class="d">'+k+' '+fmtKey(k)+'</span>'
+    h+='<div class="hist-item" data-swipe="1"><div class="hist-head"><span class="d">'+k+' '+fmtKey(k)+'</span>'
       +'<span class="pill hot">'+esc(day?day.name:log.day||"")+'</span>'
       +(log.done?'<span class="pill ok">已打卡</span>':'<span class="pill">未完成</span>')
       +'<span class="sp"></span><button class="delbtn" data-del-log="'+k+'">刪除</button></div>'
