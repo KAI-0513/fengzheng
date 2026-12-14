@@ -121,6 +121,10 @@ details.more[open] summary::after{content:"▴"}
   font-size:19px;font-weight:900;color:var(--muted)}
 .donebtn.on{background:var(--good);border-color:var(--good);color:#fff}
 .setrow.finished input{opacity:.55}
+.setrow.warmup .sn{color:var(--accent)}
+.swaprow{display:flex;gap:8px;align-items:center;margin-top:10px}
+.swaprow label{font-size:13px;color:var(--muted);font-weight:700;white-space:nowrap}
+.swaprow select{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--ink);font-weight:700;padding:0 10px}
 .lasttime{font-size:13px;color:var(--muted);margin-top:8px}
 .lasttime b{color:var(--ink)}
 
@@ -250,29 +254,43 @@ body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0
 "use strict";
 /* ============ 課表資料 ============ */
 var ACE = "https://www.acefitness.org/resources/everyone/exercise-library/";
+var SWAPS={
+ a1:["啞鈴臥推","器械胸推","史密斯臥推"],a2:["上斜器械胸推","上斜史密斯臥推","啞鈴臥推"],
+ a3:["滑輪飛鳥","啞鈴飛鳥","伏地挺身"],a4:["坐姿啞鈴肩推","史密斯肩推","滑輪肩推"],
+ a5:["滑輪側平舉","器械側平舉"],a6:["繩索過頭三頭伸展","啞鈴過頭三頭伸展","窄握臥推"],
+ a7:["飛輪","橢圓機","划船機"],
+ b1:["滑輪下拉","彈力帶引體向上"],b2:["坐姿滑輪划船","單臂滑輪划船","器械划船"],
+ b3:["坐姿滑輪划船","單臂啞鈴划船（胸靠斜椅）","器械划船"],b4:["滑輪下拉","輔助引體向上機"],
+ b5:["滑輪反向飛鳥","蝴蝶機反向","臉拉（Face Pull）"],b6:["滑輪彎舉","啞鈴彎舉","槓鈴彎舉"],
+ b7:["繩索錘式彎舉","反握彎舉"],
+ c1:["高腳杯箱式深蹲","哈克深蹲機","分腿蹲（扶牆）"],c2:["腿推機","箱式深蹲（徒手）","分腿蹲（扶牆）"],
+ c3:["西班牙深蹲","靠牆靜蹲","分腿蹲（扶牆）"],c4:["單腳腿彎舉機","滑盤腿彎舉","臀橋"],
+ c5:["坐姿提踵","單腳提踵（扶牆）","腿推機提踵"],c6:["鳥狗式","Pallof 抗旋轉推"],
+ c7:["Pallof 抗旋轉推","手提箱走路"],c8:["斜坡快走","橢圓機","划船機"]};
+function warmupCount(ex){ return (ex.cardio||ex.core)?0:2; }
 var DAYS = {
   A:{ name:"A・胸肩三頭", weekday:1, focus:"胸、肩、三頭", exercises:[
-    {id:"a1",name:"槓鈴臥推（用保護架）",sets:3,reps:"8–12",rest:90,
+    {id:"a1",name:"槓鈴臥推（用保護架）",sets:4,reps:"8–12",rest:90,
      cue:"先把保護桿調到胸口高度、兩邊上槓片夾。肩胛骨往後下壓貼住椅子，腳踩穩地面，屁股貼椅不要大拱腰（保護你的腰）。握距比肩略寬，槓慢慢下放到下胸、輕觸就推起，手肘約 45–75 度不要全開。重量記總重（含槓 20 公斤）。正式組前先用空槓和輕重量熱身 2 組。",
      mistake:"沒架保護桿就練；槓下放太快用胸彈；手肘開到 90 度壓肩膀；屁股離開椅子、大拱腰借力；推不起來還硬撐不放保護桿。",
      link:"https://www.acefitness.org/certifiednewsarticle/2884/ace-sponsored-research-top-3-most-effective-chest-exercises/",linkName:"ACE 臥推研究與做法"},
-    {id:"a2",name:"上斜啞鈴臥推",sets:2,reps:"10–12",rest:90,
+    {id:"a2",name:"上斜啞鈴臥推",sets:4,reps:"10–12",rest:90,
      cue:"椅背約 30–45 度就好。啞鈴往上推時想像往中間靠攏，下放到上胸兩側，手肘約 45 度不要全開。肩胛一樣壓好貼椅背。",
      mistake:"椅背太陡變成肩推；手肘開到 90 度壓肩膀；兩支啞鈴撞在一起。",
      link:ACE+"25/incline-chest-press/",linkName:"ACE 上斜臥推解析"},
-    {id:"a3",name:"蝴蝶機（夾胸機）",sets:2,reps:"12–15",rest:60,
+    {id:"a3",name:"蝴蝶機（夾胸機）",sets:4,reps:"12–15",rest:60,
      cue:"背貼椅背、肩胛往後下壓，手肘微彎角度固定。想像用胸把兩邊把手往中間夾，夾到底停 1 秒，慢慢放回感覺胸被拉開。把手起始位置調到不拉肩膀的範圍就好。",
      mistake:"聳肩夾；手開太後面拉到肩膀；放回直接放掉、用彈的；屁股離開椅子借力。",
      link:"https://www.acefitness.org/certifiednewsarticle/2884/ace-sponsored-research-top-3-most-effective-chest-exercises/",linkName:"ACE 胸肌訓練研究"},
-    {id:"a4",name:"器械肩推",sets:2,reps:"8–12",rest:90,
+    {id:"a4",name:"器械肩推",sets:4,reps:"8–12",rest:90,
      cue:"背貼好椅背、肚子收緊，往上推時想像把天花板推開。推到手肘快直就好，下放到耳朵高度附近，不要放太低。",
      mistake:"腰往後凹借力（你的腰要特別避免）；聳肩推；下放太深肩膀不舒服。",
      link:null},
-    {id:"a5",name:"啞鈴側平舉",sets:2,reps:"12–15",rest:60,
+    {id:"a5",name:"啞鈴側平舉",sets:4,reps:"12–15",rest:60,
      cue:"用手肘帶動往兩側抬，想像手肘往牆壁推、把水倒出來。抬到肩膀高度就好，肩膀往下壓、不要聳肩。寧可輕、不要甩。",
      mistake:"用身體晃動甩上去；聳肩用斜方肌代償；抬太高超過肩膀。",
      link:"https://www.acefitness.org/resources/everyone/exercise-library/26/lateral-raise/?srsltid=AY6E963pcsQluofiIXDhqFawMF6bSE1SYP7RKLlV39ink8NtJp5DrAek",linkName:"ACE 側平舉解析"},
-    {id:"a6",name:"滑輪三頭下壓",sets:2,reps:"10–15",rest:60,
+    {id:"a6",name:"滑輪三頭下壓",sets:4,reps:"10–15",rest:60,
      cue:"手肘夾在身體兩側固定不動，只有前臂往下壓。壓到底手臂打直、停 1 秒感覺三頭夾緊，回放慢慢放到前臂約水平。",
      mistake:"手肘往前跑變成用背和胸壓；身體壓上去用體重；回放太快沒控制。",
      link:ACE+"3/triceps-pressdown/",linkName:"ACE 三頭下壓解析"},
@@ -282,53 +300,53 @@ var DAYS = {
      link:null}
   ]},
   B:{ name:"B・背二頭", weekday:2, focus:"背、二頭", exercises:[
-    {id:"b1",name:"輔助引體向上機",sets:3,reps:"6–10",rest:90,
+    {id:"b1",name:"輔助引體向上機",sets:4,reps:"6–10",rest:90,
      cue:"目標是練回徒手引體向上。輔助重量先調到能做 6–10 下、每組留 2–3 下力氣。先把肩膀往下壓（遠離耳朵），想像手肘往肋骨兩側往下壓，把下巴拉過槓停 1 秒，慢慢放下到手臂打直。紀錄填輔助重量（數字越小越難，進步就是把輔助調小）。",
      mistake:"用腳蹬借力彈上去；聳肩拉；只拉一半就放；放下直接放掉沒控制。",
      link:null},
-    {id:"b2",name:"胸靠划船機",sets:3,reps:"10–12",rest:90,
+    {id:"b2",name:"胸靠划船機",sets:4,reps:"10–12",rest:90,
      cue:"胸貼好靠墊（腰完全不用出力，這台最適合你）。想像手肘往後口袋的方向帶，不要用手拉；拉到底停 1 秒，感覺肩胛骨往中間夾。放回時慢慢放，讓背被拉長。",
      mistake:"聳肩；用腰甩（胸離開靠墊）；拉太快、放回直接放掉。",
      link:ACE+"168/seated-row/",linkName:"ACE 胸靠划船解析"},
-    {id:"b3",name:"單臂滑輪划船",sets:2,reps:"每邊 10–12",rest:90,
+    {id:"b3",name:"單臂滑輪划船",sets:4,reps:"每邊 10–12",rest:90,
      cue:"坐穩、胸挺、肚子收緊，另一隻手扶大腿或把手。手肘貼著身體往後帶到腰側，想像手肘往後口袋的方向拉，肩胛夾緊停 1 秒。回放時手臂伸直、背被拉長，但腰不要跟著彎或扭轉借力。兩邊各做完算一組。",
      mistake:"身體扭轉甩重量；彎腰駝背放回（你的腰要注意）；聳肩；只用手拉、手肘沒往後帶。",
      link:null},
-    {id:"b4",name:"直臂下壓",sets:2,reps:"12–15",rest:60,
+    {id:"b4",name:"直臂下壓",sets:4,reps:"12–15",rest:60,
      cue:"手臂微彎固定角度，想像用腋下把槓往大腿方向壓，感覺背的兩側（闊背）在出力。身體微前傾就好，核心收好不要塌腰。",
      mistake:"手肘彎太多變三頭下壓；用身體下壓借力；重量太重聳肩。",
      link:null},
-    {id:"b5",name:"反向飛鳥",sets:2,reps:"12–15",rest:60,
+    {id:"b5",name:"反向飛鳥",sets:4,reps:"12–15",rest:60,
      cue:"胸貼靠墊或趴上斜椅（不要站著彎腰做，保護腰）。手肘微彎往兩側打開，想像肩胛骨往中間夾，感覺後肩和上背出力。重量輕、動作慢。",
      mistake:"用腰甩；聳肩；手肘彎太多變划船。",
      link:ACE+"34/incline-reverse-fly/",linkName:"ACE 反向飛鳥解析"},
-    {id:"b6",name:"上斜啞鈴彎舉",sets:2,reps:"10–12",rest:60,
+    {id:"b6",name:"上斜啞鈴彎舉",sets:4,reps:"10–12",rest:60,
      cue:"椅背 45 度，手臂自然垂在身體後方，二頭被拉長。手肘固定不動，只彎前臂往上舉，頂端停 1 秒，慢慢放到底。",
      mistake:"手肘往前跑；身體晃；放太快、沒拉長就接下一組。",
      link:null},
-    {id:"b7",name:"錘式彎舉",sets:2,reps:"10–12",rest:60,
+    {id:"b7",name:"錘式彎舉",sets:4,reps:"10–12",rest:60,
      cue:"掌心相對像拿錘子，手肘貼身體兩側固定。往上舉到肩膀前停一下，慢慢放下。站穩、肚子收緊，不要用腰晃。",
      mistake:"用身體甩；手肘往後拉；重量太重手腕彎掉。",
      link:ACE+"10/hammer-curl/",linkName:"ACE 錘式彎舉解析"}
   ]},
   C:{ name:"C・腿腹肌", weekday:4, focus:"腿、腹肌", exercises:[
-    {id:"c1",name:"腿推機",sets:3,reps:"10–12",rest:120,
+    {id:"c1",name:"腿推機",sets:4,reps:"10–12",rest:120,
      cue:"腳跟踩穩踏板，膝蓋跟腳尖同方向。推的時候想像把地板推開；回放慢慢彎，彎到大腿約 90 度就好，腰和屁股不要離開椅背（離開代表放太深、腰在代償）。",
      mistake:"膝蓋往內夾；屁股捲起來離開椅背；推到底膝蓋鎖死；只用腳尖推。",
      link:"http://www.acefitness.org/exerciselibrary/154/seated-leg-press",linkName:"ACE 腿推機解析"},
-    {id:"c2",name:"高腳杯箱式深蹲",sets:2,reps:"8–10",rest:90,
+    {id:"c2",name:"高腳杯箱式深蹲",sets:4,reps:"8–10",rest:90,
      cue:"啞鈴抱胸前，身後放箱子或椅子。屁股往後坐、輕碰箱子就站起來，不要整個人坐下去放鬆。膝蓋跟腳尖同方向，腳跟踩穩，胸挺、肚子收緊。",
      mistake:"膝蓋往內夾（左膝要特別注意）；腳跟浮起來；彎腰駝背；坐下去完全放鬆再站。",
      link:null},
-    {id:"c3",name:"腿伸展機",sets:2,reps:"12–15",rest:60,
+    {id:"c3",name:"腿伸展機",sets:4,reps:"12–15",rest:60,
      cue:"輕重量、慢速是原則（左膝傷過）。背貼椅背、雙手抓扶手把屁股壓住。用 2 秒慢慢踢直、頂端停 1 秒夾緊大腿前側，再用 2 秒慢慢放下。左膝如果怪怪的就減重或縮小範圍，不要硬撐；痛超過 3 天就換西班牙深蹲。",
      mistake:"用甩的踢上去；屁股離開椅子；放下直接放掉沒控制。",
      link:null},
-    {id:"c4",name:"腿彎舉機",sets:2,reps:"10–12",rest:60,
+    {id:"c4",name:"腿彎舉機",sets:4,reps:"10–12",rest:60,
      cue:"肚子收緊、骨盆壓好不要翹屁股。用大腿後側把腳跟往屁股方向勾，頂端停 1 秒，慢慢放回。感覺後腿出力，不是腰。",
      mistake:"翹屁股塌腰用腰代償；用甩的；放回太快。",
      link:ACE+"153/lying-hamstrings-curl/",linkName:"ACE 腿彎舉解析"},
-    {id:"c5",name:"站姿提踵",sets:3,reps:"12–15",rest:60,
+    {id:"c5",name:"站姿提踵",sets:4,reps:"12–15",rest:60,
      cue:"前腳掌踩穩，慢慢踮到最高停 1 秒，慢慢放到腳跟低於踏板感覺小腿被拉長。膝蓋微彎固定，不要彈。",
      mistake:"上下彈跳借力；範圍太小；身體前後晃。",
      link:null},
@@ -420,7 +438,7 @@ function lastPerformance(exId,beforeKey){
     if(keys[i]>=beforeKey) continue;
     var log=data.logs[keys[i]];
     if(log&&log.sets&&log.sets[exId]){
-      var done=log.sets[exId].filter(function(s){return s&&s.done&&(s.w||s.r);});
+      var done=log.sets[exId].filter(function(s){return s&&s.done&&!s.warmup&&(s.w||s.r);});
       if(done.length) return {date:keys[i],sets:done};
     }
   }
@@ -440,7 +458,9 @@ function todayLog(create){
 function ensureSets(log,dayKey){
   DAYS[dayKey].exercises.forEach(function(ex){
     if(!Array.isArray(log.sets[ex.id])) log.sets[ex.id]=[];
-    while(log.sets[ex.id].length<ex.sets) log.sets[ex.id].push({w:"",r:"",done:false});
+    var total=ex.sets+warmupCount(ex);
+    while(log.sets[ex.id].length<total) log.sets[ex.id].push({w:"",r:"",done:false});
+    log.sets[ex.id].forEach(function(st,i){ st.warmup=i<warmupCount(ex); });
   });
 }
 
@@ -471,24 +491,33 @@ function safetyHTML(){
     +'</div>';
 }
 function exerciseHTML(ex,idx,log,editable){
+  var swapName=(editable&&log&&log.swaps&&log.swaps[ex.id])?log.swaps[ex.id]:"";
   var h='<div class="card ex"><div class="ex-head"><div class="ex-no num">'+(idx+1)+'</div>'
-    +'<div class="ex-title"><h3>'+esc(ex.name)+'</h3>'
-    +'<div class="ex-meta"><b>'+ex.sets+' 組 × '+esc(ex.reps)+'</b>'
+    +'<div class="ex-title"><h3>'+esc(swapName||ex.name)+(swapName?'（替代）':'')+'</h3>'
+    +'<div class="ex-meta"><b>'+(warmupCount(ex)?'熱身 '+warmupCount(ex)+' 組＋正式 ':'')+ex.sets+' 組 × '+esc(ex.reps)+'</b>'
     +(ex.rest?'　休息約 '+ex.rest+' 秒':'')+'</div></div></div>'
     +'<div class="cue"><b>發力提示</b>　'+esc(ex.cue)+'</div>'
     +'<details class="more"><summary>常見錯誤</summary><div class="mistake"><b>注意</b>　'+esc(ex.mistake)+'</div></details>';
   if(ex.link) h+='<a class="vlink" href="'+esc(ex.link)+'" target="_blank" rel="noopener">▶ '+esc(ex.linkName||"動作解析")+'（ACE）</a>';
+  if(editable&&log&&SWAPS[ex.id]){
+    h+='<div class="swaprow"><label>器材被佔用？換動作</label><select data-swap="'+ex.id+'">'
+      +'<option value=""'+(!swapName?' selected':'')+'>'+esc(ex.name)+'（原動作）</option>'
+      +SWAPS[ex.id].map(function(n){return '<option value="'+esc(n)+'"'+(swapName===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')
+      +'</select></div>';
+    if(swapName) h+='<div class="notice">已換成替代動作，組數次數照舊；發力提示是原動作的，替代動作以安全、控制為主。</div>';
+  }
   if(editable&&log){
     var last=lastPerformance(ex.id,todayKey());
     if(last) h+='<div class="lasttime">上次 '+fmtKey(last.date)+'：<b>'
       +last.sets.map(function(s){return (s.w?s.w+"kg":"")+(s.w&&s.r?"×":"")+(s.r?s.r+"下":"");}).join("、")+'</b></div>';
     h+='<div class="sets">';
-    for(var i=0;i<ex.sets;i++){
+    for(var i=0;i<ex.sets+warmupCount(ex);i++){
       var s=log.sets[ex.id][i]||{w:"",r:"",done:false};
+      var isWarm=i<warmupCount(ex);
       var wLabel=ex.cardio?"分鐘":(ex.core?"":"kg");
       var rLabel=ex.cardio?"":(ex.core?"秒/下":"下");
-      h+='<div class="setrow'+(s.done?" finished":"")+'">'
-        +'<div class="sn">第 '+(i+1)+' 組</div>'
+      h+='<div class="setrow'+(s.done?" finished":"")+(isWarm?" warmup":"")+'">'
+        +'<div class="sn">'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex)+1)+" 組")+'</div>'
         +'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" '
         +'value="'+esc(s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="w" aria-label="重量">'
         +(wLabel?'<label>'+wLabel+'</label>':"")+'</div>'
@@ -496,7 +525,7 @@ function exerciseHTML(ex,idx,log,editable){
         +'value="'+esc(s.r)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="r" aria-label="次數">'
         +(rLabel?'<label>'+rLabel+'</label>':"")+'</div>'
         +'<button class="donebtn'+(s.done?" on":"")+'" data-done="'+ex.id+'" data-set="'+i+'" '
-        +'aria-label="完成第 '+(i+1)+' 組">'+(s.done?"✓":"○")+'</button></div>';
+        +'aria-label="完成'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex)+1)+" 組")+'">'+(s.done?"✓":"○")+'</button></div>';
     }
     h+='</div>';
   }
@@ -553,6 +582,12 @@ function bindToday(log){
   document.querySelectorAll(".dayswitch button").forEach(function(b){
     b.onclick=function(){ viewDay=b.getAttribute("data-day");
       var l=todayLog(true); l.day=viewDay; ensureSets(l,viewDay); saveData(); renderToday(); };
+  });
+  document.querySelectorAll("select[data-swap]").forEach(function(sel){
+    sel.onchange=function(){ if(!log.swaps)log.swaps={};
+      if(sel.value) log.swaps[sel.getAttribute("data-swap")]=sel.value;
+      else delete log.swaps[sel.getAttribute("data-swap")];
+      saveData(); renderToday(); };
   });
   document.querySelectorAll("input[data-ex]").forEach(function(inp){
     inp.oninput=function(){
@@ -826,8 +861,8 @@ function renderHistory(){
     var day=DAYS[log.day];
     if(day) day.exercises.forEach(function(ex){
       var sets=(log.sets&&log.sets[ex.id])||[];
-      var done=sets.filter(function(s){return s&&s.done;});
-      if(done.length) lines.push(ex.name+"："+done.map(function(s){
+      var done=sets.filter(function(s){return s&&s.done&&!s.warmup;});
+      if(done.length) lines.push(((log.swaps&&log.swaps[ex.id])||ex.name)+"："+done.map(function(s){
         return (s.w?s.w+(ex.cardio?"分":"kg"):"")+(s.w&&s.r?"×":"")+(s.r?s.r+(ex.cardio?"":"下"):"")||"✓";
       }).join("、"));
     });
