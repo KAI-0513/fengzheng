@@ -110,6 +110,10 @@ details.more[open] summary::after{content:"▴"}
 
 /* set rows */
 .sets{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.foodrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:18px;font-weight:900}
+.stepper .num{font-size:20px;font-weight:900;min-width:28px;text-align:center}
 .cardiorow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
 .cardiorow .field input{padding:6px 46px 6px 8px;text-align:left}
 .setrow.cardio{grid-template-columns:52px 1fr 52px}
@@ -421,10 +425,24 @@ function loadData(){
 function normalize(d){
   if(!d.logs||typeof d.logs!=="object") d.logs={};
   if(!Array.isArray(d.body)) d.body=[];
+  if(!Array.isArray(d.inbody)||!d.inbody.length) d.inbody=[
+    {date:"2021-08-30",weight:63.5,muscle:30.4,fatPct:14.7},
+    {date:"2024-01-28",weight:65.0,muscle:29.9,fatPct:18.4},
+    {date:"2025-01-06",weight:63.1,muscle:29.1,fatPct:17.4},
+    {date:"2025-12-16",weight:64.2,muscle:29.8,fatPct:17.3},
+    {date:"2026-04-16",weight:67.6,muscle:31.3,fatPct:18.1},
+    {date:"2026-12-14",weight:70.2,muscle:31.4,fatPct:20.7,score:74,fatKg:14.5,bmi:23.2,water:40.8,proteinKg:11.0,mineral:3.87,whr:0.88,visceral:6,ffm:55.7,bmr:1572,smi:7.8,kcal:2696,
+     segMuscle:"左臂2.99(93%)・右臂3.03(94.2%)・軀幹24.7(96.3%)・左腿8.71(97.4%)・右腿8.75(97.9%)，皆正常",
+     segFat:"左臂0.8(131.1%)・右臂0.8(127.2%)・軀幹7.5(178.3%，高)・左腿2.2(126.7%)・右腿2.2(128.3%)",
+     target:"目標體重66.6kg（體重-3.6・脂肪-4.6・肌肉+1.0）"}];
   if(!d.ski||typeof d.ski!=="object") d.ski={logs:{}};
   if(!d.ski.logs||typeof d.ski.logs!=="object") d.ski.logs={};
   if(!d.settings||typeof d.settings!=="object") d.settings={};
   if(!(d.settings.rest>0)) d.settings.rest=90;
+  if(!(d.settings.popsicleQuota>=0)) d.settings.popsicleQuota=2;
+  if(!d.food||typeof d.food!=="object") d.food={};
+  if(!d.settings.weekdays||typeof d.settings.weekdays!=="object") d.settings.weekdays={A:1,B:2,C:4};
+  DAY_ORDER.forEach(function(k){ var v=d.settings.weekdays[k]; if(!(v>=0&&v<=6)) d.settings.weekdays[k]=DAYS[k].weekday; });
   return d;
 }
 function saveData(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(data)); }catch(e){ toast("儲存失敗，瀏覽器空間可能不足"); } scheduleSync(); }
@@ -439,8 +457,9 @@ var WEEK_CN=["日","一","二","三","四","五","六"];
 function fmtKey(k){var d=parseKey(k);return (d.getMonth()+1)+"/"+d.getDate()+"（週"+WEEK_CN[d.getDay()]+"）";}
 function mondayOf(dt){var d=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate());
   var diff=(d.getDay()+6)%7; d.setDate(d.getDate()-diff); return d;}
+function weekdayOf(dk){ return (data.settings.weekdays&&data.settings.weekdays[dk]!=null)?data.settings.weekdays[dk]:DAYS[dk].weekday; }
 function scheduledDay(dt){
-  for(var i=0;i<DAY_ORDER.length;i++){ if(DAYS[DAY_ORDER[i]].weekday===dt.getDay()) return DAY_ORDER[i]; }
+  for(var i=0;i<DAY_ORDER.length;i++){ if(weekdayOf(DAY_ORDER[i])===dt.getDay()) return DAY_ORDER[i]; }
   return null;
 }
 function nextTraining(dt){
@@ -515,7 +534,7 @@ function ensureSets(log,dayKey){
 function statsHTML(){
   var monday=mondayOf(new Date()), done=weekDoneCount(monday);
   var dots=DAY_ORDER.map(function(dk){
-    var d=new Date(monday); d.setDate(d.getDate()+((DAYS[dk].weekday+6)%7));
+    var d=new Date(monday); d.setDate(d.getDate()+((weekdayOf(dk)+6)%7));
     var log=data.logs[dateKey(d)];
     var cls=(log&&log.done)?"done":(dateKey(d)===todayKey()?"today":"");
     return '<span class="'+cls+'">'+dk+'</span>';
@@ -591,6 +610,34 @@ function exerciseHTML(ex,idx,log,editable){
   }
   return h+'</div>';
 }
+var FOOD={chicken:{name:"雞胸肉",unit:"份",kcal:113.9,protein:23,note:"每份100g・蛋白質23g・113.9大卡"},
+ whey:{name:"高蛋白",unit:"杯",kcal:0,protein:0,note:"喝了填蛋白質克數"},
+ popsicle:{name:"冰棒",unit:"支",kcal:145,protein:1,note:"每支80g・145大卡・糖14.7g"}};
+function foodOf(key){ if(!data.food[key]) data.food[key]={chicken:0,wheyDrank:false,wheyProtein:25,popsicle:0}; return data.food[key]; }
+function foodTotals(key){ var f=data.food[key]||{chicken:0,wheyDrank:false,wheyProtein:0,popsicle:0};
+  var protein=f.chicken*23+(f.wheyDrank?(+f.wheyProtein||0):0)+f.popsicle*1;
+  var kcal=f.chicken*113.9+f.popsicle*145;
+  return {protein:Math.round(protein*10)/10,kcal:Math.round(kcal)}; }
+function popsicleWeekCount(){ var mon=mondayOf(new Date()),n=0;
+  for(var i=0;i<7;i++){ var d=new Date(mon); d.setDate(d.getDate()+i);
+    var f=data.food[dateKey(d)]; if(f) n+=f.popsicle||0; } return n; }
+function foodHTML(){
+  var f=foodOf(todayKey()), t=foodTotals(todayKey());
+  function row(key,label,count,note){
+    return '<div class="foodrow"><div><b>'+label+'</b><div class="small muted">'+note+'</div></div>'
+    +'<div class="stepper"><button data-food="'+key+'" data-d="-1" aria-label="減少'+label+'">−</button>'
+    +'<span class="num">'+count+'</span><button data-food="'+key+'" data-d="1" aria-label="增加'+label+'">＋</button></div></div>';
+  }
+  return '<details class="card more" style="margin-top:12px" open><summary>今日飲食・蛋白質 '+t.protein+' / 120 克</summary>'
+    +row("chicken","雞胸肉（份）",f.chicken,FOOD.chicken.note)
+    +'<div class="foodrow"><div><b>高蛋白</b><div class="small muted">'+(f.wheyDrank?"已喝":"今天還沒喝")+'</div></div>'
+    +'<div class="stepper"><button data-whey-toggle="1" style="width:auto;padding:0 12px">'+(f.wheyDrank?"已喝 ✓":"沒喝")+'</button>'
+    +'<input id="whey-protein" type="number" inputmode="decimal" min="0" step="1" value="'+esc(f.wheyProtein)+'" aria-label="高蛋白蛋白質克數" style="width:64px;min-height:44px;text-align:center"><span class="small muted">克</span></div></div>'
+    +row("popsicle","冰棒（支）",f.popsicle,FOOD.popsicle.note+"・本週已吃 "+popsicleWeekCount()+" / 配額 "+data.settings.popsicleQuota+" 支")
+    +'<div class="foodrow"><div class="small muted">冰棒每週配額（支）</div><input id="popsicle-quota" type="number" inputmode="numeric" min="0" step="1" value="'+data.settings.popsicleQuota+'" aria-label="冰棒每週配額" style="width:64px;min-height:44px;text-align:center"></div>'
+    +'<p class="small muted" style="margin:8px 0 0">今日合計：蛋白質 <b>'+t.protein+' 克</b>（目標 120）・熱量約 '+t.kcal+' 大卡（雞胸＋冰棒，高蛋白熱量未計）。'
+    +(t.protein>=120?" 已達標。":" 還差 "+Math.round((120-t.protein)*10)/10+" 克。")+'</p></details>';
+}
 function renderToday(){
   var now=new Date(), sched=scheduledDay(now);
   if(!viewDay) viewDay=sched||nextTraining(now).day;
@@ -607,9 +654,10 @@ function renderToday(){
       +' '+DAYS[nx.day].name+'</b><br>睡眠只有 5–6 小時，休息日就好好睡，肌肉是休息時長的。</p>'
       +'<p class="small muted">想補練或提前練，點下面選課表就可以開始打卡。</p></div>';
   }
+  h+=foodHTML();
   h+='<div class="dayswitch">'+DAY_ORDER.map(function(dk){
     return '<button data-day="'+dk+'" class="'+(viewDay===dk?"on":"")+'">'+DAYS[dk].name
-      +'<small>週'+WEEK_CN[DAYS[dk].weekday]+(sched===dk?"・今天":"")+'</small></button>';
+      +'<small>週'+WEEK_CN[weekdayOf(dk)]+(sched===dk?"・今天":"")+'</small></button>';
   }).join("")+'</div>';
   if(sched&&todayKey()>="2026-12-14"&&todayKey()<="2027-01-20"){
     h+='<button class="ghostbtn" id="goto-ski" style="width:100%;font-weight:900;margin-top:12px">滑雪季前加強（加在 '+DAYS[viewDay].name+' 後面）→</button>';
@@ -634,6 +682,20 @@ function painRow(key,label,val){
     +'<div class="pv num" id="pv-'+key+'">'+val+'</div></div>';
 }
 function bindToday(log){
+  document.querySelectorAll("button[data-food]").forEach(function(b){
+    b.onclick=function(){ var f=foodOf(todayKey()),k=b.getAttribute("data-food"),d=+b.getAttribute("data-d");
+      if(k==="popsicle"&&d>0&&popsicleWeekCount()>=data.settings.popsicleQuota){
+        if(!confirm("本週冰棒已吃 "+popsicleWeekCount()+" 支，達到配額 "+data.settings.popsicleQuota+" 支了。先吃雞胸肉或喝高蛋白，再決定要不要吃？按確定照樣記錄。")) return;
+      }
+      f[k]=Math.max(0,(f[k]||0)+d); saveData(); renderToday(); };
+  });
+  document.querySelectorAll("button[data-whey-toggle]").forEach(function(b){
+    b.onclick=function(){ var f=foodOf(todayKey()); f.wheyDrank=!f.wheyDrank; saveData(); renderToday(); };
+  });
+  var pq=document.getElementById("popsicle-quota");
+  if(pq) pq.onchange=function(){ data.settings.popsicleQuota=Math.max(0,Math.round(+pq.value||0)); saveData(); renderToday(); };
+  var wp=document.getElementById("whey-protein");
+  if(wp) wp.onchange=function(){ var f=foodOf(todayKey()); f.wheyProtein=Math.max(0,+wp.value||0); saveData(); renderToday(); };
   var gs=document.getElementById("goto-ski");
   if(gs) gs.onclick=function(){ currentTab="ski"; skiDay=viewDay; skiWeek=skiCurrentWeek();
     document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x.getAttribute("data-tab")==="ski");});
@@ -693,17 +755,28 @@ function bindToday(log){
 }
 /* ============ 課表頁 ============ */
 function renderPlan(){
-  var h='<div class="card"><h2>三練課表（先穩定再加第四天）</h2>'
-    +'<p class="small" style="margin:0">週一 A 胸肩三頭・週二 B 背二頭・週四 C 腿腹肌，每次約 60 分鐘。'
+  var h='<div class="card"><h2>訓練星期設定</h2><p class="small muted" style="margin:0 0 10px">選 A／B／C 各排星期幾，首頁與本週完成會跟著改。提醒排程不會自動改，改了星期要跟助理說一聲。</p>'
+    +DAY_ORDER.map(function(dk){
+      return '<div class="foodrow"><b>'+DAYS[dk].name+'</b><select data-weekday="'+dk+'" style="min-height:44px;border-radius:10px;padding:0 10px;font-weight:700">'
+      +[1,2,3,4,5,6,0].map(function(w){return '<option value="'+w+'"'+(weekdayOf(dk)===w?' selected':'')+'>週'+WEEK_CN[w]+'</option>';}).join('')
+      +'</select></div>';}).join('')+'</div>'
+    +'<div class="card"><h2>三練課表（先穩定再加第四天）</h2>'
+    +'<p class="small" style="margin:0">'+DAY_ORDER.map(function(dk){return '週'+WEEK_CN[weekdayOf(dk)]+' '+DAYS[dk].name;}).join('・')+'，每次約 60 分鐘。'
     +'熱身：飛輪或快走 5 分鐘＋輕重量暖身組。前 2 週每組留 3–4 下力氣，第 3–4 週留 2 下；'
     +'次數先做到上限，再加重。蛋白質每天約 120 克，肌酸照常吃，乳清練完或早餐喝一杯。</p>'
     +'<p class="small muted" style="margin:8px 0 0">第四天（之後再加）：肩膀＋手臂補強＋心肺輕量，不衝重量。等三練穩定、腰膝都沒反應再說。</p></div>'
     +safetyHTML();
   DAY_ORDER.forEach(function(dk){
-    h+='<div class="card" style="padding-bottom:4px"><h2>週'+WEEK_CN[DAYS[dk].weekday]+'　'+DAYS[dk].name+'</h2></div>';
+    h+='<div class="card" style="padding-bottom:4px"><h2>週'+WEEK_CN[weekdayOf(dk)]+'　'+DAYS[dk].name+'</h2></div>';
     DAYS[dk].exercises.forEach(function(ex,i){ h+=exerciseHTML(ex,i,null,false); });
   });
   document.getElementById("view").innerHTML=h;
+  document.querySelectorAll("select[data-weekday]").forEach(function(sel){
+    sel.onchange=function(){ var dk=sel.getAttribute("data-weekday"), w=+sel.value;
+      var clash=DAY_ORDER.filter(function(k){return k!==dk&&weekdayOf(k)===w;});
+      if(clash.length){ toast("週"+WEEK_CN[w]+"已經排了 "+DAYS[clash[0]].name+"，先把那天改走"); renderPlan(); return; }
+      data.settings.weekdays[dk]=w; saveData(); viewDay=null; toast(DAYS[dk].name+" 改到週"+WEEK_CN[w]); renderPlan(); };
+  });
 }
 
 /* ============ 滑雪季前六週（2026/12/14 起，1/21 出發） ============ */
@@ -952,9 +1025,29 @@ function renderSki(){
 }
 
 /* ============ 歷史紀錄 ============ */
+function inbodyHTML(){
+  var rows=data.inbody.slice().sort(function(a,b){return a.date<b.date?-1:1;});
+  var last=rows[rows.length-1];
+  var h='<div class="card"><h2>InBody 歷史</h2>'
+   +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;text-align:center">'
+   +'<tr style="color:var(--muted)"><th style="padding:6px">日期</th><th>體重kg</th><th>骨骼肌kg</th><th>體脂率%</th><th></th></tr>'
+   +rows.map(function(r){return '<tr style="border-top:1px solid var(--line)"><td style="padding:8px 4px">'+r.date+'</td><td><b>'+r.weight+'</b></td><td>'+r.muscle+'</td><td>'+r.fatPct+'</td>'
+     +'<td><button class="delbtn" data-del-inbody="'+r.date+'">刪除</button></td></tr>';}).join('')
+   +'</table></div>';
+  if(last&&last.score) h+='<p class="small" style="margin:10px 0 0"><b>最新 '+last.date+'：評分 '+last.score+'</b>・體脂肪重 '+last.fatKg+'kg・BMI '+last.bmi
+    +'・腰臀圍比 '+last.whr+'・內臟脂肪級別 '+last.visceral+'・基礎代謝 '+last.bmr+'kcal・SMI '+last.smi+'<br>'
+    +'部位別肌肉：'+esc(last.segMuscle)+'<br>部位別脂肪：'+esc(last.segFat)+'<br>'+esc(last.target)+'</p>';
+  h+='<div class="formgrid" style="margin-top:12px">'
+   +'<div><label class="flabel">日期</label><input class="finput" id="ib-date" type="date" value="'+todayKey()+'"></div>'
+   +'<div><label class="flabel">體重 kg</label><input class="finput" id="ib-weight" type="number" inputmode="decimal" step="0.1"></div>'
+   +'<div><label class="flabel">骨骼肌 kg</label><input class="finput" id="ib-muscle" type="number" inputmode="decimal" step="0.1"></div>'
+   +'<div><label class="flabel">體脂率 %</label><input class="finput" id="ib-fat" type="number" inputmode="decimal" step="0.1"></div></div>'
+   +'<button class="ghostbtn" id="ib-add" style="width:100%;margin-top:10px;font-weight:900">新增 InBody 紀錄</button></div>';
+  return h;
+}
 function renderHistory(){
   var keys=Object.keys(data.logs).sort().reverse();
-  var h='<div class="card"><h2>訓練歷史</h2>'
+  var h=inbodyHTML()+'<div class="card"><h2>訓練歷史</h2>'
     +'<p class="small muted" style="margin:0">本週完成 '+weekDoneCount(mondayOf(new Date()))+' / 3，連續全完成 '+streakWeeks()+' 週。</p>';
   if(!keys.length) h+='<div class="empty">還沒有紀錄。去「今日訓練」完成第一練吧。</div>';
   keys.forEach(function(k){
@@ -983,11 +1076,27 @@ function renderHistory(){
   });
   h+='</div>';
   document.getElementById("view").innerHTML=h;
+  document.querySelectorAll("[data-del-inbody]").forEach(function(b){
+    b.onclick=function(){ var d=b.getAttribute("data-del-inbody");
+      if(confirm("確定刪除 "+d+" 的 InBody 紀錄嗎？刪了無法復原。")){
+        data.inbody=data.inbody.filter(function(r){return r.date!==d;}); saveData(); renderHistory(); toast("已刪除"); } };
+  });
+  var ibAdd=document.getElementById("ib-add");
+  if(ibAdd) ibAdd.onclick=function(){
+    var d=document.getElementById("ib-date").value,
+        w=+document.getElementById("ib-weight").value,
+        m=+document.getElementById("ib-muscle").value,
+        f=+document.getElementById("ib-fat").value;
+    if(!d||!(w>0)||!(m>0)||!(f>0)){ toast("日期、體重、骨骼肌、體脂率都要填"); return; }
+    data.inbody=data.inbody.filter(function(r){return r.date!==d;});
+    data.inbody.push({date:d,weight:w,muscle:m,fatPct:f});
+    saveData(); renderHistory(); toast("InBody 已記錄 "+d);
+  };
   document.querySelectorAll("[data-del-log]").forEach(function(b){
     b.onclick=function(){
-      if(b.getAttribute("data-arm")){ delete data.logs[b.getAttribute("data-del-log")]; saveData(); renderHistory(); toast("已刪除該日紀錄"); }
-      else{ b.setAttribute("data-arm","1"); b.textContent="再點一次確認刪除";
-        setTimeout(function(){ if(b.isConnected){b.removeAttribute("data-arm");b.textContent="刪除";} },3000); }
+      var k=b.getAttribute("data-del-log"), lg=data.logs[k];
+      if(confirm("確定刪除 "+fmtKey(k)+" "+(lg&&lg.day?DAYS[lg.day].name:"")+" 的訓練紀錄嗎？刪了無法復原。")){
+        delete data.logs[k]; saveData(); renderHistory(); toast("已刪除該日紀錄"); }
     };
   });
 }
@@ -1045,10 +1154,10 @@ function renderBody(){
   };
   document.querySelectorAll("[data-del-body]").forEach(function(b){
     b.onclick=function(){
-      if(b.getAttribute("data-arm")){ data.body=data.body.filter(function(r){return r.date!==b.getAttribute("data-del-body");});
+      var d=b.getAttribute("data-del-body");
+      if(confirm("確定刪除 "+fmtKey(d)+" 的身體紀錄嗎？刪了無法復原。")){
+        data.body=data.body.filter(function(r){return r.date!==d;});
         saveData(); renderBody(); toast("已刪除"); }
-      else{ b.setAttribute("data-arm","1"); b.textContent="確認刪除？";
-        setTimeout(function(){ if(b.isConnected){b.removeAttribute("data-arm");b.textContent="刪除";} },3000); }
     };
   });
 }
@@ -1147,11 +1256,8 @@ function renderBackup(){
   };
   var clearBtn=document.getElementById("clear-btn");
   clearBtn.onclick=function(){
-    if(clearBtn.getAttribute("data-arm")){
+    if(confirm("確定清除全部紀錄嗎？訓練、飲食、身體紀錄都會刪掉，無法復原。")){
       data=normalize({}); saveData(); viewDay=null; renderBackup(); toast("全部紀錄已清除");
-    }else{
-      clearBtn.setAttribute("data-arm","1"); clearBtn.textContent="確定要清除？再點一次";
-      setTimeout(function(){ if(clearBtn.isConnected){clearBtn.removeAttribute("data-arm");clearBtn.textContent="清除全部紀錄";} },4000);
     }
   };
 }
