@@ -1121,12 +1121,13 @@ function inbodyHTML(){
 function bindSwipe(){
   document.querySelectorAll("[data-swipe]").forEach(function(el){
     var x0=null;
-    el.addEventListener("touchstart",function(e){ x0=e.touches[0].clientX; },{passive:true});
-    el.addEventListener("touchend",function(e){
-      if(x0==null) return;
-      var dx=e.changedTouches[0].clientX-x0; x0=null;
-      if(Math.abs(dx)>50) el.classList.toggle("show-del",dx<0);
-    },{passive:true});
+    function start(x){ x0=x; }
+    function end(x){ if(x0==null) return; var dx=x-x0; x0=null;
+      if(Math.abs(dx)>50) el.classList.toggle("show-del",dx<0); }
+    el.addEventListener("touchstart",function(e){ start(e.touches[0].clientX); },{passive:true});
+    el.addEventListener("touchend",function(e){ end(e.changedTouches[0].clientX); },{passive:true});
+    el.addEventListener("pointerdown",function(e){ start(e.clientX); });
+    el.addEventListener("pointerup",function(e){ end(e.clientX); });
   });
 }
 function weekVolume(monday){
