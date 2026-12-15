@@ -165,6 +165,7 @@ textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:v
   background:var(--input);padding:6px 12px;font-size:16px;font-weight:700}
 
 /* lists */
+[data-swipe]{user-select:none;-webkit-user-select:none}
 .show-del .delbtn{display:inline-flex;align-items:center}
 .hist-item{border-top:1px solid var(--line);padding:12px 0}
 .hist-item:first-of-type{border-top:none}
@@ -1122,7 +1123,7 @@ function bindSwipe(){
   document.querySelectorAll("[data-swipe]").forEach(function(el){
     var x0=null;
     function start(x){ x0=x; }
-    function end(x){ if(x0==null) return; var dx=x-x0; x0=null;
+    function end(x){ if(x0==null) return; var dx=x-x0; x0=null; var now=Date.now(); if(el._swipeAt&&now-el._swipeAt<400) return; el._swipeAt=now;
       if(Math.abs(dx)>50) el.classList.toggle("show-del",dx<0); }
     el.addEventListener("touchstart",function(e){ start(e.touches[0].clientX); },{passive:true});
     el.addEventListener("touchend",function(e){ end(e.changedTouches[0].clientX); },{passive:true});
