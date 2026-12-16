@@ -653,9 +653,9 @@ var FOOD={chicken:{name:"雞胸肉",unit:"份",kcal:113.9,protein:23,note:"每�
  popsicle:{name:"冰棒",unit:"支",kcal:145,protein:1,note:"每支80g・145大卡・糖14.7g"}};
 var foodDate=null;
 function foodKey(){ return foodDate||todayKey(); }
-function foodOf(key){ if(!data.food[key]) data.food[key]={chicken:0,egg:0,wheyDrank:false,wheyProtein:25,popsicle:0}; return data.food[key]; }
-function foodTotals(key){ var f=data.food[key]||{chicken:0,egg:0,wheyDrank:false,wheyProtein:0,popsicle:0};
-  var protein=f.chicken*23+(f.egg||0)*6+(f.wheyDrank?(+f.wheyProtein||0):0)+f.popsicle*1;
+function foodOf(key){ if(!data.food[key]) data.food[key]={chicken:0,egg:0,otherProtein:0,wheyDrank:false,wheyProtein:25,popsicle:0}; return data.food[key]; }
+function foodTotals(key){ var f=data.food[key]||{chicken:0,egg:0,otherProtein:0,wheyDrank:false,wheyProtein:0,popsicle:0};
+  var protein=f.chicken*23+(f.egg||0)*6+(+f.otherProtein||0)+(f.wheyDrank?(+f.wheyProtein||0):0)+f.popsicle*1;
   var kcal=f.chicken*113.9+(f.egg||0)*70+f.popsicle*145;
   return {protein:Math.round(protein*10)/10,kcal:Math.round(kcal)}; }
 function popsicleWeekCount(){ var mon=mondayOf(parseKey(foodKey())),n=0;
@@ -679,6 +679,12 @@ function foodHTML(){
     +'<div class="foodrow"><div><b>高蛋白</b><div class="small muted">'+(f.wheyDrank?"已喝":"還沒喝")+'</div></div>'
     +'<div class="stepper"><button data-whey-toggle="1" style="width:auto;padding:0 12px">'+(f.wheyDrank?"已喝 ✓（點取消）":"喝了點我")+'</button>'
     +'<input id="whey-protein" type="number" inputmode="decimal" min="0" step="1" value="'+esc(f.wheyProtein)+'" aria-label="高蛋白蛋白質克數" style="width:64px;min-height:44px;text-align:center"><span class="small muted">克</span></div></div>'
+    +'<div class="foodrow"><div><b>其他蛋白質</b><div class="small muted">三餐的肉魚豆漿，拍照給助理估或自己填克數</div></div>'
+    +'<div class="stepper"><input id="other-protein" type="number" inputmode="decimal" min="0" step="1" value="'+esc(f.otherProtein||0)+'" aria-label="其他蛋白質克數" style="width:64px;min-height:44px;text-align:center"><span class="small muted">克</span></div></div>'
+    +'<div class="foodrow"><div class="small muted">快速加</div><div class="stepper" style="flex-wrap:wrap;gap:6px">'
+    +'<button data-quick-protein="10" style="width:auto;padding:0 10px">豆漿 +10</button>'
+    +'<button data-quick-protein="8" style="width:auto;padding:0 10px">牛奶 +8</button>'
+    +'<button data-quick-protein="25" style="width:auto;padding:0 10px">便當主菜 +25</button></div></div>'
     +row("popsicle","冰棒（支）",f.popsicle,FOOD.popsicle.note+"・本週已吃 "+popsicleWeekCount()+" / 配額 "+data.settings.popsicleQuota+" 支")
     +'<div class="foodrow"><div class="small muted">冰棒每週配額（支）</div><input id="popsicle-quota" type="number" inputmode="numeric" min="0" step="1" value="'+data.settings.popsicleQuota+'" aria-label="冰棒每週配額" style="width:64px;min-height:44px;text-align:center"></div>'
     +'<p class="small muted" style="margin:8px 0 0">'+dlabel+'合計：蛋白質 <b>'+t.protein+' 克</b>（目標 120）・熱量約 '+t.kcal+' 大卡（雞胸＋蛋＋冰棒，高蛋白熱量未計）。'
@@ -752,6 +758,11 @@ function bindFood(){
   });
   var pq=document.getElementById("popsicle-quota");
   if(pq) pq.onchange=function(){ data.settings.popsicleQuota=Math.max(0,Math.round(+pq.value||0)); saveData(); render(); };
+  var op=document.getElementById("other-protein");
+  if(op) op.onchange=function(){ var f=foodOf(foodKey()); f.otherProtein=Math.max(0,+op.value||0); saveData(); render(); };
+  document.querySelectorAll("button[data-quick-protein]").forEach(function(b){
+    b.onclick=function(){ var f=foodOf(foodKey()); f.otherProtein=(+f.otherProtein||0)+(+b.getAttribute("data-quick-protein")); saveData(); render(); };
+  });
   var wp=document.getElementById("whey-protein");
   if(wp) wp.onchange=function(){ var f=foodOf(foodKey()); f.wheyProtein=Math.max(0,+wp.value||0); saveData(); render(); };
 }
