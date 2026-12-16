@@ -464,7 +464,7 @@ function mondayOf(dt){var d=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()
 function weekdayOf(dk){
   var ov=data.settings.weekOverride;
   if(ov&&ov.week===dateKey(mondayOf(new Date()))&&ov.map&&ov.map[dk]!=null) return ov.map[dk];
-  return (data.settings.weekdays&&data.settings.weekdays[dk]!=null)?data.settings.weekdays[dk]:DAYS[dk].weekday;
+  return DAYS[dk].weekday;
 }
 function scheduledDay(dt){
   for(var i=0;i<DAY_ORDER.length;i++){ if(weekdayOf(DAY_ORDER[i])===dt.getDay()) return DAY_ORDER[i]; }
@@ -716,6 +716,12 @@ function renderToday(){
     return '<button data-day="'+dk+'" class="'+(viewDay===dk?"on":"")+'">'+DAYS[dk].name
       +'<small>週'+WEEK_CN[weekdayOf(dk)]+(sched===dk?"・今天":"")+'</small></button>';
   }).join("")+'</div>';
+  var ov=data.settings.weekOverride, curOv=(ov&&ov.week===dateKey(mondayOf(new Date()))&&ov.map)?ov.map[viewDay]:null;
+  h+='<div class="foodrow" style="margin-top:8px"><div class="small muted">本週有事改天（只改這一週）</div>'
+    +'<select data-week-override="'+viewDay+'" style="min-height:44px;border-radius:10px;padding:0 10px;font-weight:700">'
+    +'<option value=""'+(curOv==null?' selected':'')+'>'+viewDay+' 本週照常（週'+WEEK_CN[DAYS[viewDay].weekday]+'）</option>'
+    +[1,2,3,4,5,6,0].map(function(w){return '<option value="'+w+'"'+(curOv===w?' selected':'')+'>'+viewDay+' 本週改週'+WEEK_CN[w]+'</option>';}).join('')
+    +'</select></div>';
   /* 確保今天有 log 可編輯（休息日選了課表也算） */
   log=todayLog(true); log.day=viewDay; ensureSets(log,viewDay);
   DAYS[viewDay].exercises.forEach(function(ex,i){ h+=exerciseHTML(ex,i,log,true); });
@@ -772,6 +778,7 @@ function bindFood(){
   if(wp) wp.onchange=function(){ var f=foodOf(foodKey()); f.wheyProtein=Math.max(0,+wp.value||0); saveData(); render(); };
 }
 function bindToday(log){
+  bindWeekdaySettings();
   var gs=document.getElementById("goto-ski");
   if(gs) gs.onclick=function(){ currentTab="ski"; skiDay=viewDay; skiWeek=skiCurrentWeek();
     document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x.getAttribute("data-tab")==="ski");});
@@ -884,18 +891,18 @@ function bindWeekdaySettings(){
       else data.settings.weekOverride.map[dk]=+sel.value;
       saveData(); viewDay=null;
       toast(sel.value===""?DAYS[dk].name+" 本週照固定排法":DAYS[dk].name+" 本週改週"+WEEK_CN[+sel.value]);
-      renderSettings(); };
+      render(); };
   });
   document.querySelectorAll("select[data-weekday]").forEach(function(sel){
     sel.onchange=function(){ var dk=sel.getAttribute("data-weekday"), w=+sel.value;
       var clash=DAY_ORDER.filter(function(k){return k!==dk&&(data.settings.weekdays||{})[k]===w;});
       if(clash.length){ toast("週"+WEEK_CN[w]+"已經排了 "+DAYS[clash[0]].name+"，先把那天改走"); renderSettings(); return; }
-      data.settings.weekdays[dk]=w; saveData(); viewDay=null; toast(DAYS[dk].name+" 改到週"+WEEK_CN[w]); renderSettings(); };
+      data.settings.weekdays[dk]=w; saveData(); viewDay=null; toast(DAYS[dk].name+" 改到週"+WEEK_CN[w]); render(); };
   });
 }
 function renderSettings(){
-  document.getElementById("view").innerHTML=weekdaySettingsHTML()+backupHTML();
-  bindWeekdaySettings(); bindBackup();
+  document.getElementById("view").innerHTML=backupHTML();
+  bindBackup();
 }
 function renderPlan(){
   var h='<div class="card"><h2>三練課表（先穩定再加第四天）</h2>'
