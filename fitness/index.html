@@ -239,7 +239,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">每次約 60 分鐘・先加次數到上限，再加重・版 12/16-4</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/16-5</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -348,23 +348,23 @@ function setComplete(ex,st,log){
 }
 var DAYS = {
   A:{ name:"A・胸肩三頭", weekday:1, focus:"胸、肩、三頭", exercises:[
-    {id:"a1",name:"槓鈴臥推（用保護架）",sets:4,reps:"8–12",rest:90,wLabel:"槓片kg",
+    {id:"a1",name:"槓鈴臥推（用保護架）",sets:3,reps:"8–12",rest:90,wLabel:"槓片kg",
      cue:"先把保護桿調到胸口高度、兩邊上槓片夾。肩胛骨往後下壓貼住椅子，腳踩穩地面，屁股貼椅不要大拱腰（保護你的腰）。握距比肩略寬，槓慢慢下放到下胸、輕觸就推起，手肘約 45–75 度不要全開。重量只記兩邊槓片總重，不含槓（不用換算）。正式組前先用空槓和輕重量熱身 2 組。",
      mistake:"沒架保護桿就練；槓下放太快用胸彈；手肘開到 90 度壓肩膀；屁股離開椅子、大拱腰借力；推不起來還硬撐不放保護桿。"},
-    {id:"a2",wLabel:"單邊kg",name:"上斜啞鈴臥推",sets:4,reps:"10–12",rest:90,
+    {id:"a2",wLabel:"單邊kg",name:"上斜啞鈴臥推",sets:3,reps:"10–12",rest:90,
      cue:"椅背約 30–45 度就好。啞鈴往上推時想像往中間靠攏，下放到上胸兩側，手肘約 45 度不要全開。肩胛一樣壓好貼椅背。",
      mistake:"椅背太陡變成肩推；手肘開到 90 度壓肩膀；兩支啞鈴撞在一起。"},
-    {id:"a3",name:"蝴蝶機（夾胸機）",sets:4,reps:"12–15",rest:60,
+    {id:"a3",name:"蝴蝶機（夾胸機）",sets:3,reps:"12–15",rest:60,
      cue:"背貼椅背、肩胛往後下壓，手肘微彎角度固定。想像用胸把兩邊把手往中間夾，夾到底停 1 秒，慢慢放回感覺胸被拉開。把手起始位置調到不拉肩膀的範圍就好。",
      mistake:"聳肩夾；手開太後面拉到肩膀；放回直接放掉、用彈的；屁股離開椅子借力。"},
-    {id:"a4",name:"器械肩推",sets:4,reps:"8–12",rest:90,
+    {id:"a4",name:"器械肩推",sets:3,reps:"8–12",rest:90,
      cue:"背貼好椅背、肚子收緊，往上推時想像把天花板推開。推到手肘快直就好，下放到耳朵高度附近，不要放太低。",
      mistake:"腰往後凹借力（你的腰要特別避免）；聳肩推；下放太深肩膀不舒服。",
      link:null},
-    {id:"a5",wLabel:"單邊kg",name:"滑輪側平舉",sets:4,reps:"12–15",rest:60,
+    {id:"a5",wLabel:"單邊kg",name:"滑輪側平舉",sets:3,reps:"12–15",rest:60,
      cue:"滑輪調最低、單手握把手，手肘微彎固定，用手肘帶動往側邊抬到肩膀高度，想像手肘往牆壁推。肩膀往下壓不要聳肩，慢慢放回。滑輪全程有張力，比啞鈴更難借力。重量記單邊。",
      mistake:"用身體晃動甩上去；聳肩用斜方肌代償；抬太高超過肩膀；放回太快。"},
-    {id:"a6",name:"滑輪三頭下壓",sets:4,reps:"10–15",rest:60,
+    {id:"a6",name:"滑輪三頭下壓",sets:3,reps:"10–15",rest:60,
      cue:"手肘夾在身體兩側固定不動，只有前臂往下壓。壓到底手臂打直、停 1 秒感覺三頭夾緊，回放慢慢放到前臂約水平。",
      mistake:"手肘往前跑變成用背和胸壓；身體壓上去用體重；回放太快沒控制。"},
     {id:"a7",name:"斜坡快走",sets:1,reps:"8 分鐘",rest:0,cardio:true,
@@ -373,51 +373,51 @@ var DAYS = {
      link:null}
   ]},
   B:{ name:"B・背二頭", weekday:2, focus:"背、二頭", exercises:[
-    {id:"b1",name:"輔助引體向上機",sets:4,reps:"6–10",rest:90,
+    {id:"b1",name:"輔助引體向上機",sets:3,reps:"6–10",rest:90,
      cue:"目標是練回徒手引體向上。輔助重量先調到能做 6–10 下、每組留 2–3 下力氣。先把肩膀往下壓（遠離耳朵），想像手肘往肋骨兩側往下壓，把下巴拉過槓停 1 秒，慢慢放下到手臂打直。紀錄填輔助重量（數字越小越難，進步就是把輔助調小）。",
      mistake:"用腳蹬借力彈上去；聳肩拉；只拉一半就放；放下直接放掉沒控制。",
      link:null},
-    {id:"b2",name:"胸靠划船機",sets:4,reps:"10–12",rest:90,
+    {id:"b2",name:"胸靠划船機",sets:3,reps:"10–12",rest:90,
      cue:"胸貼好靠墊（腰完全不用出力，這台最適合你）。想像手肘往後口袋的方向帶，不要用手拉；拉到底停 1 秒，感覺肩胛骨往中間夾。放回時慢慢放，讓背被拉長。",
      mistake:"聳肩；用腰甩（胸離開靠墊）；拉太快、放回直接放掉。"},
-    {id:"b3",wLabel:"單邊kg",name:"單臂滑輪划船",sets:4,reps:"每邊 10–12",rest:90,
+    {id:"b3",wLabel:"單邊kg",name:"單臂滑輪划船",sets:2,reps:"每邊 10–12",rest:90,
      cue:"坐穩、胸挺、肚子收緊，另一隻手扶大腿或把手。手肘貼著身體往後帶到腰側，想像手肘往後口袋的方向拉，肩胛夾緊停 1 秒。回放時手臂伸直、背被拉長，但腰不要跟著彎或扭轉借力。兩邊各做完算一組。",
      mistake:"身體扭轉甩重量；彎腰駝背放回（你的腰要注意）；聳肩；只用手拉、手肘沒往後帶。",
      link:null},
-    {id:"b4",name:"直臂下壓",sets:4,reps:"12–15",rest:60,
+    {id:"b4",name:"直臂下壓",sets:2,reps:"12–15",rest:60,
      cue:"手臂微彎固定角度，想像用腋下把槓往大腿方向壓，感覺背的兩側（闊背）在出力。身體微前傾就好，核心收好不要塌腰。",
      mistake:"手肘彎太多變三頭下壓；用身體下壓借力；重量太重聳肩。",
      link:null},
-    {id:"b5",name:"蝴蝶機反向（反向飛鳥）",sets:4,reps:"12–15",rest:60,
+    {id:"b5",name:"蝴蝶機反向（反向飛鳥）",sets:2,reps:"12–15",rest:60,
      cue:"胸貼靠墊（腰完全不用出力），手肘微彎往兩側打開，想像肩胛骨往中間夾，停 1 秒，感覺後肩和上背出力。慢慢回放，重量輕、動作慢。",
      mistake:"用腰甩；聳肩；手肘彎太多變划船。"},
-    {id:"b6",wLabel:"單邊kg",name:"上斜啞鈴彎舉",sets:4,reps:"10–12",rest:60,
+    {id:"b6",wLabel:"單邊kg",name:"上斜啞鈴彎舉",sets:2,reps:"10–12",rest:60,
      cue:"椅背 45 度，手臂自然垂在身體後方，二頭被拉長。手肘固定不動，只彎前臂往上舉，頂端停 1 秒，慢慢放到底。",
      mistake:"手肘往前跑；身體晃；放太快、沒拉長就接下一組。",
      link:null},
-    {id:"b7",wLabel:"單邊kg",name:"錘式彎舉",sets:4,reps:"10–12",rest:60,
+    {id:"b7",wLabel:"單邊kg",name:"錘式彎舉",sets:2,reps:"10–12",rest:60,
      cue:"掌心相對像拿錘子，手肘貼身體兩側固定。往上舉到肩膀前停一下，慢慢放下。站穩、肚子收緊，不要用腰晃。",
      mistake:"用身體甩；手肘往後拉；重量太重手腕彎掉。"},
-    {id:"b8",wLabel:"插銷kg",name:"器械二頭彎舉",sets:4,reps:"10–12",rest:60,
+    {id:"b8",wLabel:"插銷kg",name:"器械二頭彎舉",sets:2,reps:"10–12",rest:60,
      cue:"坐穩、上臂靠在斜靠墊上、腋下靠好、手肘對齊轉軸。只彎前臂把把手往上帶，頂端停 1 秒夾二頭，慢慢放到底手臂接近打直。重量記插銷數字。",
      mistake:"手肘離開靠墊用肩膀拉；身體後仰借力；放太快直接掉下去；手腕彎掉。"}
   ]},
   C:{ name:"C・腿腹肌", weekday:4, focus:"腿、腹肌", exercises:[
-    {id:"c1",name:"腿推機",sets:4,reps:"10–12",rest:120,
+    {id:"c1",name:"腿推機",sets:3,reps:"10–12",rest:120,
      cue:"腳跟踩穩踏板，膝蓋跟腳尖同方向。推的時候想像把地板推開；回放慢慢彎，彎到大腿約 90 度就好，腰和屁股不要離開椅背（離開代表放太深、腰在代償）。",
      mistake:"膝蓋往內夾；屁股捲起來離開椅背；推到底膝蓋鎖死；只用腳尖推。"},
-    {id:"c2",name:"高腳杯箱式深蹲",sets:4,reps:"8–10",rest:90,
+    {id:"c2",name:"高腳杯箱式深蹲",sets:2,reps:"8–10",rest:90,
      cue:"啞鈴抱胸前，身後放箱子或椅子。屁股往後坐、輕碰箱子就站起來，不要整個人坐下去放鬆。膝蓋跟腳尖同方向，腳跟踩穩，胸挺、肚子收緊。",
      mistake:"膝蓋往內夾（左膝要特別注意）；腳跟浮起來；彎腰駝背；坐下去完全放鬆再站。",
      link:null},
-    {id:"c3",name:"腿伸展機",sets:4,reps:"12–15",rest:60,
+    {id:"c3",name:"腿伸展機",sets:2,reps:"12–15",rest:60,
      cue:"輕重量、慢速是原則（左膝傷過）。背貼椅背、雙手抓扶手把屁股壓住。用 2 秒慢慢踢直、頂端停 1 秒夾緊大腿前側，再用 2 秒慢慢放下。左膝如果怪怪的就減重或縮小範圍，不要硬撐；痛超過 3 天就換西班牙深蹲。",
      mistake:"用甩的踢上去；屁股離開椅子；放下直接放掉沒控制。",
      link:null},
-    {id:"c4",name:"腿彎舉機",sets:4,reps:"10–12",rest:60,
+    {id:"c4",name:"腿彎舉機",sets:3,reps:"10–12",rest:60,
      cue:"肚子收緊、骨盆壓好不要翹屁股。用大腿後側把腳跟往屁股方向勾，頂端停 1 秒，慢慢放回。感覺後腿出力，不是腰。",
      mistake:"翹屁股塌腰用腰代償；用甩的；放回太快。"},
-    {id:"c5",name:"站姿提踵",sets:4,reps:"12–15",rest:60,
+    {id:"c5",name:"站姿提踵",sets:3,reps:"12–15",rest:60,
      cue:"前腳掌踩穩，慢慢踮到最高停 1 秒，慢慢放到腳跟低於踏板感覺小腿被拉長。膝蓋微彎固定，不要彈。",
      mistake:"上下彈跳借力；範圍太小；身體前後晃。",
      link:null},
@@ -643,7 +643,9 @@ function exerciseHTML(ex,idx,log,editable){
     var prToday=best>0&&log.sets[ex.id].some(function(st){return st&&st.done&&!st.warmup&&+st.w>0&&(ex.id==="b1"?+st.w<best:+st.w>best);});
     if(prToday) h+='<div class="notice" style="background:var(--good-soft,#e6f4ea)">🏆 破紀錄！今天重量超過之前最佳 '+best+'kg</div>';
     h+='<div class="sets">';
-    for(var i=0;i<ex.sets+warmupCount(ex,idx,log);i++){
+    var showSets=ex.sets+warmupCount(ex,idx,log);
+    log.sets[ex.id].forEach(function(st,i){ if(st&&(st.done||st.w||st.r||st.wL||st.rL||st.wR||st.rR)) showSets=Math.max(showSets,i+1); });
+    for(var i=0;i<showSets;i++){
       var s=log.sets[ex.id][i]||{w:"",r:"",done:false};
       var isWarm=i<warmupCount(ex,idx,log);
       var wLabel=ex.cardio?"分鐘":(ex.core?"":(modeOf(ex,log)==="separate"?"單邊kg":(ex.id==="a1"?"槓片kg":(ex.id==="b1"?"輔助kg":(ex.wLabel&&ex.wLabel!=="單邊kg"?ex.wLabel:"總重kg")))));
