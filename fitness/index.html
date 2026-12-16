@@ -239,7 +239,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/16-6</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/16-7</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -502,10 +502,15 @@ function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.c
   clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2600);}
 
 /* ============ 統計 ============ */
+function doneSetCount(log){
+  var n=0; if(!log||!log.sets) return 0;
+  Object.keys(log.sets).forEach(function(k){ (log.sets[k]||[]).forEach(function(st){ if(st&&st.done&&!st.warmup) n++; }); });
+  return n;
+}
 function weekDoneCount(monday){
   var n=0;
   for(var i=0;i<7;i++){var d=new Date(monday);d.setDate(d.getDate()+i);
-    var log=data.logs[dateKey(d)]; if(log&&log.done) n++;}
+    var log=data.logs[dateKey(d)]; if(log&&(log.done||doneSetCount(log)>=8)) n++;}
   return Math.min(n,3);
 }
 function streakWeeks(){
@@ -1267,6 +1272,8 @@ function renderHistory(){
         return (s.w?s.w+(ex.cardio?"分":"kg"):"")+(s.w&&s.r?"×":"")+(s.r?s.r+(ex.cardio?"":"下"):"")||"✓";
       }).join("、"));
     });
+    var trainedSets=doneSetCount(log);
+    if(!log.done&&trainedSets===0&&!(log.pain&&(log.pain.back||log.pain.knee||log.pain.note))) return;
     var p=log.pain||{};
     var painTxt=[];
     if(p.back) painTxt.push("腰痛 "+p.back+"/10");
@@ -1274,7 +1281,7 @@ function renderHistory(){
     if(p.note) painTxt.push(p.note);
     h+='<div class="hist-item" data-swipe="1"><div class="hist-head"><span class="d">'+k+' '+fmtKey(k)+'</span>'
       +'<span class="pill hot">'+esc(day?day.name:log.day||"")+'</span>'
-      +(log.done?'<span class="pill ok">已打卡</span>':'<span class="pill">未完成</span>')
+      +(log.done?'<span class="pill ok">已打卡</span>':'<span class="pill ok">已訓練 '+trainedSets+' 組</span>')
       +'<span class="sp"></span><button class="delbtn" data-del-log="'+k+'">刪除</button></div>'
       +(lines.length?'<div class="hist-detail">'+esc(lines.join("\n"))+'</div>':"")
       +(painTxt.length?'<div class="hist-detail">疼痛：'+esc(painTxt.join("；"))+'</div>':"")
