@@ -117,7 +117,7 @@ details.more[open] summary::after{content:"▴"}
 .cardiorow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
 .cardiorow .field input{padding:6px 46px 6px 8px;text-align:left}
 .setrow.cardio{grid-template-columns:52px 1fr 52px}
-.setrow{display:grid;grid-template-columns:52px 1fr 1fr 52px;gap:8px;align-items:center}
+.setrow{display:grid;grid-template-columns:52px 1fr 76px 52px;gap:8px;align-items:center}
 .setrow .sn{font-weight:900;color:var(--muted);font-size:14px;text-align:center}
 .field{position:relative}
 .field input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;
@@ -631,16 +631,18 @@ function exerciseHTML(ex,idx,log,editable){
       h+='<div class="setrow'+(ex.cardio?" cardio":"")+(s.done?" finished":"")+(isWarm?" warmup":"")+'">'
         +'<div class="sn">'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組")+'</div>'
         +(modeOf(ex,log)==="separate"&&!ex.cardio&&!ex.core
-          ?'<div style="display:flex;gap:4px">'
-           +'<div class="field" style="flex:1"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" style="padding:6px 24px 6px 4px" value="'+esc(s.wL!=null?s.wL:s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wL" aria-label="左邊重量"><label>左</label></div>'
-           +'<div class="field" style="flex:1"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" style="padding:6px 24px 6px 4px" value="'+esc(s.wR!=null?s.wR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wR" aria-label="右邊重量"><label>右</label></div></div>'
+          ?'<div style="display:flex;gap:4px;grid-column:2/4">'
+           +'<div class="field" style="flex:1"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" style="padding:6px 30px 6px 4px" value="'+esc(s.wL!=null?s.wL:s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wL" aria-label="左重量"><label>左kg</label></div>'
+           +'<div class="field" style="width:56px"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" style="padding:6px 20px 6px 4px" value="'+esc(s.rL!=null?s.rL:s.r)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="rL" aria-label="左下數"><label>下</label></div>'
+           +'<div class="field" style="flex:1"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" style="padding:6px 30px 6px 4px" value="'+esc(s.wR!=null?s.wR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wR" aria-label="右重量"><label>右kg</label></div>'
+           +'<div class="field" style="width:56px"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" style="padding:6px 20px 6px 4px" value="'+esc(s.rR!=null?s.rR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="rR" aria-label="右下數"><label>下</label></div></div>'
           :'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" '
            +'value="'+esc(s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="w" aria-label="重量">'
-           +(wLabel?'<label>'+wLabel+'</label>':"")+'</div>')
-        +(ex.cardio?'':'<div class="field"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" '
-        +'value="'+esc(s.r)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="r" aria-label="次數">'
-        +(rLabel?'<label>'+rLabel+'</label>':"")+'</div>')
-        +'<button class="donebtn'+(s.done?" on":"")+'" data-done="'+ex.id+'" data-set="'+i+'" '
+           +(wLabel?'<label>'+wLabel+'</label>':"")+'</div>'
+           +(ex.cardio?'':'<div class="field"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" '
+           +'value="'+esc(s.r)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="r" aria-label="次數">'
+           +(rLabel?'<label>'+rLabel+'</label>':"")+'</div>'))
+                +'<button class="donebtn'+(s.done?" on":"")+'" data-done="'+ex.id+'" data-set="'+i+'" '
         +'aria-label="完成'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組")+'">'+(s.done?"✓":"○")+'</button></div>';
       if(ex.cardio){
         h+='<div class="cardiorow">'
@@ -809,6 +811,7 @@ function bindToday(log){
       var ex=inp.getAttribute("data-ex"),i=+inp.getAttribute("data-set"),f=inp.getAttribute("data-f");
       log.sets[ex][i][f]=inp.value;
       if(f==="wL"||f==="wR"){ var st0=log.sets[ex][i]; st0.w=Math.max(+st0.wL||0,+st0.wR||0)||""; }
+      if(f==="rL"||f==="rR"){ var st1=log.sets[ex][i]; st1.r=Math.max(+st1.rL||0,+st1.rR||0)||""; }
       saveData();
       clearTimeout(inp._autoT);
       inp._autoT=setTimeout(function(){ if(inp.onchange) inp.onchange(); },700);
