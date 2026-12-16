@@ -222,6 +222,7 @@ body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0
 .cardiorow .field input{padding:6px 46px 6px 8px;text-align:left}
 .setrow.cardio{grid-template-columns:52px 1fr 52px}
 .setrow{grid-template-columns:64px 1fr 1fr 64px} }
+main{padding-bottom:110px}
 </style>
 </head>
 <body>
@@ -681,10 +682,10 @@ function foodHTML(){
     +'<input id="whey-protein" type="number" inputmode="decimal" min="0" step="1" value="'+esc(f.wheyProtein)+'" aria-label="高蛋白蛋白質克數" style="width:64px;min-height:44px;text-align:center"><span class="small muted">克</span></div></div>'
     +'<div class="foodrow"><div><b>其他蛋白質</b><div class="small muted">三餐的肉魚豆漿，拍照給助理估或自己填克數</div></div>'
     +'<div class="stepper"><input id="other-protein" type="number" inputmode="decimal" min="0" step="1" value="'+esc(f.otherProtein||0)+'" aria-label="其他蛋白質克數" style="width:64px;min-height:44px;text-align:center"><span class="small muted">克</span></div></div>'
-    +'<div class="foodrow"><div class="small muted">快速加</div><div class="stepper" style="flex-wrap:wrap;gap:6px">'
-    +'<button data-quick-protein="10" style="width:auto;padding:0 10px">豆漿 +10</button>'
-    +'<button data-quick-protein="8" style="width:auto;padding:0 10px">牛奶 +8</button>'
-    +'<button data-quick-protein="25" style="width:auto;padding:0 10px">便當主菜 +25</button></div></div>'
+    +'<div class="foodrow"><div class="small muted" style="white-space:nowrap">快速加</div><div class="stepper" style="flex-wrap:nowrap;gap:6px">'
+    +'<button data-quick-protein="10" style="width:auto;padding:0 8px;font-size:13px;white-space:nowrap">豆漿 +10</button>'
+    +'<button data-quick-protein="8" style="width:auto;padding:0 8px;font-size:13px;white-space:nowrap">牛奶 +8</button>'
+    +'<button data-quick-protein="25" style="width:auto;padding:0 8px;font-size:13px;white-space:nowrap">便當主菜 +25</button></div></div>'
     +row("popsicle","冰棒（支）",f.popsicle,FOOD.popsicle.note+"・本週已吃 "+popsicleWeekCount()+" / 配額 "+data.settings.popsicleQuota+" 支")
     +'<div class="foodrow"><div class="small muted">冰棒每週配額（支）</div><input id="popsicle-quota" type="number" inputmode="numeric" min="0" step="1" value="'+data.settings.popsicleQuota+'" aria-label="冰棒每週配額" style="width:64px;min-height:44px;text-align:center"></div>'
     +'<p class="small muted" style="margin:8px 0 0">'+dlabel+'合計：蛋白質 <b>'+t.protein+' 克</b>（目標 120）・熱量約 '+t.kcal+' 大卡（雞胸＋蛋＋冰棒，高蛋白熱量未計）。'
@@ -802,6 +803,7 @@ function bindToday(log){
       var st=log.sets[ex][i]; var exo=null;
       DAYS[viewDay].exercises.forEach(function(e){if(e.id===ex)exo=e;});
       var needW=exo&&!exo.core, needR=exo&&!exo.cardio;
+      if(st.done&&((needW&&!(+st.w>0))||(needR&&!(+st.r>0)))){ st.done=false; saveData(); renderToday(); return; }
       if(!st.done&&(!needW||+st.w>0)&&(!needR||+st.r>0)&&(needW||needR)){
         st.done=true; saveData();
         if(exo&&exo.rest>0) presetTimer(exo.rest);
