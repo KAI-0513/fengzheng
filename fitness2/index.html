@@ -549,7 +549,7 @@ function statsHTML(){
   return '<div class="stats">'
     +'<div class="stat"><div class="v num">'+done+'<small> / 3</small></div><div class="k">本週完成</div><div class="weekdots">'+dots+'</div></div>'
     +'<div class="stat"><div class="v num">'+streakWeeks()+'<small> 週</small></div><div class="k">連續全完成</div></div>'
-    +'<div class="stat"><div class="v num">120<small> 克</small></div><div class="k">蛋白質目標</div></div>'
+    +'<div class="stat"><div class="v num">'+foodTotals(todayKey()).protein+'<small> / 120 克</small></div><div class="k">今天蛋白質</div></div>'
     +'</div>';
 }
 function safetyHTML(){
@@ -653,10 +653,10 @@ var FOOD={chicken:{name:"雞胸肉",unit:"份",kcal:113.9,protein:23,note:"每�
  popsicle:{name:"冰棒",unit:"支",kcal:145,protein:1,note:"每支80g・145大卡・糖14.7g"}};
 var foodDate=null;
 function foodKey(){ return foodDate||todayKey(); }
-function foodOf(key){ if(!data.food[key]) data.food[key]={chicken:0,wheyDrank:false,wheyProtein:25,popsicle:0}; return data.food[key]; }
-function foodTotals(key){ var f=data.food[key]||{chicken:0,wheyDrank:false,wheyProtein:0,popsicle:0};
-  var protein=f.chicken*23+(f.wheyDrank?(+f.wheyProtein||0):0)+f.popsicle*1;
-  var kcal=f.chicken*113.9+f.popsicle*145;
+function foodOf(key){ if(!data.food[key]) data.food[key]={chicken:0,egg:0,wheyDrank:false,wheyProtein:25,popsicle:0}; return data.food[key]; }
+function foodTotals(key){ var f=data.food[key]||{chicken:0,egg:0,wheyDrank:false,wheyProtein:0,popsicle:0};
+  var protein=f.chicken*23+(f.egg||0)*6+(f.wheyDrank?(+f.wheyProtein||0):0)+f.popsicle*1;
+  var kcal=f.chicken*113.9+(f.egg||0)*70+f.popsicle*145;
   return {protein:Math.round(protein*10)/10,kcal:Math.round(kcal)}; }
 function popsicleWeekCount(){ var mon=mondayOf(parseKey(foodKey())),n=0;
   for(var i=0;i<7;i++){ var d=new Date(mon); d.setDate(d.getDate()+i);
@@ -675,12 +675,13 @@ function foodHTML(){
     +'<button data-food-date="'+tk+'" class="'+(foodKey()===tk?"on":"")+'">今天<small>'+fmtKey(tk)+'</small></button></div>'
     +'<details class="card more" style="margin-top:12px" open><summary>'+dlabel+'飲食・蛋白質 '+t.protein+' / 120 克</summary>'
     +row("chicken","雞胸肉（份）",f.chicken,FOOD.chicken.note)
+    +row("egg","蛋（顆）",f.egg||0,"每顆蛋白質約6g・約70大卡")
     +'<div class="foodrow"><div><b>高蛋白</b><div class="small muted">'+(f.wheyDrank?"已喝":"還沒喝")+'</div></div>'
-    +'<div class="stepper"><button data-whey-toggle="1" style="width:auto;padding:0 12px">'+(f.wheyDrank?"已喝 ✓":"沒喝")+'</button>'
+    +'<div class="stepper"><button data-whey-toggle="1" style="width:auto;padding:0 12px">'+(f.wheyDrank?"已喝 ✓（點取消）":"喝了點我")+'</button>'
     +'<input id="whey-protein" type="number" inputmode="decimal" min="0" step="1" value="'+esc(f.wheyProtein)+'" aria-label="高蛋白蛋白質克數" style="width:64px;min-height:44px;text-align:center"><span class="small muted">克</span></div></div>'
     +row("popsicle","冰棒（支）",f.popsicle,FOOD.popsicle.note+"・本週已吃 "+popsicleWeekCount()+" / 配額 "+data.settings.popsicleQuota+" 支")
     +'<div class="foodrow"><div class="small muted">冰棒每週配額（支）</div><input id="popsicle-quota" type="number" inputmode="numeric" min="0" step="1" value="'+data.settings.popsicleQuota+'" aria-label="冰棒每週配額" style="width:64px;min-height:44px;text-align:center"></div>'
-    +'<p class="small muted" style="margin:8px 0 0">'+dlabel+'合計：蛋白質 <b>'+t.protein+' 克</b>（目標 120）・熱量約 '+t.kcal+' 大卡（雞胸＋冰棒，高蛋白熱量未計）。'
+    +'<p class="small muted" style="margin:8px 0 0">'+dlabel+'合計：蛋白質 <b>'+t.protein+' 克</b>（目標 120）・熱量約 '+t.kcal+' 大卡（雞胸＋蛋＋冰棒，高蛋白熱量未計）。'
     +(t.protein>=120?" 已達標。":" 還差 "+Math.round((120-t.protein)*10)/10+" 克。")+'</p></details>';
 }
 function renderToday(){
@@ -822,7 +823,7 @@ function foodWeekHTML(){
       +'<div style="flex:1;height:12px;background:var(--line);border-radius:6px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+(t.protein>=120?"var(--good,#2e9e5b)":"var(--accent)")+'"></div></div>'
       +'<div class="num" style="min-width:64px;text-align:right">'+t.protein+' 克</div></div>'); }
   return '<div class="card"><h2>近 7 天蛋白質</h2>'+rows.join("")
-    +'<p class="small muted" style="margin:8px 0 0">平均每天 <b>'+Math.round(sum/7*10)/10+' 克</b>（目標 120）・達標 '+hit+' / 7 天。只算有記錄的雞胸、高蛋白、冰棒。</p></div>';
+    +'<p class="small muted" style="margin:8px 0 0">平均每天 <b>'+Math.round(sum/7*10)/10+' 克</b>（目標 120）・達標 '+hit+' / 7 天。只算有記錄的雞胸、蛋、高蛋白、冰棒。</p></div>';
 }
 function renderFood(){
   document.getElementById("view").innerHTML=statsHTML()+foodHTML()+foodWeekHTML();
