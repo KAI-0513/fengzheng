@@ -121,7 +121,7 @@ details.more[open] summary::after{content:"▴"}
 .setrow .sn{font-weight:900;color:var(--muted);font-size:14px;text-align:center}
 .field{position:relative}
 .field input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;
-  background:var(--input);padding:6px 34px 6px 12px;font-size:17px;font-weight:700;text-align:center}
+  background:var(--input);padding:6px 62px 6px 8px;font-size:17px;font-weight:700;text-align:center}
 .field label{position:absolute;right:10px;top:50%;transform:translateY(-50%);
   font-size:12.5px;color:var(--muted);font-weight:700;pointer-events:none}
 .donebtn{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--input);
@@ -626,7 +626,7 @@ function exerciseHTML(ex,idx,log,editable){
     for(var i=0;i<ex.sets+warmupCount(ex,idx,log);i++){
       var s=log.sets[ex.id][i]||{w:"",r:"",done:false};
       var isWarm=i<warmupCount(ex,idx,log);
-      var wLabel=ex.cardio?"分鐘":(ex.core?"":(modeOf(ex,log)==="separate"?"單邊kg":(ex.id==="a1"?"槓片總kg":(ex.id==="b1"?"輔助kg":"總重kg"))));
+      var wLabel=ex.cardio?"分鐘":(ex.core?"":(modeOf(ex,log)==="separate"?"單邊kg":(ex.id==="a1"?"槓片kg":(ex.id==="b1"?"輔助kg":"總重kg"))));
       var rLabel=ex.cardio?"":(ex.core?"秒/下":"下");
       h+='<div class="setrow'+(ex.cardio?" cardio":"")+(s.done?" finished":"")+(isWarm?" warmup":"")+'">'
         +'<div class="sn">'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組")+'</div>'
@@ -797,6 +797,8 @@ function bindToday(log){
     inp.oninput=function(){
       var ex=inp.getAttribute("data-ex"),i=+inp.getAttribute("data-set"),f=inp.getAttribute("data-f");
       log.sets[ex][i][f]=inp.value; saveData();
+      clearTimeout(inp._autoT);
+      inp._autoT=setTimeout(function(){ if(inp.onchange) inp.onchange(); },700);
     };
     inp.onchange=function(){
       var ex=inp.getAttribute("data-ex"),i=+inp.getAttribute("data-set");
