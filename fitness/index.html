@@ -239,7 +239,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/16-5</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/16-6</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -545,6 +545,21 @@ function todayLog(create){
   }
   return data.logs[k]||null;
 }
+/* 漸進加量：回歸期53組→58→63，滑雪前減量（依量-增肌劑量反應與遞減報酬，逐週加組） */
+function volumePhase(key){
+  key=key||todayKey();
+  if(key<"2026-12-28") return {n:1,label:"第1–2週 回歸期",total:53,rir:"每組留 3–4 下",bonus:{}};
+  if(key<"2027-01-11") return {n:2,label:"第3–4週 加量期",total:58,rir:"每組留 2–3 下",bonus:{a3:1,a5:1,b4:1,c4:1,c5:1}};
+  if(key<"2027-01-18") return {n:3,label:"第5週 進階期",total:63,rir:"每組留 1–2 下",bonus:{a3:1,a5:1,b4:1,c4:1,c5:1,a1:1,b2:1,c1:1,a6:1,b8:1}};
+  if(key<="2027-01-26") return {n:4,label:"滑雪前減量週",total:0,rir:"輕量，留 4 下以上",bonus:{},taper:true};
+  return {n:3,label:"滑雪後恢復進階期",total:63,rir:"每組留 1–2 下",bonus:{a3:1,a5:1,b4:1,c4:1,c5:1,a1:1,b2:1,c1:1,a6:1,b8:1}};
+}
+function setsFor(ex){
+  if(ex.cardio) return ex.sets;
+  var ph=volumePhase();
+  if(ph.taper) return Math.max(1,Math.round(ex.sets/2));
+  return ex.sets+(ph.bonus[ex.id]||0);
+}
 function ensureSets(log,dayKey){
   DAYS[dayKey].exercises.forEach(function(ex,idx){
     if(!Array.isArray(log.sets[ex.id])) log.sets[ex.id]=[];
@@ -552,7 +567,7 @@ function ensureSets(log,dayKey){
     var cur=0; while(cur<arr.length&&arr[cur]&&arr[cur].warmup) cur++;
     if(cur>want) arr.splice(0,cur-want);
     while(cur<want){ arr.unshift({w:"",r:"",done:false,warmup:true}); cur++; }
-    var total=ex.sets+want;
+    var total=setsFor(ex)+want;
     while(arr.length<total) arr.push({w:"",r:"",done:false});
     arr.forEach(function(st,i){ st.warmup=i<want; });
   });
@@ -607,7 +622,7 @@ function exerciseHTML(ex,idx,log,editable){
   var swapName=(editable&&log&&log.swaps&&log.swaps[ex.id])?log.swaps[ex.id]:"";
   var h='<div class="card ex"><div class="ex-head"><div class="ex-no num">'+(idx+1)+'</div>'
     +'<div class="ex-title"><h3>'+esc(swapName||ex.name)+(swapName?'（替代）':'')+'</h3>'
-    +'<div class="ex-meta"><b>'+(warmupCount(ex,idx,log)?'熱身 '+warmupCount(ex,idx,log)+' 組＋正式 ':'')+ex.sets+' 組 × '+esc(ex.reps)+'</b>'
+    +'<div class="ex-meta"><b>'+(warmupCount(ex,idx,log)?'熱身 '+warmupCount(ex,idx,log)+' 組＋正式 ':'')+setsFor(ex)+' 組 × '+esc(ex.reps)+'</b>'
     +(ex.rest?'　休息約 '+ex.rest+' 秒':'')+'</div></div></div>'
     +'<div class="cue"><b>發力提示</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][0]:ex.cue)+'</div>'
     +'<details class="more"><summary>常見錯誤</summary><div class="mistake"><b>注意</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][1]:ex.mistake)+'</div></details>';
@@ -643,7 +658,7 @@ function exerciseHTML(ex,idx,log,editable){
     var prToday=best>0&&log.sets[ex.id].some(function(st){return st&&st.done&&!st.warmup&&+st.w>0&&(ex.id==="b1"?+st.w<best:+st.w>best);});
     if(prToday) h+='<div class="notice" style="background:var(--good-soft,#e6f4ea)">🏆 破紀錄！今天重量超過之前最佳 '+best+'kg</div>';
     h+='<div class="sets">';
-    var showSets=ex.sets+warmupCount(ex,idx,log);
+    var showSets=setsFor(ex)+warmupCount(ex,idx,log);
     log.sets[ex.id].forEach(function(st,i){ if(st&&(st.done||st.w||st.r||st.wL||st.rL||st.wR||st.rR)) showSets=Math.max(showSets,i+1); });
     for(var i=0;i<showSets;i++){
       var s=log.sets[ex.id][i]||{w:"",r:"",done:false};
@@ -927,10 +942,14 @@ function renderSettings(){
   bindBackup();
 }
 function renderPlan(){
+  var ph=volumePhase();
   var h='<div class="card"><h2>三練課表（先穩定再加第四天）</h2>'
-    +'<p class="small" style="margin:0">'+DAY_ORDER.map(function(dk){return '週'+WEEK_CN[weekdayOf(dk)]+' '+DAYS[dk].name;}).join('・')+'，每次約 60 分鐘。'
-    +'熱身：飛輪或快走 5 分鐘＋輕重量暖身組。前 2 週每組留 3–4 下力氣，第 3–4 週留 2 下；'
-    +'次數先做到上限，再加重。蛋白質每天約 120 克，肌酸照常吃，乳清練完或早餐喝一杯。</p>'
+    +'<p class="small" style="margin:0">'+DAY_ORDER.map(function(dk){return '週'+WEEK_CN[weekdayOf(dk)]+' '+DAYS[dk].name;}).join('・')+'，不趕時間。'
+    +'熱身：飛輪或快走 5 分鐘＋輕重量暖身組。次數先做到上限，再加重。蛋白質每天約 120 克，肌酸照常吃，乳清練完或早餐喝一杯。</p>'
+    +'<div class="notice">漸進加量計畫・目前：<b>'+ph.label+'</b>'+(ph.total?'（全週 '+ph.total+' 正式組）':'（組數減半）')+'，'+ph.rir+'。<br>'
+    +'第1–2週 53組（12/14–12/27）→ 第3–4週 58組（12/28–1/10，蝴蝶機/側平舉/直臂下壓/腿彎舉/提踵各+1）'
+    +'→ 第5週 63組（1/11–1/17，臥推/胸靠划船/腿推/三頭下壓/器械彎舉再各+1）→ 1/18–1/26 滑雪減量。<br>'
+    +'痠痛超過3天、重量連續兩週退步、腰膝痛超過3天，任一出現就不加量，先跟助理說。</div>'
     +'<p class="small muted" style="margin:8px 0 0">第四天（之後再加）：肩膀＋手臂補強＋心肺輕量，不衝重量。等三練穩定、腰膝都沒反應再說。</p></div>'
     +safetyHTML();
   DAY_ORDER.forEach(function(dk){
