@@ -564,13 +564,13 @@ function safetyHTML(){
     +'</details>';
 }
 function bestBefore(exId,beforeKey){
-  var best=0;
+  var best=exId==="b1"?Infinity:0;
   Object.keys(data.logs).forEach(function(k){
     if(k>=beforeKey) return;
     var sets=(data.logs[k].sets||{})[exId]||[];
-    sets.forEach(function(st){ if(st&&st.done&&!st.warmup&&+st.w>best) best=+st.w; });
+    sets.forEach(function(st){ if(st&&st.done&&!st.warmup&&+st.w>0&&(exId==="b1"?+st.w<best:+st.w>best)) best=+st.w; });
   });
-  return best;
+  return best===Infinity?0:best;
 }
 function suggestNext(ex,last){
   if(!last||!last.sets.length) return "";
@@ -614,18 +614,18 @@ function exerciseHTML(ex,idx,log,editable){
       var wc=warmupCount(ex,idx,log);
       log.sets[ex.id].forEach(function(st,i){
         if(st.done||st.w||st.r) return;
-        if(i<wc){ var base=+last.sets[0].w||0; if(base) st.w=Math.round(base*(i===0?0.5:0.7)*2)/2; st.r=10; }
+        if(i<wc){ var base=+last.sets[0].w||0; if(base) st.w=Math.round(base*(ex.id==="b1"?(i===0?1.3:1.15):(i===0?0.5:0.7))*2)/2; st.r=10; }
         else{ var src=last.sets[Math.min(i-wc,last.sets.length-1)]; if(src){st.w=src.w;st.r=src.r;} }
       });
     }
     var best=bestBefore(ex.id,todayKey());
-    var prToday=best>0&&log.sets[ex.id].some(function(st){return st&&st.done&&!st.warmup&&+st.w>best;});
+    var prToday=best>0&&log.sets[ex.id].some(function(st){return st&&st.done&&!st.warmup&&+st.w>0&&(ex.id==="b1"?+st.w<best:+st.w>best);});
     if(prToday) h+='<div class="notice" style="background:var(--good-soft,#e6f4ea)">🏆 破紀錄！今天重量超過之前最佳 '+best+'kg</div>';
     h+='<div class="sets">';
     for(var i=0;i<ex.sets+warmupCount(ex,idx,log);i++){
       var s=log.sets[ex.id][i]||{w:"",r:"",done:false};
       var isWarm=i<warmupCount(ex,idx,log);
-      var wLabel=ex.cardio?"分鐘":(ex.core?"":(modeOf(ex,log)==="separate"?"單邊kg":(ex.id==="a1"?"槓片總kg":"總重kg")));
+      var wLabel=ex.cardio?"分鐘":(ex.core?"":(modeOf(ex,log)==="separate"?"單邊kg":(ex.id==="a1"?"槓片總kg":(ex.id==="b1"?"輔助kg":"總重kg"))));
       var rLabel=ex.cardio?"":(ex.core?"秒/下":"下");
       h+='<div class="setrow'+(ex.cardio?" cardio":"")+(s.done?" finished":"")+(isWarm?" warmup":"")+'">'
         +'<div class="sn">'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組")+'</div>'
@@ -718,7 +718,7 @@ function renderToday(){
       var best=bestBefore(ex.id,todayKey());
       (log.sets[ex.id]||[]).forEach(function(st){
         if(st&&st.done&&!st.warmup){ ts++; if(+st.w>0&&+st.r>0) tv+=st.w*st.r;
-          if(best>0&&+st.w>best&&prs.indexOf(ex.name)<0) prs.push(ex.name); } });
+          if(best>0&&+st.w>0&&(ex.id==='b1'?+st.w<best:+st.w>best)&&prs.indexOf(ex.name)<0) prs.push(ex.name); } });
     });
     var ft2=foodTotals(todayKey());
     h+='<div class="card"><h2>今日完成摘要</h2><p class="small" style="margin:0">完成 '+ts+' 組・總訓練量 '+Math.round(tv)
@@ -813,8 +813,19 @@ function bindToday(log){
   };
 }
 /* ============ 課表頁 ============ */
+function foodWeekHTML(){
+  var rows=[],sum=0,hit=0;
+  for(var i=6;i>=0;i--){ var d=new Date(); d.setDate(d.getDate()-i); var k=dateKey(d);
+    var t=foodTotals(k); sum+=t.protein; if(t.protein>=120)hit++;
+    var pct=Math.min(100,Math.round(t.protein/120*100));
+    rows.push('<div class="foodrow"><div style="min-width:92px"><b>'+(i===0?"今天":i===1?"昨天":fmtKey(k))+'</b></div>'
+      +'<div style="flex:1;height:12px;background:var(--line);border-radius:6px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+(t.protein>=120?"var(--good,#2e9e5b)":"var(--accent)")+'"></div></div>'
+      +'<div class="num" style="min-width:64px;text-align:right">'+t.protein+' 克</div></div>'); }
+  return '<div class="card"><h2>近 7 天蛋白質</h2>'+rows.join("")
+    +'<p class="small muted" style="margin:8px 0 0">平均每天 <b>'+Math.round(sum/7*10)/10+' 克</b>（目標 120）・達標 '+hit+' / 7 天。只算有記錄的雞胸、高蛋白、冰棒。</p></div>';
+}
 function renderFood(){
-  document.getElementById("view").innerHTML=statsHTML()+foodHTML();
+  document.getElementById("view").innerHTML=statsHTML()+foodHTML()+foodWeekHTML();
   bindFood();
 }
 function weekdaySettingsHTML(){
