@@ -245,7 +245,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-2</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-3</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -1302,11 +1302,11 @@ function volumeHTML(){
   if(!weeks.length) return h+'<div class="empty">還沒有訓練紀錄，練完第一週這裡就會出現。</div></div>';
   var max=Math.max.apply(null,weeks.map(function(w){return w.v;}).concat([1]));
   h+=weeks.map(function(w,idx){
-    var label=(w.m.getMonth()+1)+"/"+w.m.getDate()+" 那週"+(w.thisWeek?"（本週）":"");
+    var label=w.thisWeek?"本週":(w.m.getMonth()+1)+"/"+w.m.getDate()+" 週";
     var diff="";
     if(idx>0){ var d=w.v-weeks[idx-1].v;
       diff=' <span class="'+(d>=0?"diff-up":"diff-down")+'">('+(d>0?"+":"")+d+')</span>'; }
-    return '<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span class="small muted" style="width:86px;white-space:nowrap">'+label+'</span>'
+    return '<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span class="small muted" style="width:64px;white-space:nowrap;flex:none">'+label+'</span>'
      +'<div style="flex:1;background:var(--chip);border-radius:6px;height:16px"><div style="width:'+Math.round(w.v/max*100)+'%;background:var(--accent);height:16px;border-radius:6px"></div></div>'
      +'<span class="small" style="width:96px;text-align:right;white-space:nowrap">'+w.v+diff+'</span></div>';
   }).join('');
