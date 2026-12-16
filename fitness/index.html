@@ -128,6 +128,13 @@ details.more[open] summary::after{content:"▴"}
   font-size:19px;font-weight:900;color:var(--muted)}
 .donebtn.on{background:var(--good);border-color:var(--good);color:#fff}
 .setrow.finished input{opacity:.55}
+.setrow.sep{grid-template-columns:46px 1fr 46px;gap:6px}
+.setrow.sep .sn{font-size:13px}
+.sepfields{display:flex;gap:4px;min-width:0}
+.sepfields .field{flex:1 1 0;min-width:0}
+.sepfields .field.reps{flex:0 0 52px}
+.sepfields .field input{padding:6px 18px 6px 4px;text-align:center;font-size:15px}
+.sepfields .field label{right:5px;font-size:11.5px}
 .setrow.warmup .sn{color:var(--accent)}
 .swaprow{display:flex;gap:8px;align-items:center;margin-top:10px}
 .swaprow label{font-size:13px;color:var(--muted);font-weight:700;white-space:nowrap}
@@ -230,7 +237,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">每次約 60 分鐘・先加次數到上限，再加重</div>
+    <div class="sub">每次約 60 分鐘・先加次數到上限，再加重・版 12/16-2</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -300,9 +307,8 @@ calf1:"https://www.youtube.com/shorts/BbqdMuRNmzo",lateral:"https://www.youtube.
 "彈力帶側走":"https://www.youtube.com/watch?v=WA8TQTTnjgE","臀橋／臀推":"https://www.youtube.com/watch?v=AyjZLOALVO4",
 "側向跨步蹲":"https://www.youtube.com/watch?v=ImTw0XgQHqs"};
 function videoLinkHTML(id,swapName,origName){
-  var url=swapName?(VIDEOS[swapName]||"https://www.youtube.com/results?search_query="+encodeURIComponent(swapName+" 動作教學")):VIDEOS[id];
-  if(!url) return "";
-  var label=swapName&&!VIDEOS[swapName]?"搜尋示範影片":"看標準動作影片";
+  var url=swapName?(VIDEOS[swapName]||"https://www.youtube.com/results?search_query="+encodeURIComponent(swapName+" 動作教學")):(VIDEOS[id]||"https://www.youtube.com/results?search_query="+encodeURIComponent(origName+" 動作教學"));
+  var label=(swapName?!VIDEOS[swapName]:!VIDEOS[id])?"搜尋示範影片":"看標準動作影片";
   return '<a class="vlink" href="'+esc(url)+'" target="_blank" rel="noopener">▶ '+label+'</a>';
 }
 
@@ -329,6 +335,13 @@ function warmupCount(ex,idx,log){
 function modeOf(ex,log){
   if(log&&log.modes&&log.modes[ex.id]) return log.modes[ex.id];
   return (ex.wLabel==="單邊kg")?"separate":"together";
+}
+function isSeparate(ex,log){ return !!(ex&&log&&!ex.cardio&&!ex.core&&modeOf(ex,log)==="separate"); }
+function setComplete(ex,st,log){
+  if(!ex||!st) return false;
+  if(isSeparate(ex,log)) return +st.wL>0&&+st.rL>0&&+st.wR>0&&+st.rR>0;
+  var needW=!ex.core, needR=!ex.cardio;
+  return (!needW||+st.w>0)&&(!needR||+st.r>0)&&(needW||needR);
 }
 var DAYS = {
   A:{ name:"A・胸肩三頭", weekday:1, focus:"胸、肩、三頭", exercises:[
@@ -382,8 +395,8 @@ var DAYS = {
     {id:"b7",wLabel:"單邊kg",name:"錘式彎舉",sets:4,reps:"10–12",rest:60,
      cue:"掌心相對像拿錘子，手肘貼身體兩側固定。往上舉到肩膀前停一下，慢慢放下。站穩、肚子收緊，不要用腰晃。",
      mistake:"用身體甩；手肘往後拉；重量太重手腕彎掉。"},
-    {id:"b8",name:"器械二頭彎舉",sets:4,reps:"10–12",rest:60,
-     cue:"坐穩、胸貼靠墊，上臂靠在斜靠墊上、手肘對齊轉軸。只彎前臂把把手往上帶，頂端停 1 秒夾二頭，慢慢放到底手臂接近打直。重量記插銷數字。",
+    {id:"b8",wLabel:"插銷kg",name:"器械二頭彎舉",sets:4,reps:"10–12",rest:60,
+     cue:"坐穩、上臂靠在斜靠墊上、腋下靠好、手肘對齊轉軸。只彎前臂把把手往上帶，頂端停 1 秒夾二頭，慢慢放到底手臂接近打直。重量記插銷數字。",
      mistake:"手肘離開靠墊用肩膀拉；身體後仰借力；放太快直接掉下去；手腕彎掉。"}
   ]},
   C:{ name:"C・腿腹肌", weekday:4, focus:"腿、腹肌", exercises:[
@@ -620,7 +633,7 @@ function exerciseHTML(ex,idx,log,editable){
       log.sets[ex.id].forEach(function(st,i){
         if(st.done||st.w||st.r) return;
         if(i<wc){ var base=+last.sets[0].w||0; if(base) st.w=Math.round(base*(ex.id==="b1"?(i===0?1.3:1.15):(i===0?0.5:0.7))*2)/2; st.r=10; }
-        else{ var src=last.sets[Math.min(i-wc,last.sets.length-1)]; if(src){st.w=src.w;st.r=src.r;} }
+        else{ var src=last.sets[Math.min(i-wc,last.sets.length-1)]; if(src){st.w=src.w;st.r=src.r;if(src.wL!=null)st.wL=src.wL;if(src.rL!=null)st.rL=src.rL;if(src.wR!=null)st.wR=src.wR;if(src.rR!=null)st.rR=src.rR;} }
       });
     }
     var best=bestBefore(ex.id,todayKey());
@@ -630,16 +643,16 @@ function exerciseHTML(ex,idx,log,editable){
     for(var i=0;i<ex.sets+warmupCount(ex,idx,log);i++){
       var s=log.sets[ex.id][i]||{w:"",r:"",done:false};
       var isWarm=i<warmupCount(ex,idx,log);
-      var wLabel=ex.cardio?"分鐘":(ex.core?"":(modeOf(ex,log)==="separate"?"單邊kg":(ex.id==="a1"?"槓片kg":(ex.id==="b1"?"輔助kg":"總重kg"))));
+      var wLabel=ex.cardio?"分鐘":(ex.core?"":(modeOf(ex,log)==="separate"?"單邊kg":(ex.id==="a1"?"槓片kg":(ex.id==="b1"?"輔助kg":(ex.wLabel&&ex.wLabel!=="單邊kg"?ex.wLabel:"總重kg")))));
       var rLabel=ex.cardio?"":(ex.core?"秒/下":"下");
-      h+='<div class="setrow'+(ex.cardio?" cardio":"")+(s.done?" finished":"")+(isWarm?" warmup":"")+'">'
+      h+='<div class="setrow'+(ex.cardio?" cardio":"")+(isSeparate(ex,log)?" sep":"")+(s.done?" finished":"")+(isWarm?" warmup":"")+'">'
         +'<div class="sn">'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組")+'</div>'
         +(modeOf(ex,log)==="separate"&&!ex.cardio&&!ex.core
-          ?'<div style="display:flex;gap:4px;grid-column:2/4">'
-           +'<div class="field" style="flex:1"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" style="padding:6px 22px 6px 6px;text-align:left;font-size:15px" value="'+esc(s.wL!=null?s.wL:s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wL" aria-label="左重量"><label>左</label></div>'
-           +'<div class="field" style="width:56px"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" style="padding:6px 20px 6px 6px;text-align:left;font-size:15px" value="'+esc(s.rL!=null?s.rL:s.r)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="rL" aria-label="左下數"><label>下</label></div>'
-           +'<div class="field" style="flex:1"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" style="padding:6px 22px 6px 6px;text-align:left;font-size:15px" value="'+esc(s.wR!=null?s.wR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wR" aria-label="右重量"><label>右</label></div>'
-           +'<div class="field" style="width:56px"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" style="padding:6px 20px 6px 6px;text-align:left;font-size:15px" value="'+esc(s.rR!=null?s.rR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="rR" aria-label="右下數"><label>下</label></div></div>'
+          ?'<div class="sepfields">'
+           +'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" value="'+esc(s.wL!=null?s.wL:s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wL" aria-label="左重量"><label>左</label></div>'
+           +'<div class="field reps"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" value="'+esc(s.rL!=null?s.rL:s.r)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="rL" aria-label="左下數"><label>下</label></div>'
+           +'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" value="'+esc(s.wR!=null?s.wR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wR" aria-label="右重量"><label>右</label></div>'
+           +'<div class="field reps"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" value="'+esc(s.rR!=null?s.rR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="rR" aria-label="右下數"><label>下</label></div></div>'
           :'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" '
            +'value="'+esc(s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="w" aria-label="重量">'
            +(wLabel?'<label>'+wLabel+'</label>':"")+'</div>'
@@ -824,9 +837,8 @@ function bindToday(log){
       var ex=inp.getAttribute("data-ex"),i=+inp.getAttribute("data-set");
       var st=log.sets[ex][i]; var exo=null;
       DAYS[viewDay].exercises.forEach(function(e){if(e.id===ex)exo=e;});
-      var needW=exo&&!exo.core, needR=exo&&!exo.cardio;
-      if(st.done&&((needW&&!(+st.w>0))||(needR&&!(+st.r>0)))){ st.done=false; saveData(); renderToday(); return; }
-      if(!st.done&&(!needW||+st.w>0)&&(!needR||+st.r>0)&&(needW||needR)){
+      if(st.done&&!setComplete(exo,st,log)){ st.done=false; saveData(); renderToday(); return; }
+      if(!st.done&&setComplete(exo,st,log)){
         st.done=true; saveData();
         if(exo&&exo.rest>0) presetTimer(exo.rest);
         renderToday();
@@ -838,9 +850,8 @@ function bindToday(log){
       var exId=b.getAttribute("data-done"),i=+b.getAttribute("data-set");
       var s=log.sets[exId][i];
       var ex=null; DAYS[viewDay].exercises.forEach(function(e){if(e.id===exId)ex=e;});
-      if(!s.done){
-        var needW=ex&&!ex.core, needR=ex&&!ex.cardio;
-        if((needW&&!(+s.w>0))||(needR&&!(+s.r>0))){ toast("先輸入重量和下數，再打勾"); return; }
+      if(!s.done&&!setComplete(ex,s,log)){
+        toast(isSeparate(ex,log)?"左右重量和下數都填好，再打勾":"先輸入重量和下數，再打勾"); return;
       }
       s.done=!s.done; saveData();
       if(s.done&&ex&&ex.rest>0) presetTimer(ex.rest);
