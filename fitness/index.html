@@ -632,15 +632,15 @@ function exerciseHTML(ex,idx,log,editable){
         +'<div class="sn">'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組")+'</div>'
         +(modeOf(ex,log)==="separate"&&!ex.cardio&&!ex.core
           ?'<div style="display:flex;gap:4px;grid-column:2/4">'
-           +'<div class="field" style="flex:1"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" style="padding:6px 30px 6px 4px" value="'+esc(s.wL!=null?s.wL:s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wL" aria-label="左重量"><label>左kg</label></div>'
+           +'<div class="field" style="flex:1"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" style="padding:6px 22px 6px 4px" value="'+esc(s.wL!=null?s.wL:s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wL" aria-label="左重量"><label>左</label></div>'
            +'<div class="field" style="width:56px"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" style="padding:6px 20px 6px 4px" value="'+esc(s.rL!=null?s.rL:s.r)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="rL" aria-label="左下數"><label>下</label></div>'
-           +'<div class="field" style="flex:1"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" style="padding:6px 30px 6px 4px" value="'+esc(s.wR!=null?s.wR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wR" aria-label="右重量"><label>右kg</label></div>'
+           +'<div class="field" style="flex:1"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" style="padding:6px 22px 6px 4px" value="'+esc(s.wR!=null?s.wR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wR" aria-label="右重量"><label>右</label></div>'
            +'<div class="field" style="width:56px"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" style="padding:6px 20px 6px 4px" value="'+esc(s.rR!=null?s.rR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="rR" aria-label="右下數"><label>下</label></div></div>'
           :'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" '
            +'value="'+esc(s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="w" aria-label="重量">'
            +(wLabel?'<label>'+wLabel+'</label>':"")+'</div>'
            +(ex.cardio?'':'<div class="field"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" '
-           +'value="'+esc(s.r)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="r" aria-label="次數">'
+           +'value="'+esc(s.r)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="r" aria-label="次數" style="padding:6px 26px 6px 8px">'
            +(rLabel?'<label>'+rLabel+'</label>':"")+'</div>'))
                 +'<button class="donebtn'+(s.done?" on":"")+'" data-done="'+ex.id+'" data-set="'+i+'" '
         +'aria-label="完成'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組")+'">'+(s.done?"✓":"○")+'</button></div>';
