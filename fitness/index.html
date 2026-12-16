@@ -797,6 +797,17 @@ function bindToday(log){
       var ex=inp.getAttribute("data-ex"),i=+inp.getAttribute("data-set"),f=inp.getAttribute("data-f");
       log.sets[ex][i][f]=inp.value; saveData();
     };
+    inp.onchange=function(){
+      var ex=inp.getAttribute("data-ex"),i=+inp.getAttribute("data-set");
+      var st=log.sets[ex][i]; var exo=null;
+      DAYS[viewDay].exercises.forEach(function(e){if(e.id===ex)exo=e;});
+      var needW=exo&&!exo.core, needR=exo&&!exo.cardio;
+      if(!st.done&&(!needW||+st.w>0)&&(!needR||+st.r>0)&&(needW||needR)){
+        st.done=true; saveData();
+        if(exo&&exo.rest>0) presetTimer(exo.rest);
+        renderToday();
+      }
+    };
   });
   document.querySelectorAll("button[data-done]").forEach(function(b){
     b.onclick=function(){
