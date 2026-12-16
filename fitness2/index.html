@@ -651,16 +651,18 @@ function exerciseHTML(ex,idx,log,editable){
 var FOOD={chicken:{name:"雞胸肉",unit:"份",kcal:113.9,protein:23,note:"每份100g・蛋白質23g・113.9大卡"},
  whey:{name:"高蛋白",unit:"杯",kcal:0,protein:0,note:"喝了填蛋白質克數"},
  popsicle:{name:"冰棒",unit:"支",kcal:145,protein:1,note:"每支80g・145大卡・糖14.7g"}};
+var foodDate=null;
+function foodKey(){ return foodDate||todayKey(); }
 function foodOf(key){ if(!data.food[key]) data.food[key]={chicken:0,wheyDrank:false,wheyProtein:25,popsicle:0}; return data.food[key]; }
 function foodTotals(key){ var f=data.food[key]||{chicken:0,wheyDrank:false,wheyProtein:0,popsicle:0};
   var protein=f.chicken*23+(f.wheyDrank?(+f.wheyProtein||0):0)+f.popsicle*1;
   var kcal=f.chicken*113.9+f.popsicle*145;
   return {protein:Math.round(protein*10)/10,kcal:Math.round(kcal)}; }
-function popsicleWeekCount(){ var mon=mondayOf(new Date()),n=0;
+function popsicleWeekCount(){ var mon=mondayOf(parseKey(foodKey())),n=0;
   for(var i=0;i<7;i++){ var d=new Date(mon); d.setDate(d.getDate()+i);
     var f=data.food[dateKey(d)]; if(f) n+=f.popsicle||0; } return n; }
 function foodHTML(){
-  var f=foodOf(todayKey()), t=foodTotals(todayKey());
+  var f=foodOf(foodKey()), t=foodTotals(foodKey());
   function row(key,label,count,note){
     return '<div class="foodrow"><div><b>'+label+'</b><div class="small muted">'+note+'</div></div>'
     +'<div class="stepper"><button data-food="'+key+'" data-d="-1" aria-label="減少'+label+'">−</button>'
@@ -668,12 +670,12 @@ function foodHTML(){
   }
   return '<details class="card more" style="margin-top:12px" open><summary>今日飲食・蛋白質 '+t.protein+' / 120 克</summary>'
     +row("chicken","雞胸肉（份）",f.chicken,FOOD.chicken.note)
-    +'<div class="foodrow"><div><b>高蛋白</b><div class="small muted">'+(f.wheyDrank?"已喝":"今天還沒喝")+'</div></div>'
+    +'<div class="foodrow"><div><b>高蛋白</b><div class="small muted">'+(f.wheyDrank?"已喝":"還沒喝")+'</div></div>'
     +'<div class="stepper"><button data-whey-toggle="1" style="width:auto;padding:0 12px">'+(f.wheyDrank?"已喝 ✓":"沒喝")+'</button>'
     +'<input id="whey-protein" type="number" inputmode="decimal" min="0" step="1" value="'+esc(f.wheyProtein)+'" aria-label="高蛋白蛋白質克數" style="width:64px;min-height:44px;text-align:center"><span class="small muted">克</span></div></div>'
     +row("popsicle","冰棒（支）",f.popsicle,FOOD.popsicle.note+"・本週已吃 "+popsicleWeekCount()+" / 配額 "+data.settings.popsicleQuota+" 支")
     +'<div class="foodrow"><div class="small muted">冰棒每週配額（支）</div><input id="popsicle-quota" type="number" inputmode="numeric" min="0" step="1" value="'+data.settings.popsicleQuota+'" aria-label="冰棒每週配額" style="width:64px;min-height:44px;text-align:center"></div>'
-    +'<p class="small muted" style="margin:8px 0 0">今日合計：蛋白質 <b>'+t.protein+' 克</b>（目標 120）・熱量約 '+t.kcal+' 大卡（雞胸＋冰棒，高蛋白熱量未計）。'
+    +'<p class="small muted" style="margin:8px 0 0">'+dlabel+'合計：蛋白質 <b>'+t.protein+' 克</b>（目標 120）・熱量約 '+t.kcal+' 大卡（雞胸＋冰棒，高蛋白熱量未計）。'
     +(t.protein>=120?" 已達標。":" 還差 "+Math.round((120-t.protein)*10)/10+" 克。")+'</p></details>';
 }
 function renderToday(){
@@ -729,20 +731,23 @@ function painRow(key,label,val){
     +'<div class="pv num" id="pv-'+key+'">'+val+'</div></div>';
 }
 function bindFood(){
+  document.querySelectorAll("button[data-food-date]").forEach(function(b){
+    b.onclick=function(){ foodDate=b.getAttribute("data-food-date"); render(); };
+  });
   document.querySelectorAll("button[data-food]").forEach(function(b){
-    b.onclick=function(){ var f=foodOf(todayKey()),k=b.getAttribute("data-food"),d=+b.getAttribute("data-d");
+    b.onclick=function(){ var f=foodOf(foodKey()),k=b.getAttribute("data-food"),d=+b.getAttribute("data-d");
       if(k==="popsicle"&&d>0&&popsicleWeekCount()>=data.settings.popsicleQuota){
         if(!confirm("本週冰棒已吃 "+popsicleWeekCount()+" 支，達到配額 "+data.settings.popsicleQuota+" 支了。先吃雞胸肉或喝高蛋白，再決定要不要吃？按確定照樣記錄。")) return;
       }
       f[k]=Math.max(0,(f[k]||0)+d); saveData(); render(); };
   });
   document.querySelectorAll("button[data-whey-toggle]").forEach(function(b){
-    b.onclick=function(){ var f=foodOf(todayKey()); f.wheyDrank=!f.wheyDrank; saveData(); render(); };
+    b.onclick=function(){ var f=foodOf(foodKey()); f.wheyDrank=!f.wheyDrank; saveData(); render(); };
   });
   var pq=document.getElementById("popsicle-quota");
   if(pq) pq.onchange=function(){ data.settings.popsicleQuota=Math.max(0,Math.round(+pq.value||0)); saveData(); render(); };
   var wp=document.getElementById("whey-protein");
-  if(wp) wp.onchange=function(){ var f=foodOf(todayKey()); f.wheyProtein=Math.max(0,+wp.value||0); saveData(); render(); };
+  if(wp) wp.onchange=function(){ var f=foodOf(foodKey()); f.wheyProtein=Math.max(0,+wp.value||0); saveData(); render(); };
 }
 function bindToday(log){
   var gs=document.getElementById("goto-ski");
