@@ -668,7 +668,12 @@ function foodHTML(){
     +'<div class="stepper"><button data-food="'+key+'" data-d="-1" aria-label="減少'+label+'">−</button>'
     +'<span class="num">'+count+'</span><button data-food="'+key+'" data-d="1" aria-label="增加'+label+'">＋</button></div></div>';
   }
-  return '<details class="card more" style="margin-top:12px" open><summary>今日飲食・蛋白質 '+t.protein+' / 120 克</summary>'
+  var yest=new Date(); yest.setDate(yest.getDate()-1); var yk=dateKey(yest), tk=todayKey();
+  var dlabel=foodKey()===tk?"今天":(foodKey()===yk?"昨天":fmtKey(foodKey()));
+  return '<div class="dayswitch" style="margin-top:12px">'
+    +'<button data-food-date="'+yk+'" class="'+(foodKey()===yk?"on":"")+'">昨天<small>'+fmtKey(yk)+'・補記錄</small></button>'
+    +'<button data-food-date="'+tk+'" class="'+(foodKey()===tk?"on":"")+'">今天<small>'+fmtKey(tk)+'</small></button></div>'
+    +'<details class="card more" style="margin-top:12px" open><summary>'+dlabel+'飲食・蛋白質 '+t.protein+' / 120 克</summary>'
     +row("chicken","雞胸肉（份）",f.chicken,FOOD.chicken.note)
     +'<div class="foodrow"><div><b>高蛋白</b><div class="small muted">'+(f.wheyDrank?"已喝":"還沒喝")+'</div></div>'
     +'<div class="stepper"><button data-whey-toggle="1" style="width:auto;padding:0 12px">'+(f.wheyDrank?"已喝 ✓":"沒喝")+'</button>'
