@@ -2116,6 +2116,8 @@ async function pcScore(c){
     P(1,ready?t.length>0:null,'近期進過放風箏的型',t.map(z=>`${z[1]}（${CW_WIN(z[0])} 天內 ${o[z[0]].length} 次）`).join('、')||'近期沒有進任何型（打工 5 天、上班族 10 天、老闆 20 天）');
     P(1,ready?!!(o&&o.top6_volume):null,'近 5 天上過成值前 6',o&&o.top6_volume?`上過 ${o.top6_volume.length} 次`:'沒有上過');
     P(1,ready?cwBoth(o):null,'型和成值前 6 都有上','5 天內兩邊都上過，再加 1 分');
+    {let k='',h=null;try{k=sectOf(code);h=sectHot();}catch(e){}
+      P(1,k&&h?h.inn.includes(k):null,'族群資金正在流入',!k?'查不到族群':!h?'族群資料還沒讀（總覽「族群資金流向」打開會讀）':`${k} ${h.dv[k]>0?'+':''}${h.dv[k]??0}（${h.when}，流入前 3：${h.inn.join('、')||'無'}）`);}
     P(1,ready?t.some(([k])=>({D1:'worker_day_pullback',D2:'worker_day_strong',W1:'worker_week_trend',W2:'worker_strong_week',B1:'boss_week_pullback',B2:'boss_cheap_buy'})[sk]===k):null,'這次的買法，它也進過這個型',`這次用「${SK_NAME[sk]}」買`);
   }
   // 大盤
@@ -2736,7 +2738,7 @@ function renderCandidates(){
         <div style="display:flex;align-items:center;justify-content:space-between">
           <div>
             <span style="font-size:14px;font-weight:700;color:var(--txt)">${s.name}</span>
-            ${code&&code!=='0'?`<span style="font-size:11px;color:var(--txt3);margin-left:6px">${code}</span>`:'<span style="font-size:10px;color:#f6ad55;margin-left:6px">代號待查</span>'}
+            ${code&&code!=='0'?`<span style="font-size:11px;color:var(--txt3);margin-left:6px">${code}</span>`:'<span style="font-size:10px;color:#f6ad55;margin-left:6px">代號待查</span>'}${(()=>{try{return sectTag(code);}catch(e){return'';}})()}
           </div>
           ${/^成值#/.test(sc)?`<span style="font-size:11px;padding:2px 8px;border-radius:99px;background:${badgeBg};color:${badgeC}">${sc}</span>`:''}
         </div>
@@ -3731,7 +3733,7 @@ function renderPositions(){
     return `<tr onclick="openEdit(${p.id})" style="cursor:pointer">
       <td>
         <div class="pos-code">${p.code||'—'}</div>
-        <div class="pos-tname">${p.name}</div>
+        <div class="pos-tname">${p.name}</div>${(()=>{try{const t=sectTag(p.code);return t?`<div style="margin-top:2px;margin-left:-4px">${t}</div>`:'';}catch(e){return'';}})()}
         ${p.type&&p.type!=='現股'?`<div style="font-size:12px;font-weight:700;padding:1px 6px;border-radius:4px;background:#dd6b20;color:#fff;display:inline-block;margin-top:3px">${p.type}</div>`:''}
       </td>
       <td>
@@ -3802,7 +3804,7 @@ function posMobCards(LIST,hitList,when){
     const R=H?H.r.map(z=>{const c={sell:'#e8590c',warn:'#dd6b20',buy:'#2f855a',ok:'#2b6cb0'}[z.lvl]||'var(--txt2)';return`<div style="color:${c}">・${esc(z.t)}</div>`;}).join(''):'';
     return`<div class="pcard" onclick="hkToggle(${p.id})" style="cursor:pointer;background:var(--bg2);border:1px solid var(--bdr);border-left:4px solid ${v.c};border-radius:10px;padding:10px 12px;margin-bottom:8px">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-        <div style="min-width:0"><b onclick="event.stopPropagation();openEdit(${p.id})" style="font-size:16px;color:var(--txt);text-decoration:underline dotted var(--txt3);text-underline-offset:4px">${esc(p.name)}</b> <span style="font-size:12px;color:var(--txt3)">${esc(p.code)}・${esc(p.acct||'')}</span>${tag}
+        <div style="min-width:0"><b onclick="event.stopPropagation();openEdit(${p.id})" style="font-size:16px;color:var(--txt);text-decoration:underline dotted var(--txt3);text-underline-offset:4px">${esc(p.name)}</b> <span style="font-size:12px;color:var(--txt3)">${esc(p.code)}・${esc(p.acct||'')}</span>${tag}${(()=>{try{return sectTag(p.code);}catch(e){return'';}})()}
           <div style="font-size:13px;color:var(--txt2);margin-top:3px">現價 <b style="color:${focusOn()?'var(--txt)':col}">${p.cur}</b><span class="pv">｜均價 ${avgPrice.toFixed(2)}</span>｜${totalQty.toLocaleString()} 股</div></div>
         <div style="text-align:right;flex:none"><div class="pv" style="font-size:19px;font-weight:800;color:${col};line-height:1.15">${pos?'+':''}${Math.round(BC.pnl).toLocaleString()}</div><div class="pv" style="font-size:13px;font-weight:700;color:${col}">${pos?'+':''}${pct}%</div></div>
       </div>
@@ -4202,16 +4204,27 @@ const SECT_OTC='3105,6274,3081,1815,5274,8299,6223,3491,3324,3529,6488,4979,3374
 const SECT_NL=120;   // 上市取最近一天成交值前 120 檔（約佔上市 9 成）
 const sectLS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}};
 const sectYmd=d=>d.toISOString().slice(0,10).replace(/-/g,'');
+// 持倉、候選用：這檔在哪個族群、族群是不是正在流入（前 3 名、+0.3 以上）
+var SECT_IND=null,SECT_HOT=null;
+function sectOf(code){if(!SECT_IND){const c=sectLS('fz_sectI');SECT_IND=c&&c.m||{};}return SECT_IND[String(code||'')]||'';}
+function sectHot(){if(!SECT_HOT)SECT_HOT=sectLS('fz_sectH');return SECT_HOT&&Date.now()-SECT_HOT.at<20*3600e3?SECT_HOT:null;}
+function sectTag(code){const k=sectOf(code);if(!k)return'';const h=sectHot(),hot=h&&h.inn.includes(k);
+  return`<span title="${hot?`族群資金正在流入（${h.when}）`:'族群'}" style="display:inline-block;font-size:11px;font-weight:${hot?700:400};padding:0 6px;border-radius:99px;margin-left:4px;white-space:nowrap;${hot?'background:rgba(224,36,36,.12);color:#e02424':'background:var(--bg3);color:var(--txt2)'}">${hot?'🔥':''}${advEsc(k)}</span>`;}
+async function sectWarm(){   // 背景更新族群（中繼有設才跑）：盤中 15 分鐘一次，收盤後一天一次
+  if(!API_URL||window._sectBusy||document.visibilityState!=='visible')return;
+  const h=sectHot(),old=!h||(marketOpen()?Date.now()-h.at>15*60e3:h.d8!==twToday().replace(/-/g,'')&&new Date().getHours()>=14);
+  if(old)try{await renderSect();}catch(e){}
+}
 async function sectPool(list,n,fn){const out=[];let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<list.length){const k=i++;out[k]=await fn(list[k]);}}));return out;}
 async function sectInd(){   // 股票 → 族群
-  const c=sectLS('fz_sectI');if(c&&c.v===2&&Date.now()-c.t<7*864e5)return c.m;
+  const c=sectLS('fz_sectI');if(c&&c.v===2&&Date.now()-c.t<7*864e5){SECT_IND=c.m;return c.m;}
   const j=await(await fetch('https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo',{signal:AbortSignal.timeout(30000)})).json();
   const nm=k=>{k=String(k||'').replace(/類$/,'').replace(/([^工])業$/,'$1');return{'化學生技醫療':'生技醫療','創新版股票':'創新板','創新板股票':'創新板','電腦及週邊設備':'電腦週邊','觀光餐旅':'觀光','觀光事業':'觀光','金融保險':'金融','農業科技':'農業科技'}[k]||k;};
   const gen=k=>/^(電子工業|其他|)$/.test(k)?0:k==='其他電子'?1:2,m={},md={};   // 細分類＞其他電子＞電子工業／其他
   (j.data||[]).forEach(r=>{const id=r.stock_id;if(!/^[1-9]\d{3}$/.test(id))return;const k=nm(r.industry_category);if(k==='存託憑證')return;
     const old=m[id];if(!old||gen(k)>gen(old)||(gen(old)===gen(k)&&String(r.date)>md[id])){m[id]=k;md[id]=String(r.date);}});
   if(!Object.keys(m).length)throw new Error('族群對照表讀不到');
-  sectLS('fz_sectI',{v:2,t:Date.now(),m});return m;
+  sectLS('fz_sectI',{v:2,t:Date.now(),m});SECT_IND=m;return m;
 }
 async function sectListed(ymd){   // 上市某天各股成交金額（只存前 300 檔）；假日＝null
   const c=sectLS('fz_sectL')||{};if(ymd in c)return c[ymd];
@@ -4274,6 +4287,9 @@ async function renderSect(){
       const cr=Object.keys(L).map(k=>({k,dv:L[k]-PP.reduce((s,p)=>s+(p[k]||0),0)/(PP.length||1)})).sort((x,y)=>y.dv-x.dv).slice(0,3).filter(r=>r.dv>0);
       conf=`<div style="font-size:12px;color:var(--txt2);margin-top:6px">✅ 證交所收盤確認（上市全部）：${cr.map(r=>`${e(r.k)} +${r.dv.toFixed(1)}`).join('、')||'沒有明顯流入'}</div>`;}}catch(err){}}
     box.dataset.ok=1;
+    const oldHot=JSON.stringify((sectHot()||{}).inn||[]);
+    SECT_HOT={at:Date.now(),d8:D,when:intra?`盤中 ${hm}`:`${md} 收盤`,inn:inn.slice(0,3).map(r=>r.k),dv:Object.fromEntries(rows.map(r=>[r.k,+r.dv.toFixed(1)]))};sectLS('fz_sectH',SECT_HOT);
+    if(JSON.stringify(SECT_HOT.inn)!==oldHot){try{renderPositions();}catch(e){}try{CAND_SRC='';renderCandidates();}catch(e){}}
     box.innerHTML=`<div style="font-size:12px;color:var(--txt2);margin-bottom:6px">${when}：各族群成交金額佔比，和前 ${base.length} 天平均比（＋＝錢流進來，單位：百分點）</div>
       <div style="font-size:12px;color:var(--txt2);margin-bottom:6px">💰 錢最多：${hot.map(r=>`${e(r.k)} ${r.s.toFixed(0)}%`).join('、')}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 18px">
@@ -4449,6 +4465,7 @@ setInterval(()=>{   // 風度、檔數：盤中與等當天風度時每 5 分鐘
 },5*60000);
 setTimeout(renderIndexMacd,2500);
 setInterval(()=>{if(document.visibilityState==='visible')renderIndexMacd();},60000);
+setTimeout(sectWarm,8000);setInterval(sectWarm,5*60e3);   // 族群：持倉、候選的 🔥 要用
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(wdPhase()==='open'||wdNeedSheet())&&Date.now()-_offSheet>(wdPhase()==='open'?29*60000:60000)){_offSheet=Date.now();loadCounts();if(API_URL)syncSheet();}});
 setTimeout(async()=>{if(API_URL){loadCodes();await cloudPull();await fetchAllPrices(true);}loadSignals();},1500);
 setInterval(()=>{if(API_URL&&wdPhase()==='open'&&document.visibilityState==='visible')fetchAllPrices(true);},20000);
