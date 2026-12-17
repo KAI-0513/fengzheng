@@ -251,7 +251,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-10</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-11</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -298,6 +298,12 @@ b7:"https://www.youtube.com/watch?v=hRJ73Y536HA",
 d1:"https://www.youtube.com/watch?v=h4Q3arhhGQk",d2:"https://www.youtube.com/watch?v=vR5fCLCTNq4",
 d3:"https://www.youtube.com/watch?v=tjH5Acz1pdg",d4:"https://www.youtube.com/watch?v=OpRMRhr0Ycc",
 d5:"https://www.youtube.com/watch?v=hRJ73Y536HA",d6:"https://www.youtube.com/watch?v=24pKwdm3PfQ",
+dc4:"https://www.youtube.com/watch?v=fZ5v2q-vdxE",dc5:"https://www.youtube.com/watch?v=24pKwdm3PfQ",
+du1:"https://www.youtube.com/watch?v=2L_BErVeAe0",du2:"https://www.youtube.com/watch?v=ym-Mp8tCF00",
+du3:"https://www.youtube.com/watch?v=3JNU56Nbz3k",du4:"https://www.youtube.com/watch?v=eM0XATpUn0Y",
+du5:"https://www.youtube.com/watch?v=24pKwdm3PfQ",dl1:"https://www.youtube.com/watch?v=6ObxTQvm_JM",
+dl2:"https://www.youtube.com/watch?v=uz1EYLh37A0",dl3:"https://www.youtube.com/watch?v=KSIyLKNay8w",
+dl4:"https://www.youtube.com/watch?v=1mKGxta6oPo",dl5:"https://www.youtube.com/watch?v=21inrjhoFkQ",
 c1:"https://www.youtube.com/watch?v=6ObxTQvm_JM",c2:"https://www.youtube.com/shorts/ABM0t-3u_Jk",
 c3:"https://www.youtube.com/watch?v=caHLoAHGykg",c4:"https://www.youtube.com/watch?v=th4fscPB-bw",
 c5:"https://www.youtube.com/watch?v=21inrjhoFkQ",c6:"https://www.youtube.com/watch?v=KZ4mzxjgfmY",
@@ -342,7 +348,14 @@ var SWAPS={
  c7:["Pallof 抗旋轉推","手提箱走路"],c8:["斜坡快走","橢圓機","划船機"],
  d1:["坐姿啞鈴肩推","史密斯肩推","滑輪肩推"],d2:["啞鈴側平舉","器械側平舉"],
  d3:["滑輪反向飛鳥","臉拉（Face Pull）"],d4:["器械三頭伸展機","繩索過頭三頭伸展","啞鈴過頭三頭伸展"],
- d5:["繩索錘式彎舉","反握彎舉"],d6:["飛輪","橢圓機","划船機"]};
+ d5:["繩索錘式彎舉","反握彎舉"],d6:["飛輪","橢圓機","划船機"],
+ dc1:["斜坡快走","飛輪"],dc2:["手提箱走路","斜坡快走"],dc3:["飛輪","斜坡快走"],
+ dc4:["斜坡快走","橢圓機","划船機"],dc5:["飛輪","橢圓機","划船機"],
+ du1:["滑輪下拉","彈力帶引體向上"],du2:["坐姿滑輪划船","單臂滑輪划船","器械划船"],
+ du3:["滑輪飛鳥","啞鈴飛鳥","伏地挺身"],du4:["上斜器械胸推","上斜史密斯臥推","啞鈴臥推"],
+ du5:["飛輪","橢圓機","划船機"],dl1:["高腳杯箱式深蹲","哈克深蹲機","分腿蹲（扶牆）"],
+ dl2:["臀橋／臀推","腿彎舉機"],dl3:["保加利亞分腿蹲","低階梯離心下踏"],
+ dl4:["單腳站平衡（扶椅）","靠牆靜蹲"],dl5:["坐姿提踵","單腳提踵（扶牆）","腿推機提踵"]};
 var SWAP_INFO={"啞鈴側平舉": ["用手肘帶動往兩側抬，想像手肘往牆壁推、把水倒出來，抬到肩膀高度就好，肩膀下壓不要聳肩。重量記單邊。", "用身體晃甩；聳肩代償；抬太高超過肩膀。"],"器械三頭伸展機": ["坐穩背貼椅背、手肘靠在靠墊上對齊轉軸，只用前臂把把手往下壓到手臂打直，停1秒夾三頭，慢慢回放。重量記插銷數字。", "手肘離開靠墊用肩膀推；聳肩；用身體壓下去借力；回放直接放掉。"],"啞鈴臥推": ["肩胛後下壓貼椅，啞鈴下放到胸兩側、手肘約45度，想像往中間靠攏推起。重量記單邊。", "啞鈴撞在一起；下放太深拉肩膀；用腰拱借力。"], "器械胸推": ["肩胛後下壓貼椅背，用胸把把手往前推，推到底手肘不鎖死，慢慢回放感覺胸被拉開。", "聳肩往前捲；屁股離椅；放太快用彈的。"], "史密斯臥推": ["先架保護擋，肩胛後下壓、腳踩穩，槓下放到下胸輕觸推起，手肘45–75度。重量記槓片。", "沒架保護擋；用胸彈槓；大拱腰借力。"], "上斜器械胸推": ["椅背貼好、肩胛壓住，用上胸把把手往前上方推，慢慢回放。", "聳肩；腰往後凹；放太快。"], "上斜史密斯臥推": ["椅背30–45度、架保護擋，槓下放到上胸輕觸推起。重量記槓片。", "椅背太陡變肩推；手肘全開；用胸彈。"], "滑輪飛鳥": ["手肘微彎固定，想像抱大樹用胸把手往中間夾，停1秒，核心收好。", "手肘一直彎直變推；用身體甩；手開太後拉肩。"], "啞鈴飛鳥": ["躺椅上肘微彎固定，慢慢往兩側打開到胸有拉伸感，再用胸夾回來。重量輕。", "下放太深拉肩；肘彎太多變臥推；用彈的。"], "伏地挺身": ["身體一直線、肚子夾緊，手肘約45度，下到胸接近地面推起。撐不住膝蓋跪地。", "塌腰翹屁股；只做半程；聳肩。"], "坐姿啞鈴肩推": ["背貼椅背、肚子收緊，啞鈴從耳朵高度往上推，想像推開天花板。重量記單邊。", "腰往後凹借力；聳肩；下放太低。"], "史密斯肩推": ["背貼椅、架保護擋，槓從下巴高度往上推，肚子收緊不拱腰。", "腰凹借力；槓下放太低壓肩；聳肩。"], "滑輪肩推": ["背貼椅或站穩核心收緊，把手往上推到底不鎖肘，慢慢回放。", "用腰晃借力；聳肩；放太快。"], "滑輪側平舉": ["手肘帶動往側邊抬到肩高，想像手肘往牆推，肩膀下壓。", "聳肩；用身體甩；抬太高。"], "器械側平舉": ["背貼椅，手肘帶動往兩側抬到肩高停1秒，慢慢放下。", "聳肩用斜方肌；用彈的；重量太重。"], "繩索過頭三頭伸展": ["背對滑輪、手肘夾頭兩側固定，只伸前臂往前上方推直，停1秒。", "手肘亂晃；腰往後凹；用身體推。"], "啞鈴過頭三頭伸展": ["雙手握一支啞鈴舉過頭，手肘夾緊只彎前臂，伸直停1秒。", "手肘外開；腰凹借力；下放太快。"], "窄握臥推": ["握距約肩寬、架保護擋，槓下放到下胸，手肘貼身體往上推。重量記槓片。", "握太窄壓手腕；手肘外開；沒保護擋。"], "飛輪": ["座椅調到踩到底膝微彎，輕阻力踩到微喘能講話，膝蓋跟腳尖同方向。", "座椅太低壓膝；阻力太重用腰晃；膝內夾。"], "橢圓機": ["腳掌踩穩、扶手輕扶，微喘能講話的速度，膝蓋跟腳尖同方向。", "整個人掛扶手；膝內夾；速度快到喘不過氣。"], "划船機": ["先腿推、再身體後傾、最後手拉到肋骨；回程反順序。背打直不駝。", "彎腰駝背拉；只用手拉；腰往後凹。"], "滑輪下拉": ["肩膀先下壓，手肘往肋骨兩側壓下拉到上胸停1秒，回放手臂打直背拉長。", "身體後倒變划船；聳肩；拉到脖子後。"], "彈力帶引體向上": ["彈力帶套槓踩住或跪住，肩下壓、手肘往肋骨壓，下巴過槓慢慢放下。", "用腳蹬彈上去；聳肩；只拉一半。"], "坐姿滑輪划船": ["坐直胸挺肚子收緊，手肘貼身往後帶到腰側夾肩胛停1秒，回放腰不彎。", "前後搖晃借力；彎腰駝背；聳肩。"], "單臂滑輪划船": ["坐穩另一手扶大腿，手肘往後口袋拉夾肩胛停1秒，回放背拉長腰不扭。", "身體扭轉甩；彎腰；只用手拉。"], "器械划船": ["胸貼靠墊或背貼椅，手肘往後帶夾肩胛停1秒，慢慢回放。", "聳肩；用腰甩；放回直接放掉。"], "單臂啞鈴划船（胸靠斜椅）": ["胸貼斜椅靠墊（護腰），手肘往後口袋帶，夾肩胛停1秒慢慢放下。重量記單邊。", "聳肩；身體扭轉；用甩的。"], "輔助引體向上機": ["輔助調到能做6–10下，肩下壓手肘往肋骨壓，下巴過槓慢慢放下。記輔助重量。", "腳蹬借力；聳肩；只拉一半。"], "滑輪反向飛鳥": ["胸貼靠墊或站穩微前傾核心收，肘微彎往兩側打開夾肩胛，重量輕動作慢。", "用腰甩；聳肩；肘彎太多變划船。"], "蝴蝶機反向": ["胸貼靠墊，手肘微彎往兩側打開，想像肩胛往中間夾，停1秒慢慢回。", "聳肩；用彈的；重量太重。"], "臉拉（Face Pull）": ["滑輪調臉高，繩往額頭兩側拉，手肘高於手，夾肩胛停1秒。", "用腰後仰借力；聳肩；重量太重。"], "滑輪彎舉": ["手肘貼身體固定，只彎前臂往上，頂端停1秒慢慢放到底。", "手肘往前跑；身體晃；放太快。"], "啞鈴彎舉": ["手肘貼身體固定，掌心朝前往上舉停1秒，慢慢放下。重量記單邊。", "用腰甩；手肘後拉；手腕彎掉。"], "槓鈴彎舉": ["站穩肚子收緊，手肘貼身體，只彎前臂往上，慢慢放下。重量記槓片。", "用腰晃借力；手肘往前跑；放太快。"], "繩索錘式彎舉": ["掌心相對握繩，手肘貼身體固定往上舉停1秒慢慢放下。", "身體甩；手肘後拉；聳肩。"], "反握彎舉": ["掌心朝下握槓或啞鈴，手肘固定往上舉，慢慢放下，前臂痠是正常的。", "用腰晃；手腕彎掉；重量太重。"], "高腳杯箱式深蹲": ["啞鈴抱胸，身後放箱，屁股往後坐輕碰箱就站起，膝跟腳尖同向腳跟踩穩。", "膝內夾；腳跟浮起；彎腰駝背；坐下放鬆。"], "哈克深蹲機": ["背貼靠墊腳踩穩，慢慢蹲到大腿約平行，膝跟腳尖同向，用腳跟推起。", "膝內夾；蹲太深屁股捲；膝鎖死。"], "分腿蹲（扶牆）": ["扶牆前後腳站穩，垂直往下蹲前腳跟踩穩膝跟腳尖同向，用前腳臀腿站起。", "前膝內夾；身體前撲；蹲太深膝不適硬撐。"], "腿推機": ["腳跟踩穩踏板膝跟腳尖同向，想像推開地板，回放彎到約90度屁股不離椅。", "膝內夾；屁股捲起；膝鎖死；只用腳尖。"], "箱式深蹲（徒手）": ["屁股往後坐輕碰箱就站起，胸挺肚子收，膝跟腳尖同向腳跟踩穩。", "膝內夾；彎腰；坐下完全放鬆。"], "西班牙深蹲": ["彈力帶套膝後固定，腳往前站，身體往後坐蹲下小腿保持垂直，股四頭出力站起。", "膝內夾；彎腰駝背；帶子太鬆沒支撐。"], "靠牆靜蹲": ["背貼牆腳往前，滑下到大腿45–60度，膝跟腳尖同向腳跟踩穩呼吸保持。", "蹲太深膝痛硬撐；膝內夾；憋氣。"], "單腳腿彎舉機": ["骨盆壓好，一腳用大腿後側勾腳跟往屁股，停1秒慢慢放，弱邊先做。", "翹屁股塌腰；用甩的；放太快。"], "滑盤腿彎舉": ["躺地腳跟踩滑盤，臀橋姿勢慢慢把腳滑直再勾回，骨盆保持抬起。", "腰塌下；用腰代償；滑太快。"], "臀橋": ["躺地屈膝腳跟踩穩，用臀把骨盆推起頂端夾臀停1–2秒，肋骨收好不凹腰。", "用腰凹頂；膝內夾；推太快用彈的。"], "坐姿提踵": ["前腳掌踩穩，慢慢踮到最高停1秒，慢慢放到腳跟低於踏板。", "上下彈跳；範圍太小；身體晃。"], "單腳提踵（扶牆）": ["扶牆前腳掌踩穩，慢慢踮最高停1秒慢慢放，膝微彎固定不彈。", "彈跳借力；範圍太小；膝鎖死。"], "腿推機提踵": ["腳尖踩踏板下緣，慢慢踮到最高停1秒慢慢放，膝微彎不鎖死。", "膝鎖死；用彈的；範圍太小。"], "鳥狗式": ["四足跪姿腰背平，對側手腳慢慢伸直，骨盆不晃，停1秒收回換邊。", "腰塌或拱；身體晃；動作太快。"], "Pallof 抗旋轉推": ["滑輪胸高側站握把在胸前，肚子收緊骨盆朝前，慢慢推直抵抗轉動停1秒收回。", "身體跟著轉；聳肩；腰凹；太重站不穩。"], "手提箱走路": ["單手提重啞鈴像提行李箱，身體站直不歪，慢慢走，換邊。重量記單邊。", "身體往一邊倒；聳肩；走太快。"], "斜坡快走": ["坡度8–12快走到微喘能講話，扶手輕扶不要掛著。", "抓扶手太用力後仰；快到變跑步傷膝。"], "單腳站平衡（扶椅）": ["扶椅背單腳站，支撐膝微彎骨盆水平，眼睛看前方固定點，左右邊都做。", "骨盆一邊掉；支撐膝內夾；憋氣。"], "死蟲式": ["躺著腰貼緊地板，對側手腳慢慢伸出，腰不離地，吐氣伸吸氣回。", "腰浮起拱起；太快；憋氣。"], "側棒式": ["手肘在肩正下方身體一直線，屁股往前推，撐不住膝跪地，弱邊先做。", "屁股下沉後掉；聳肩；憋氣。"], "彈力帶側走": ["帶套膝上半蹲屁股後坐，往側跨步膝跟腳尖同向不內夾，腳踩穩再跨。", "膝內夾；身體搖晃；步太大骨盆晃。"], "臀橋／臀推": ["上背靠椅或躺地，腳跟踩穩用臀推骨盆起，頂端夾臀停1–2秒不凹腰。", "用腰凹頂；膝內夾；用彈的。"], "單腳羅馬尼亞式（徒手）": ["扶牆支撐膝微彎，另一腳後伸身體從髖折疊背打直小幅度，用臀拉回站直。", "彎腰駝背摸地；骨盆翻開；幅度太大。"], "保加利亞分腿蹲": ["後腳背放低椅，前腳站夠遠，垂直蹲下前膝跟腳尖同向，用前腳臀腿站起。", "前膝內夾；站太近；彎腰；後腳蹬地。"], "低階梯離心下踏": ["站低階梯邊，一腳3秒慢慢下點地，支撐膝跟腳尖同向骨盆水平，輕觸站回。", "膝內夾；骨盆掉；直接掉下去；階太高。"], "腿彎舉機": ["骨盆壓好，用大腿後側勾腳跟往屁股停1秒慢慢放，不翹屁股。", "翹屁股塌腰；用甩的；放太快。"], "站姿提踵": ["前腳掌踩穩慢慢踮最高停1秒，慢慢放到腳跟低於踏板，膝微彎不彈。", "彈跳借力；範圍太小；身體晃。"], "側向跨步蹲": ["往側跨大步，跨出腳屁股後坐蹲下膝跟腳尖同向，另一腳打直貼地，推回站直。", "膝內夾；彎腰；跨太小；腳跟浮起。"]};
 function warmupCount(ex,idx,log){
   if(ex.cardio||ex.core) return 0;
@@ -472,6 +485,68 @@ var DAYS = {
      link:null}
   ]}
 };
+
+/* 第四天 D 四種 preset（settings.dPreset，預設 cardio 心肺日） */
+var D_PRESETS={
+ cardio:{name:"D・心肺日",focus:"心肺、草皮區、核心",exercises:[
+  {id:"dc1",name:"雪橇推",sets:3,reps:"每組 1 趟",rest:90,wLabel:"總重kg",rLabel:"趟",
+   cue:"草皮區雪橇：身體前傾約 45 度、手臂打直推把手，核心收緊、背打直不要塌腰，膝蓋跟腳尖同方向，用腿一步一步往前推。重量記雪橇加槓片總重，趟數填推了幾趟（或來回算 2 趟）。腰有拉扯就減重。",
+   mistake:"塌腰駝背用腰推；膝蓋往內夾；聳肩；重量太重推不動還硬撐。"},
+  {id:"dc2",name:"農夫走路",sets:3,reps:"每組 20–40 公尺",rest:90,wLabel:"每手kg",rLabel:"公尺",
+   cue:"雙手各提一支啞鈴或壺鈴，肩膀下壓遠離耳朵、肚子收緊、胸挺，慢慢走、腳步小而穩。重量記每手拿幾公斤，距離填公尺（或秒數也可以，自己一致就好）。",
+   mistake:"聳肩提；身體左右晃或往一邊倒；走太快；腰往後凹。"},
+  {id:"dc3",name:"戰繩",sets:3,reps:"每組 20–30 秒",rest:60,core:true,rLabel:"秒",
+   cue:"半蹲、屁股往後坐一點，核心收緊、腰不要晃，雙手交替快速上下甩繩，肩膀下壓。秒數填實際甩了幾秒，喘就休息不要硬撐姿勢跑掉。",
+   mistake:"站太直用腰晃甩；聳肩；膝蓋往內夾；憋氣。"},
+  {id:"dc4",name:"飛輪",sets:1,reps:"10 分鐘",rest:0,cardio:true,
+   cue:"阻力調到微喘、腿有感覺但還能講話。膝蓋跟腳尖同方向，不要內夾。左膝不舒服就降阻力。",
+   mistake:"阻力太重硬踩傷膝蓋；座椅太低膝蓋彎太多。",link:null},
+  {id:"dc5",name:"斜坡快走",sets:1,reps:"8 分鐘",rest:0,cardio:true,
+   cue:"跑步機坡度 8–12、速度快走到微喘但還能講話，扶手輕扶就好。",
+   mistake:"抓扶手太用力後仰；速度快到變跑步傷膝。",link:null}
+ ]},
+ arms:{name:"D・肩臂補強",focus:"肩、手臂、心肺",exercises:null},
+ upper:{name:"D・胸背弱點",focus:"胸、背、心肺",exercises:[
+  {id:"du1",name:"輔助引體向上機",sets:3,reps:"6–10",rest:90,wLabel:"輔助kg",
+   cue:"輔助調到能做 6–10 下、留 2–3 下力氣。肩膀先下壓，手肘往肋骨兩側壓，下巴過槓停 1 秒慢慢放下。記輔助重量，越小越進步。",
+   mistake:"用腳蹬借力；聳肩；只拉一半。",link:null},
+  {id:"du2",name:"胸靠划船機",sets:3,reps:"10–12",rest:90,
+   cue:"胸貼靠墊（腰不用出力），手肘往後口袋帶，拉到底停 1 秒夾肩胛，慢慢放回讓背拉長。",
+   mistake:"聳肩；胸離開靠墊用腰甩；放回直接放掉。"},
+  {id:"du3",name:"蝴蝶機（夾胸機）",sets:3,reps:"12–15",rest:60,
+   cue:"背貼椅背、肩胛後下壓，手肘微彎固定，用胸把把手往中間夾停 1 秒，慢慢放回。",
+   mistake:"聳肩夾；手開太後拉肩膀；用彈的。"},
+  {id:"du4",wLabel:"單邊kg",name:"上斜啞鈴臥推",sets:3,reps:"10–12",rest:90,
+   cue:"椅背 30–45 度，啞鈴往上推想像往中間靠攏，下放到上胸兩側手肘約 45 度，肩胛壓好貼椅背。重量記單邊。",
+   mistake:"椅背太陡變肩推；手肘全開；啞鈴撞在一起。"},
+  {id:"du5",name:"斜坡快走",sets:1,reps:"8 分鐘",rest:0,cardio:true,
+   cue:"跑步機坡度 8–12、快走到微喘但還能講話，扶手輕扶就好。",
+   mistake:"抓扶手太用力後仰；快到變跑步傷膝。",link:null}
+ ]},
+ legs:{name:"D・腿臀滑雪",focus:"腿、臀、平衡",exercises:[
+  {id:"dl1",name:"腿推機",sets:3,reps:"10–12",rest:120,
+   cue:"腳跟踩穩踏板膝跟腳尖同向，想像推開地板，回放彎到大腿約 90 度，腰和屁股不離椅背。補強日留 2–3 下力氣。",
+   mistake:"膝蓋往內夾；屁股捲起離椅；膝蓋鎖死。"},
+  {id:"dl2",name:"臀橋",sets:3,reps:"12–15",rest:60,
+   cue:"躺地屈膝腳跟踩穩，用臀把骨盆推起，頂端夾臀停 1–2 秒，肋骨收好不要用腰往後凹，慢慢放下。",
+   mistake:"用腰凹頂上去；膝蓋往內夾；推太快用彈的。"},
+  {id:"dl3",name:"分腿蹲（扶牆）",sets:3,reps:"每邊 8–10",rest:90,
+   cue:"扶牆前後腳站穩，身體垂直往下蹲，前腳跟踩穩、膝跟腳尖同向，用前腳臀腿站起。左膝怪就縮小深度。兩邊各做完算一組。",
+   mistake:"前膝往內夾；身體前撲彎腰；蹲太深膝不適硬撐。"},
+  {id:"dl4",name:"單腳站平衡",sets:3,reps:"每邊 20–30 秒",rest:45,core:true,rLabel:"秒",
+   cue:"扶椅背單腳站，支撐膝微彎、骨盆水平，眼睛看前方固定點，穩了再放手。左右邊都做，秒數填弱邊。",
+   mistake:"骨盆一邊掉下來；支撐膝內夾或鎖死；憋氣。"},
+  {id:"dl5",name:"站姿提踵",sets:3,reps:"12–15",rest:60,
+   cue:"前腳掌踩穩，慢慢踮到最高停 1 秒，慢慢放到腳跟低於踏板，膝微彎固定不要彈。",
+   mistake:"上下彈跳借力；範圍太小；身體晃。",link:null}
+ ]}
+};
+D_PRESETS.arms.exercises=DAYS.D.exercises;
+function dPresetKey(){ var k=(data&&data.settings&&data.settings.dPreset)||"cardio"; return D_PRESETS[k]?k:"cardio"; }
+function applyDPreset(){
+  var pr=D_PRESETS[dPresetKey()];
+  DAYS.D.name=pr.name; DAYS.D.focus=pr.focus; DAYS.D.exercises=pr.exercises;
+}
 var DAY_ORDER=["A","B","C"];
 var ALL_DAYS=["A","B","C","D"];
 function activeDays(){ return (data&&data.settings&&data.settings.fourDay)?ALL_DAYS.slice():DAY_ORDER.slice(); }
@@ -507,6 +582,7 @@ function normalize(d){
   if(!d.settings.weekdays||typeof d.settings.weekdays!=="object") d.settings.weekdays={A:1,B:2,C:4,D:6};
   ALL_DAYS.forEach(function(k){ var v=d.settings.weekdays[k]; if(!(v>=0&&v<=6)) d.settings.weekdays[k]=DAYS[k].weekday; });
   if(d.settings.fourDay==null) d.settings.fourDay=false;
+  if(!D_PRESETS[d.settings.dPreset]) d.settings.dPreset="cardio";
   return d;
 }
 function saveData(){
@@ -523,6 +599,7 @@ function saveData(){
   scheduleSync();
 }
 var data=loadData();
+applyDPreset();
 
 /* ============ 日期工具 ============ */
 function pad(n){return (n<10?"0":"")+n;}
@@ -736,7 +813,7 @@ function exerciseHTML(ex,idx,log,editable){
       }
       var isWarm=i<warmupCount(ex,idx,log);
       var wLabel=ex.cardio?"分鐘":(ex.core?"":(modeOf(ex,log)==="separate"?"單邊kg":(ex.id==="a1"?"槓片kg":(ex.id==="b1"?"輔助kg":(ex.wLabel&&ex.wLabel!=="單邊kg"?ex.wLabel:"總重kg")))));
-      var rLabel=ex.cardio?"":(ex.core?"秒/下":"下");
+      var rLabel=ex.rLabel||(ex.cardio?"":(ex.core?"秒/下":"下"));
       h+='<div class="setrow'+(ex.cardio?" cardio":"")+(isSeparate(ex,log)?" sep":"")+(s.done?" finished":"")+(isWarm?" warmup":"")+'">'
         +'<div class="sn">'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組")+'</div>'
         +(modeOf(ex,log)==="separate"&&!ex.cardio&&!ex.core
@@ -1024,8 +1101,13 @@ function renderFood(){
 }
 function weekdaySettingsHTML(){
   return '<div class="card"><h2>訓練星期設定</h2><p class="small muted" style="margin:0 0 10px">選各課表排星期幾，今日頁與本週完成會跟著改。提醒排程不會自動改，改了星期要跟助理說一聲。</p>'
-    +'<div class="foodrow"><div><b>第四天 D・肩臂補強</b><div class="small muted">開啟後本週完成變 x/4；D 是補強，不計入漸進加量總量（60/65/70 組是三天基準）。</div></div>'
-    +'<label class="small" style="display:flex;gap:6px;align-items:center;font-weight:900"><input type="checkbox" id="four-day-toggle" '+(data.settings.fourDay?"checked":"")+'> 啟用</label></div>'
+    +'<div class="foodrow" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>第四天 '+DAYS.D.name+'</b><div class="small muted">開啟後本週完成變 x/4；D 是補強，不計入漸進加量總量（60/65/70 組是三天基準）。</div>'
+    +'<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span class="small muted">第四天練</span>'
+    +'<select id="d-preset" style="min-height:44px;border-radius:10px;padding:0 10px;font-weight:700;max-width:100%">'
+    +[["cardio","心肺日（草皮區）"],["arms","肩臂補強"],["upper","胸背弱點"],["legs","腿臀滑雪"]].map(function(o){
+        return '<option value="'+o[0]+'"'+(dPresetKey()===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')
+    +'</select></div></div>'
+    +'<label class="small" style="display:flex;gap:6px;align-items:center;font-weight:900;white-space:nowrap;flex:none;padding-top:2px"><input type="checkbox" id="four-day-toggle" '+(data.settings.fourDay?"checked":"")+'>啟用</label></div>'
     +activeDays().map(function(dk){
       return '<div class="foodrow"><b>'+DAYS[dk].name+'</b><select data-weekday="'+dk+'" style="min-height:44px;border-radius:10px;padding:0 10px;font-weight:700">'
       +[1,2,3,4,5,6,0].map(function(w){return '<option value="'+w+'"'+(((data.settings.weekdays||{})[dk])===w?' selected':'')+'>週'+WEEK_CN[w]+'</option>';}).join('')
@@ -1033,12 +1115,18 @@ function weekdaySettingsHTML(){
     +'<p class="small muted" style="margin:12px 0 0">本週有事改天（只影響這一週，下週自動恢復固定排法）：</p>'
     +activeDays().map(function(dk){
       var ov=data.settings.weekOverride, cur=(ov&&ov.week===dateKey(mondayOf(new Date()))&&ov.map)?ov.map[dk]:null;
+      if(cur!=null&&cur===((data.settings.weekdays||{})[dk])) cur=null;
       return '<div class="foodrow"><b>'+DAYS[dk].name+' 本週</b><select data-week-override="'+dk+'" style="min-height:44px;border-radius:10px;padding:0 10px;font-weight:700">'
       +'<option value=""'+(cur==null?' selected':'')+'>照固定排法（週'+WEEK_CN[(data.settings.weekdays||{})[dk]]+'）</option>'
       +[1,2,3,4,5,6,0].map(function(w){return '<option value="'+w+'"'+(cur===w?' selected':'')+'>改週'+WEEK_CN[w]+'</option>';}).join('')
       +'</select></div>';}).join('')+'</div>';
 }
 function bindWeekdaySettings(){
+  var dp=document.getElementById("d-preset");
+  if(dp) dp.onchange=function(){
+    data.settings.dPreset=dp.value; applyDPreset(); saveData(); viewDay=null; viewDayTouched=false;
+    toast("第四天改成"+DAYS.D.name); render();
+  };
   var fd=document.getElementById("four-day-toggle");
   if(fd) fd.onchange=function(){
     data.settings.fourDay=!!fd.checked;
@@ -1081,7 +1169,7 @@ function renderPlan(){
     +'<div class="notice">漸進加量計畫・目前：<b>'+ph.label+'</b>'+(ph.total?'（三天全週 '+ph.total+' 正式組）':'（組數減半）')+'，'+ph.rir+'。<br>'
     +'第1–2週 60組（12/14–12/27）→ 第3–4週 65組（12/28–1/10，蝴蝶機/側平舉/直臂下壓/腿彎舉/提踵各+1）'
     +'→ 第5週 70組（1/11–1/17，臥推/胸靠划船/腿推/三頭下壓/器械彎舉再各+1）→ 1/18–1/26 滑雪減量。<br>'
-    +(data.settings.fourDay?'D・肩臂補強是補強日，不計入上面的漸進總量。<br>':'')
+    +(data.settings.fourDay?DAYS.D.name+'是補強日，不計入上面的漸進總量。<br>':'')
     +'痠痛超過3天、重量連續兩週退步、腰膝痛超過3天，任一出現就不加量，先跟助理說。</div></div>'
     +weekdaySettingsHTML()
     +safetyHTML();
