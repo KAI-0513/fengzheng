@@ -150,6 +150,11 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .altbtn{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-weight:700;white-space:nowrap}
 .swaprow select{flex:1;min-width:0;width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--ink);font-weight:700;padding:0 10px}
 .lasttime{font-size:13px;color:var(--muted);margin-top:8px}
+.addex-form{margin-top:12px}
+.addex-form select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--input);color:var(--ink);font-weight:700;padding:6px 10px}
+.removedbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:14px;font-weight:700}
+.ex-delrow{display:flex;justify-content:flex-end;margin-top:10px}
+.ex-delbtn{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--bad);font-weight:700;font-size:13px}
 .lasttime b{color:var(--ink)}
 
 /* buttons */
@@ -257,7 +262,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-18</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-19</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -334,8 +339,8 @@ calf1:"https://www.youtube.com/shorts/BbqdMuRNmzo",lateral:"https://www.youtube.
 "彈力帶側走":"https://www.youtube.com/watch?v=WA8TQTTnjgE","臀橋／臀推":"https://www.youtube.com/watch?v=AyjZLOALVO4",
 "側向跨步蹲":"https://www.youtube.com/watch?v=ImTw0XgQHqs"};
 function videoLinkHTML(id,swapName,origName){
-  var url=swapName?(VIDEOS[swapName]||"https://www.youtube.com/results?search_query="+encodeURIComponent(swapName+" 動作教學")):(VIDEOS[id]||"https://www.youtube.com/results?search_query="+encodeURIComponent(origName+" 動作教學"));
-  var label=(swapName?!VIDEOS[swapName]:!VIDEOS[id])?"搜尋示範影片":"看標準動作影片";
+  var url=swapName?(VIDEOS[swapName]||"https://www.youtube.com/results?search_query="+encodeURIComponent(swapName+" 動作教學")):(VIDEOS[id]||VIDEOS[origName]||"https://www.youtube.com/results?search_query="+encodeURIComponent(origName+" 動作教學"));
+  var label=(swapName?!VIDEOS[swapName]:!(VIDEOS[id]||VIDEOS[origName]))?"搜尋示範影片":"看標準動作影片";
   return '<a class="vlink" href="'+esc(url)+'" target="_blank" rel="noopener">▶ '+label+'</a>';
 }
 
@@ -598,7 +603,7 @@ function saveData(){
     Object.keys(copy.logs||{}).forEach(function(k){ var log=copy.logs[k];
       var hasDone=log&&log.sets&&Object.keys(log.sets).some(function(id){return (log.sets[id]||[]).some(function(st){return st&&st.done;});});
       var hasPain=log&&log.pain&&(log.pain.back||log.pain.knee||log.pain.note);
-      var hasPrefs=log&&((log.warmups&&Object.keys(log.warmups).length)||(log.modes&&Object.keys(log.modes).length)||(log.swaps&&Object.keys(log.swaps).length));
+      var hasPrefs=log&&((log.warmups&&Object.keys(log.warmups).length)||(log.modes&&Object.keys(log.modes).length)||(log.swaps&&Object.keys(log.swaps).length)||(Array.isArray(log.customEx)&&log.customEx.length)||(Array.isArray(log.removedEx)&&log.removedEx.length));
       if(!log||(!log.done&&!hasDone&&!hasPain&&!hasPrefs)) delete copy.logs[k];
     });
     localStorage.setItem(LS_KEY,JSON.stringify(copy));
@@ -707,8 +712,121 @@ function setsFor(ex){
   if(ph.taper) return Math.max(1,Math.round(ex.sets/2));
   return ex.sets+(ph.bonus[ex.id]||0);
 }
+/* 自訂加動作 / 刪除動作：只新增 log.customEx、log.removedEx 欄位，舊紀錄相容 */
+var addExOpen=false, customSeq=0;
+function customExList(log){ return (log&&Array.isArray(log.customEx))?log.customEx.filter(function(e){return e&&e.id&&e.name;}):[]; }
+function removedExList(log){ return (log&&Array.isArray(log.removedEx))?log.removedEx.slice():[]; }
+function isRemovedEx(log,id){ return removedExList(log).indexOf(id)>=0; }
+function catalogExercise(name){
+  var found=null;
+  ALL_DAYS.forEach(function(dk){ DAYS[dk].exercises.forEach(function(e){ if(e.name===name) found=e; }); });
+  if(!found) Object.keys(D_PRESETS).forEach(function(k){ D_PRESETS[k].exercises.forEach(function(e){ if(e.name===name) found=e; }); });
+  return found;
+}
+function customToExercise(e){
+  var base=catalogExercise(e.name);
+  return {id:e.id,name:e.name,custom:true,
+    sets:(+e.sets>0?+e.sets:3),reps:e.reps||"10–12",rest:(e.rest!=null?e.rest:60),
+    cue:e.cue||(base?base.cue:(SWAP_INFO[e.name]?SWAP_INFO[e.name][0]:"自訂動作：動作放慢、核心收緊，腰膝不舒服就停，不要硬撐。")),
+    mistake:e.mistake||(base?base.mistake:(SWAP_INFO[e.name]?SWAP_INFO[e.name][1]:"用甩的借力；重量太重姿勢跑掉；腰膝不舒服還硬撐。")),
+    wLabel:e.wLabel||(base?base.wLabel:undefined),rLabel:e.rLabel||(base?base.rLabel:undefined),
+    cardio:!!(e.cardio||(base&&base.cardio)),core:!!(e.core||(base&&base.core))};
+}
+function logExercises(log,dayKey){
+  var base=(DAYS[dayKey]?DAYS[dayKey].exercises:[]).slice();
+  return base.concat(customExList(log).map(customToExercise));
+}
+function visibleExercises(log,dayKey){
+  return logExercises(log,dayKey).filter(function(ex){ return !isRemovedEx(log,ex.id); });
+}
+function exerciseById(log,dayKey,id){
+  var f=null; logExercises(log,dayKey).forEach(function(ex){ if(ex.id===id) f=ex; }); return f;
+}
+function addCustomExercise(log,name){
+  name=String(name||"").trim(); if(!log||!name) return null;
+  if(!Array.isArray(log.customEx)) log.customEx=[];
+  var base=catalogExercise(name);
+  var e={id:"x"+Date.now()+"_"+(++customSeq),name:name,sets:3,reps:"10–12",rest:60};
+  if(base){ if(base.wLabel)e.wLabel=base.wLabel; if(base.rLabel)e.rLabel=base.rLabel;
+    if(base.cardio)e.cardio=true; if(base.core)e.core=true; }
+  log.customEx.push(e);
+  if(!log.sets) log.sets={};
+  if(!Array.isArray(log.sets[e.id])) log.sets[e.id]=[];
+  return e;
+}
+function removeExercise(log,id){
+  if(!log||!id) return false;
+  if(!Array.isArray(log.removedEx)) log.removedEx=[];
+  if(log.removedEx.indexOf(id)<0) log.removedEx.push(id);
+  return true;
+}
+function restoreExercise(log,id){
+  if(log&&Array.isArray(log.removedEx)) log.removedEx=log.removedEx.filter(function(x){return x!==id;});
+}
+function restoreAllExercises(log){ if(log) log.removedEx=[]; }
+function exerciseNameCatalog(){
+  var seen={},out=[];
+  function push(n){ if(n&&!seen[n]){ seen[n]=1; out.push(n); } }
+  ALL_DAYS.forEach(function(dk){ DAYS[dk].exercises.forEach(function(e){ push(e.name); }); });
+  Object.keys(D_PRESETS).forEach(function(k){ D_PRESETS[k].exercises.forEach(function(e){ push(e.name); }); });
+  Object.keys(SWAPS).forEach(function(k){ SWAPS[k].forEach(push); });
+  Object.keys(SWAP_INFO).forEach(push);
+  return out;
+}
+function addExerciseHTML(log,dayKey){
+  var removed=removedExList(log);
+  var h='<div class="card addex"><button class="ghostbtn" data-add-ex-toggle="1" style="width:100%;font-weight:900">＋ 加動作</button>';
+  if(addExOpen){
+    h+='<div class="addex-form"><label class="flabel">選現有動作</label>'
+      +'<select data-add-ex-select aria-label="選要加的動作"><option value="">— 選一個動作 —</option>'
+      +exerciseNameCatalog().map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join('')
+      +'</select><label class="flabel" style="margin-top:10px">或自己打名稱</label>'
+      +'<input class="finput" data-add-ex-name type="text" placeholder="例如：腿推機" aria-label="自訂動作名稱">'
+      +'<p class="small muted" style="margin:8px 0 0">同名動作可以重複加，會另外記一份（例如再做一次腿推）。預設 3 組 × 10–12，熱身用卡片上的 −／＋ 調。</p>'
+      +'<button class="bigbtn" data-add-ex-confirm="1" style="margin:12px 0 0">加入清單</button></div>';
+  }
+  if(removed.length){
+    h+='<div class="removedbar"><span>已刪除 '+removed.length+' 個動作</span>'
+      +removed.map(function(id){ var ex=exerciseById(log,dayKey,id);
+          var nm=ex?((log.swaps&&log.swaps[id])||ex.name):id;
+          return '<button class="altbtn" data-restore-ex="'+esc(id)+'">復原 '+esc(nm)+'</button>'; }).join('')
+      +'<button class="altbtn" data-restore-all-ex="1">全部復原</button></div>';
+  }
+  return h+'</div>';
+}
+function setsForNameInLog(log,name){
+  var out=[];
+  if(!log||!log.sets) return out;
+  var day=DAYS[log.day];
+  if(day) day.exercises.forEach(function(ex){
+    var nm=(log.swaps&&log.swaps[ex.id])||ex.name;
+    if(nm===name) out=out.concat(log.sets[ex.id]||[]);
+  });
+  customExList(log).forEach(function(e){ if(e.name===name) out=out.concat(log.sets[e.id]||[]); });
+  return out;
+}
+function lastPerformanceByName(name,beforeKey){
+  var keys=Object.keys(data.logs).sort().reverse();
+  for(var i=0;i<keys.length;i++){
+    if(keys[i]>=beforeKey) continue;
+    var done=setsForNameInLog(data.logs[keys[i]],name)
+      .filter(function(s){ return s&&s.done&&!s.warmup&&(s.w||s.r); });
+    if(done.length) return {date:keys[i],sets:done};
+  }
+  return null;
+}
+function bestBeforeByName(name,beforeKey){
+  var best=0;
+  Object.keys(data.logs).forEach(function(k){
+    if(k>=beforeKey) return;
+    setsForNameInLog(data.logs[k],name).forEach(function(st){
+      if(st&&st.done&&!st.warmup&&+st.w>best) best=+st.w; });
+  });
+  return best;
+}
 function ensureSets(log,dayKey){
-  DAYS[dayKey].exercises.forEach(function(ex,idx){
+  if(!log.sets) log.sets={};
+  logExercises(log,dayKey).forEach(function(ex,idx){
     if(!Array.isArray(log.sets[ex.id])) log.sets[ex.id]=[];
     var arr=log.sets[ex.id], want=warmupCount(ex,idx,log);
     var cur=0; while(cur<arr.length&&arr[cur]&&arr[cur].warmup) cur++;
@@ -779,9 +897,9 @@ function titleSwapHTML(attr,id,origName,swapName,list){
     +opts.map(function(n){return '<option value="'+esc(n)+'"'+(swapName===n?' selected':'')+'>'+esc(n)+'（替代）</option>';}).join('')
     +'</select><span class="titleswap-arrow" aria-hidden="true">▾</span></h3>';
 }
-function exerciseHTML(ex,idx,log,editable){
+function exerciseHTML(ex,idx,log,editable,displayNo){
   var swapName=(editable&&log&&log.swaps&&log.swaps[ex.id])?log.swaps[ex.id]:"";
-  var h='<div class="card ex"><div class="ex-head"><div class="ex-no num">'+(idx+1)+'</div>'
+  var h='<div class="card ex"><div class="ex-head"><div class="ex-no num">'+(displayNo!=null?displayNo:idx+1)+'</div>'
     +'<div class="ex-title">'+titleSwapHTML('data-swap',ex.id,ex.name,swapName,(editable&&log)?SWAPS[ex.id]:null)
     +'<div class="ex-meta"><b>'+setsFor(ex)+' 組 × '+esc(ex.reps)+'</b>'
     +(ex.rest?'　休息約 '+ex.rest+' 秒':'')+'</div></div></div>'
@@ -798,20 +916,20 @@ function exerciseHTML(ex,idx,log,editable){
       +'<button data-warmup-step="'+ex.id+'" data-d="1" aria-label="增加熱身組數">＋</button></span></div>';
   }
   if(editable&&log){
-    var last=lastPerformance(ex.id,currentEditDate||todayKey());
+    var last=ex.custom?lastPerformanceByName(ex.name,currentEditDate||todayKey()):lastPerformance(ex.id,currentEditDate||todayKey());
     if(last){
       h+='<div class="lasttime">上次 '+fmtKey(last.date)+'：<b>'
       +last.sets.map(function(s){return (s.w?s.w+"kg":"")+(s.w&&s.r?"×":"")+(s.r?s.r+"下":"");}).join("、")+'</b>'
       +'<br>'+esc(suggestNext(ex,last))+'</div>';
     }
-    var best=bestBefore(ex.id,currentEditDate||todayKey());
-    var prToday=best>0&&log.sets[ex.id].some(function(st){return st&&st.done&&!st.warmup&&+st.w>0&&(ex.id==="b1"?+st.w<best:+st.w>best);});
+    var best=ex.custom?bestBeforeByName(ex.name,currentEditDate||todayKey()):bestBefore(ex.id,currentEditDate||todayKey());
+    var prToday=best>0&&(log.sets[ex.id]||[]).some(function(st){return st&&st.done&&!st.warmup&&+st.w>0&&(ex.id==="b1"?+st.w<best:+st.w>best);});
     if(prToday) h+='<div class="notice" style="background:var(--good-soft,#e6f4ea)">🏆 破紀錄！今天重量超過之前最佳 '+best+'kg</div>';
     h+='<div class="sets">';
     var showSets=setsFor(ex)+warmupCount(ex,idx,log);
-    log.sets[ex.id].forEach(function(st,i){ if(st&&(st.done||st.w||st.r||st.wL||st.rL||st.wR||st.rR)) showSets=Math.max(showSets,i+1); });
+    (log.sets[ex.id]||[]).forEach(function(st,i){ if(st&&(st.done||st.w||st.r||st.wL||st.rL||st.wR||st.rR)) showSets=Math.max(showSets,i+1); });
     for(var i=0;i<showSets;i++){
-      var s=log.sets[ex.id][i]||{w:"",r:"",done:false};
+      var s=(log.sets[ex.id]||[])[i]||{w:"",r:"",done:false};
       var phW="—",phR="—",phWL="—",phRL="—",phWR="—",phRR="—";
       if(last&&!s.done){
         var wc2=warmupCount(ex,idx,log);
@@ -850,6 +968,7 @@ function exerciseHTML(ex,idx,log,editable){
       }
     }
     h+='</div>';
+    h+='<div class="ex-delrow"><button class="ex-delbtn" data-remove-ex="'+ex.id+'">刪除此動作</button></div>';
   }
   return h+'</div>';
 }
@@ -932,18 +1051,20 @@ function renderToday(){
   if(!hasProgress) log.day=viewDay;
   ensureSets(log,viewDay);
   currentEditDate=todayKey();
-  DAYS[viewDay].exercises.forEach(function(ex,i){ h+=exerciseHTML(ex,i,log,true); });
+  var allEx=logExercises(log,viewDay), visNo=0;
+  allEx.forEach(function(ex,i){ if(isRemovedEx(log,ex.id)) return; visNo++; h+=exerciseHTML(ex,i,log,true,visNo); });
+  h+=addExerciseHTML(log,viewDay);
   var p=log.pain||{back:0,knee:0,note:""};
   h+='<div class="card"><h2>疼痛紀錄</h2><p class="small muted" style="margin:0">練完填：0＝完全沒事，10＝很痛。連續痛超過 3 天，下次自動減量。</p>'
     +painRow("back","腰",p.back)+painRow("knee","左膝",p.knee)
     +'<textarea id="pain-note" placeholder="備註：哪個動作不舒服、睡眠、精神狀況…">'+esc(p.note)+'</textarea></div>';
   if(log.done){
     var tv=0,ts=0,prs=[];
-    DAYS[viewDay].exercises.forEach(function(ex){
-      var best=bestBefore(ex.id,todayKey());
+    logExercises(log,viewDay).forEach(function(ex){
+      var best=ex.custom?bestBeforeByName(ex.name,todayKey()):bestBefore(ex.id,todayKey());
       (log.sets[ex.id]||[]).forEach(function(st){
         if(st&&st.done&&!st.warmup){ ts++; if(+st.w>0&&+st.r>0) tv+=st.w*st.r;
-          if(best>0&&+st.w>0&&(ex.id==='b1'?+st.w<best:+st.w>best)&&prs.indexOf(ex.name)<0) prs.push(ex.name); } });
+          var exNm=(log.swaps&&log.swaps[ex.id])||ex.name; if(best>0&&+st.w>0&&(ex.id==='b1'?+st.w<best:+st.w>best)&&prs.indexOf(exNm)<0) prs.push(exNm); } });
     });
     var ft2=foodTotals(todayKey());
     h+='<div class="card"><h2>今日完成摘要</h2><p class="small" style="margin:0">完成 '+ts+' 組・總訓練量 '+Math.round(tv)
@@ -1000,7 +1121,7 @@ function bindExercise(log,dayKey,rerender){
   document.querySelectorAll("button[data-warmup-step]").forEach(function(b){
     b.onclick=function(){ if(!log.warmups)log.warmups={};
       var exId=b.getAttribute("data-warmup-step"), idx=-1, ex=null;
-      DAYS[dayKey].exercises.forEach(function(e,i){ if(e.id===exId){ex=e;idx=i;} });
+      logExercises(log,dayKey).forEach(function(e,i){ if(e.id===exId){ex=e;idx=i;} });
       var cur=warmupCount(ex,idx,log), next=Math.max(0,Math.min(4,cur+(+b.getAttribute("data-d"))));
       if(next===cur) return;
       log.warmups[exId]=next;
@@ -1021,7 +1142,7 @@ function bindExercise(log,dayKey,rerender){
     inp.onchange=function(){
       var ex=inp.getAttribute("data-ex"),i=+inp.getAttribute("data-set");
       var st=log.sets[ex][i]; var exo=null;
-      DAYS[dayKey].exercises.forEach(function(e){if(e.id===ex)exo=e;});
+      logExercises(log,dayKey).forEach(function(e){if(e.id===ex)exo=e;});
       if(st.done&&!setComplete(exo,st,log)){ st.done=false; saveData(); rerender(); return; }
       if(!st.done&&setComplete(exo,st,log)){
         st.done=true; saveData();
@@ -1036,13 +1157,42 @@ function bindExercise(log,dayKey,rerender){
       if(!log.sets[exId]) log.sets[exId]=[];
       if(!log.sets[exId][i]) log.sets[exId][i]={w:"",r:"",done:false};
       var s=log.sets[exId][i];
-      var ex=null; DAYS[dayKey].exercises.forEach(function(e){if(e.id===exId)ex=e;});
+      var ex=exerciseById(log,dayKey,exId);
       if(!s.done&&!setComplete(ex,s,log)){
         toast(isSeparate(ex,log)?"左右重量和下數都填好，再打勾":"先輸入重量和下數，再打勾"); return;
       }
       s.done=!s.done; saveData();
       if(s.done&&ex&&ex.rest>0) presetTimer(ex.rest);
       rerender();
+    };
+  });
+  document.querySelectorAll("button[data-remove-ex]").forEach(function(b){
+    b.onclick=function(){
+      var exId=b.getAttribute("data-remove-ex"), ex=exerciseById(log,dayKey,exId);
+      var nm=ex?((log.swaps&&log.swaps[exId])||ex.name):exId;
+      if(!confirm("確定刪除「"+nm+"」嗎？只是從這天清單拿掉不佔版面，已打勾的組數仍會保留在完成組數與歷史明細，之後可復原。")) return;
+      removeExercise(log,exId); saveData(); rerender(); toast("已刪除 "+nm+"，可復原");
+    };
+  });
+  document.querySelectorAll("button[data-restore-ex]").forEach(function(b){
+    b.onclick=function(){ restoreExercise(log,b.getAttribute("data-restore-ex")); saveData(); rerender(); };
+  });
+  document.querySelectorAll("button[data-restore-all-ex]").forEach(function(b){
+    b.onclick=function(){ restoreAllExercises(log); saveData(); rerender(); toast("已復原全部動作"); };
+  });
+  document.querySelectorAll("button[data-add-ex-toggle]").forEach(function(b){
+    b.onclick=function(){ addExOpen=!addExOpen; rerender(); };
+  });
+  document.querySelectorAll("button[data-add-ex-confirm]").forEach(function(b){
+    b.onclick=function(){
+      var nameInp=document.querySelector("[data-add-ex-name]");
+      var sel=document.querySelector("[data-add-ex-select]");
+      var name=(nameInp&&nameInp.value.trim())||(sel?sel.value:"");
+      if(!name){ toast("先選一個動作，或自己打名稱"); return; }
+      var e=addCustomExercise(log,name);
+      if(!e){ toast("先選一個動作，或自己打名稱"); return; }
+      ensureSets(log,dayKey); addExOpen=false; saveData(); rerender();
+      toast("已加入 "+name);
     };
   });
 }
@@ -1544,7 +1694,9 @@ function backfillHTML(){
       ensureSets(log,log.day);
       currentEditDate=backfill.date;
       h+='<div class="notice">正在補 '+fmtKey(backfill.date)+' '+DAYS[log.day].name+'。填好打勾，補完按下面「完成補紀錄」收起。</div>';
-      DAYS[log.day].exercises.forEach(function(ex,i){ h+=exerciseHTML(ex,i,log,true); });
+      var bfAll=logExercises(log,log.day), bfNo=0;
+      bfAll.forEach(function(ex,i){ if(isRemovedEx(log,ex.id)) return; bfNo++; h+=exerciseHTML(ex,i,log,true,bfNo); });
+      h+=addExerciseHTML(log,log.day);
       h+='<button class="bigbtn'+(log.done?" done-state":"")+'" id="bf-finish">'
         +(log.done?"✓ 這天已打卡（點一下取消）":"這天打卡")+'</button>'
         +'<button class="ghostbtn" id="bf-close" style="width:100%;min-height:52px;font-weight:900">完成補紀錄</button>';
@@ -1613,7 +1765,7 @@ function renderHistory(){
     var log=data.logs[k]; if(!log) return;
     var lines=[];
     var day=DAYS[log.day];
-    if(day) day.exercises.forEach(function(ex){
+    logExercises(log,log.day).forEach(function(ex){
       var sets=(log.sets&&log.sets[ex.id])||[];
       var done=sets.filter(function(s){return s&&s.done&&!s.warmup;});
       if(done.length) lines.push(((log.swaps&&log.swaps[ex.id])||ex.name)+"："+done.map(function(s){
