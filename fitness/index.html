@@ -245,7 +245,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-5</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-6</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -564,6 +564,7 @@ function lastPerformance(exId,beforeKey){
 /* ============ 狀態 ============ */
 var currentTab="today";
 var viewDay=null; /* 今日頁正在看的課表 A/B/C */
+var viewDayTouched=false;
 function todayLog(create){
   var k=todayKey();
   if(!data.logs[k]&&create){
@@ -677,7 +678,7 @@ function exerciseHTML(ex,idx,log,editable){
     if(last){
       h+='<div class="lasttime">上次 '+fmtKey(last.date)+'：<b>'
       +last.sets.map(function(s){return (s.w?s.w+"kg":"")+(s.w&&s.r?"×":"")+(s.r?s.r+"下":"");}).join("、")+'</b>'
-      +'<br>'+esc(suggestNext(ex,last))+'</div>';
+      +'<br>'+esc(suggestNext(ex,last))+'<br><span class="muted">下面數字是上次預填，沒打勾不算今天紀錄。</span></div>';
       var wc=warmupCount(ex,idx,log);
       log.sets[ex.id].forEach(function(st,i){
         if(st.done||st.w||st.r) return;
@@ -771,7 +772,7 @@ function renderToday(){
   var now=new Date(), sched=scheduledDay(now);
   if(!viewDay) viewDay=sched||nextTraining(now).day;
   var log=todayLog(false);
-  if(log&&log.day) viewDay=log.day;
+  if(log&&log.day&&!viewDayTouched) viewDay=log.day;
   var hasProgress=log&&(log.done||Object.keys(log.sets||{}).some(function(k){return (log.sets[k]||[]).some(function(s){return s&&s.done;});}));
   var isRest=!sched&&!hasProgress;
   var ft=foodTotals(todayKey());
@@ -794,9 +795,14 @@ function renderToday(){
     +'<option value=""'+(curOv==null?' selected':'')+'>'+viewDay+' 本週照常（週'+WEEK_CN[DAYS[viewDay].weekday]+'）</option>'
     +[1,2,3,4,5,6,0].map(function(w){return '<option value="'+w+'"'+(curOv===w?' selected':'')+'>'+viewDay+' 本週改週'+WEEK_CN[w]+'</option>';}).join('')
     +'</select></div>';
-  /* 確保今天有 log 可編輯（休息日選了課表也算） */
-  log=todayLog(true); log.day=viewDay; ensureSets(log,viewDay);
-  DAYS[viewDay].exercises.forEach(function(ex,i){ h+=exerciseHTML(ex,i,log,true); });
+  log=todayLog(true);
+  var recordedDay=log.day||viewDay;
+  var viewingOther=hasProgress&&viewDay!==recordedDay;
+  if(!hasProgress){ log.day=viewDay; recordedDay=viewDay; }
+  var editLog=viewingOther?{day:viewDay,sets:{},pain:{back:0,knee:0,note:""}}:log;
+  ensureSets(editLog,viewDay);
+  if(viewingOther) h+='<div class="notice">你今天已經記錄 '+DAYS[recordedDay].name+'，這裡只是看 '+DAYS[viewDay].name+' 課表，不會改掉今天的紀錄。要練這份先去紀錄頁取消今天打卡。</div>';
+  DAYS[viewDay].exercises.forEach(function(ex,i){ h+=exerciseHTML(ex,i,editLog,!viewingOther); });
   /* 疼痛紀錄 */
   var p=log.pain||{back:0,knee:0,note:""};
   h+='<div class="card"><h2>疼痛紀錄</h2><p class="small muted" style="margin:0">練完填：0＝完全沒事，10＝很痛。連續痛超過 3 天，下次自動減量。</p>'
@@ -815,10 +821,10 @@ function renderToday(){
       +(prs.length?'・🏆 破紀錄：'+esc(prs.join("、")):'')
       +'<br>蛋白質 '+ft2.protein+' / 120 克'+(ft2.protein>=120?'，已達標':'，還差 '+Math.round((120-ft2.protein)*10)/10+' 克')+'</p></div>';
   }
-  h+='<button class="bigbtn'+(log.done?" done-state":"")+'" id="finish-btn">'
+  if(!viewingOther) h+='<button class="bigbtn'+(log.done?" done-state":"")+'" id="finish-btn">'
     +(log.done?"✓ 今天已完成打卡（點一下取消）":"完成今天訓練，打卡")+'</button>';
   document.getElementById("view").innerHTML=h;
-  bindToday(log);
+  bindToday(editLog);
 }
 function painRow(key,label,val){
   return '<div class="painrow"><div class="pl">'+label+'</div>'
@@ -853,8 +859,11 @@ function bindToday(log){
     document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x.getAttribute("data-tab")==="ski");});
     render(); };
   document.querySelectorAll(".dayswitch button").forEach(function(b){
-    b.onclick=function(){ viewDay=b.getAttribute("data-day");
-      var l=todayLog(true); l.day=viewDay; ensureSets(l,viewDay); saveData(); renderToday(); };
+    b.onclick=function(){ viewDay=b.getAttribute("data-day"); viewDayTouched=true;
+      var l=todayLog(false);
+      var prog=l&&(l.done||Object.keys(l.sets||{}).some(function(k){return (l.sets[k]||[]).some(function(s){return s&&s.done;});}));
+      if(!prog){ var l2=todayLog(true); l2.day=viewDay; ensureSets(l2,viewDay); saveData(); }
+      renderToday(); };
   });
   document.querySelectorAll("select[data-swap]").forEach(function(sel){
     sel.onchange=function(){ if(!log.swaps)log.swaps={};
@@ -916,7 +925,7 @@ function bindToday(log){
   });
   var note=document.getElementById("pain-note");
   if(note) note.oninput=function(){ log.pain.note=note.value; saveData(); };
-  document.getElementById("finish-btn").onclick=function(){
+  var fb=document.getElementById("finish-btn"); if(fb) fb.onclick=function(){
     if(!log.done&&doneSetCount(log)===0&&!confirm("今天還沒有任何打勾的組，確定要打卡今天嗎？補昨天的打卡請去「紀錄」頁按那天的「補打卡」。")) return;
     log.done=!log.done; saveData();
     if(log.done) toast("打卡完成，本週 "+weekDoneCount(mondayOf(new Date()))+" / 3。記得吃夠蛋白質 120 克");
