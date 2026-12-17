@@ -257,7 +257,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-15</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-16</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -1613,7 +1613,8 @@ function renderHistory(){
       var sets=(log.sets&&log.sets[ex.id])||[];
       var done=sets.filter(function(s){return s&&s.done&&!s.warmup;});
       if(done.length) lines.push(((log.swaps&&log.swaps[ex.id])||ex.name)+"："+done.map(function(s){
-        return (s.w?s.w+(ex.cardio?"分":"kg"):"")+(s.w&&s.r?"×":"")+(s.r?s.r+(ex.cardio?"":"下"):"")||"✓";
+        if(ex.cardio){ var parts=[]; if(s.w)parts.push(s.w+"分"); if(s.incline)parts.push("坡度"+s.incline+"%"); if(s.speed)parts.push(s.speed+"km/h"); if(s.kcal)parts.push(s.kcal+"大卡"); return parts.join("・")||"✓"; }
+        return (s.w?s.w+"kg":"")+(s.w&&s.r?"×":"")+(s.r?s.r+"下":"")||"✓";
       }).join("、"));
     });
     var trainedSets=doneSetCount(log);
