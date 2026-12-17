@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>健身訓練區</title>
@@ -25,13 +25,14 @@
     --shadow:0 1px 3px rgba(0,0,0,.4);
   }
 }
-*{box-sizing:border-box}
+*{box-sizing:border-box;touch-action:manipulation}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);
   font-family:"Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
   font-size:16px;line-height:1.55;
   padding-bottom:calc(120px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));}
 button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px}
 button{cursor:pointer}
 .num{font-family:"Barlow Condensed","Noto Sans TC",sans-serif;letter-spacing:.02em}
 .wrap{max-width:760px;margin:0 auto;padding:0 14px}
@@ -140,7 +141,7 @@ details.more[open] summary::after{content:"▴"}
 .sepfields{display:flex;gap:4px;min-width:0}
 .sepfields .field{flex:1 1 0;min-width:0}
 .sepfields .field.reps{flex:0 0 54px}
-.sepfields .field input{padding:6px 16px 6px 2px;text-align:center;font-size:15px}
+.sepfields .field input{padding:6px 16px 6px 2px;text-align:center;font-size:16px}
 input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .sepfields .field label{right:5px;font-size:11.5px}
@@ -159,7 +160,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .cue-editbtn{float:right;margin:0 0 4px 8px;min-height:28px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--input);color:var(--accent);font-weight:900;font-size:12.5px}
 .cue-edited{font-size:12px;color:var(--muted);font-weight:700}
 .cue-editor{margin-top:8px}
-.cue-editor textarea{min-height:96px;font-size:15px}
+.cue-editor textarea{min-height:96px;font-size:16px}
 .cue-editor-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .cue-editor-row button{min-height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-weight:900}
 .cue-editor-row .cue-save{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -257,7 +258,7 @@ body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0
 .datepick{display:flex;gap:8px;align-items:center;margin:12px 0 0;flex-wrap:wrap}
 .datepick button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:900;font-size:15px;color:var(--muted);padding:4px 2px}
 .datepick button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.datepick input[type=date]{flex:1.2;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--input);color:var(--ink);font-weight:700;padding:6px 8px;font-size:15px}
+.datepick input[type=date]{flex:1.2;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--input);color:var(--ink);font-weight:700;padding:6px 8px;font-size:16px}
 table.ptable tr[data-food-jump]{cursor:pointer}
 .notice{font-size:13.5px;color:var(--muted);background:var(--chip);border-radius:12px;padding:10px 12px;margin:12px 0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -274,9 +275,9 @@ main{padding-bottom:110px}
 <body>
 <div class="wrap">
   <header>
-    <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
+    <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-23</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-24</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -1260,7 +1261,7 @@ function bindExercise(log,dayKey,rerender){
     b.onclick=function(){
       var exId=b.getAttribute("data-remove-ex"), ex=exerciseById(log,dayKey,exId);
       var nm=ex?((log.swaps&&log.swaps[exId])||ex.name):exId;
-      if(b.getAttribute("data-armed")!=="1"){ b.setAttribute("data-armed","1");
+      if(b.getAttribute("data-armed")!=="1"){ disarmAllRemoveButtons(b); b.setAttribute("data-armed","1");
         b.textContent="確定刪除「"+nm+"」？再按一次（已打勾組數會保留，可復原）";
         b.style.color="#fff"; b.style.background="var(--bad,#c0392b)"; return; }
       removeExercise(log,exId); saveData(); rerender(); toast("已刪除 "+nm+"，可復原");
@@ -2185,6 +2186,57 @@ function initTimer(){
   drawTimer();
 }
 
+
+/* ============ 刪動作取消確認／自動更新 ============ */
+var APP_VERSION="12/17-24";
+function disarmRemoveButton(b){
+  if(!b) return;
+  if(b.removeAttribute) b.removeAttribute("data-armed");
+  b.textContent="刪除此動作";
+  if(b.style){ b.style.color=""; b.style.background=""; }
+}
+function disarmAllRemoveButtons(except){
+  document.querySelectorAll('button[data-remove-ex][data-armed="1"]').forEach(function(b){
+    if(b!==except) disarmRemoveButton(b);
+  });
+}
+function parseVersion(v){
+  var m=String(v||"").match(/(\d+)\/(\d+)-(\d+)/);
+  return m?[+m[1],+m[2],+m[3]]:null;
+}
+function versionNewer(a,b){
+  var x=parseVersion(a), y=parseVersion(b);
+  if(!x||!y) return false;
+  for(var i=0;i<3;i++){ if(x[i]!==y[i]) return x[i]>y[i]; }
+  return false;
+}
+function extractVersion(html){
+  var m=String(html||"").match(/版\s*(\d+\/\d+-\d+)/);
+  return m?m[1]:null;
+}
+function checkForUpdate(){
+  try{
+    if(!window.fetch||!window.location||!/^https?:$/.test(window.location.protocol)) return;
+    var url=window.location.pathname+"?_v="+Date.now();
+    window.fetch(url,{cache:"no-store"}).then(function(r){
+      return r&&r.ok?r.text():null;
+    }).then(function(html){
+      if(!html) return;
+      var v=extractVersion(html);
+      if(!v||!versionNewer(v,APP_VERSION)) return;
+      var tag=v.replace("/","").replace("-","");
+      try{
+        if(window.sessionStorage&&window.sessionStorage.getItem("kai-fitness-update-tried")===v) return;
+        if(window.sessionStorage) window.sessionStorage.setItem("kai-fitness-update-tried",v);
+      }catch(e){}
+      var u=new URL(window.location.href);
+      if(u.searchParams.get("_v")===tag) return;
+      u.searchParams.set("_v",tag);
+      window.location.replace(u.toString());
+    }).catch(function(){});
+  }catch(e){}
+}
+
 /* ============ 分頁與啟動 ============ */
 function render(){
   if(currentTab==="today") renderToday();
@@ -2208,8 +2260,14 @@ document.querySelectorAll("#tabs button").forEach(function(b){
   document.getElementById("page-title").innerHTML=sched
     ? '今天練 <span class="tag">'+DAYS[sched].name+'</span>'
     : '今天<span class="tag">休息</span>';
+  document.addEventListener("click",function(e){
+    var t=e.target;
+    if(t&&t.closest&&t.closest('button[data-remove-ex][data-armed="1"]')) return;
+    disarmAllRemoveButtons(null);
+  },true);
   initTimer();
   render();
+  checkForUpdate();
 })();
 </script>
 </body>
