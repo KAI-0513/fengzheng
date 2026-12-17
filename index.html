@@ -2052,9 +2052,10 @@ let PC=null;
 function pcTick(){if(PC)pcRender();}
 // 停損選項：跟新增持股同一份（STOP_OPTS），依這筆的人格，後面帶這檔的價位
 function pcStopOpts(c){
-  const o=STOP_OPTS[SK_NAME[c.sk]];if(!o||c.sk==='S')return[];
+  const o0=STOP_OPTS[SK_NAME[c.sk]];if(!o0||c.sk==='S')return[];
+  const o=[...new Set([...o0.filter(t=>t!=='自訂…'),'跌破5日線','跌破10日線','跌破月線','跌破季線','虧損達7%','自訂…'])];
   const x=c.x,p=c.price,f=v=>v?Number(v).toFixed(2):'';
-  const num={'跌破5日線':x&&f(x.ma5),'跌破10日線':x&&f(x.ma10),'跌破季線':x&&f(x.ma60),'虧損達7%':f(p*0.93),'3天脫離不了成本（±2%）':p?`${f(p*0.98)}~${f(p*1.02)}`:''};
+  const num={'跌破5日線':x&&f(x.ma5),'跌破10日線':x&&f(x.ma10),'跌破月線':x&&f(x.ma20),'跌破季線':x&&f(x.ma60),'虧損達7%':f(p*0.93),'3天脫離不了成本（±2%）':p?`${f(p*0.98)}~${f(p*1.02)}`:''};
   return o.map(t=>t==='自訂…'?'自訂（自己記下來）':num[t]?`${t}（${num[t]}）`:t);
 }
 function pcStopBox(c){
@@ -2064,51 +2065,55 @@ function pcStopBox(c){
     <select onchange="PC.stop=this.value;pcRender()" style="width:100%;font-size:16px;padding:9px;border-radius:9px;background:var(--bg);border:1px solid ${c.stop?'var(--bdr2)':'#c77700'};color:var(--txt);min-height:44px">
       <option value="">請選一個</option>${o.map(t=>`<option ${c.stop===t?'selected':''}>${e(t)}</option>`).join('')}</select></div>`;
 }
-// 算股數：先選要用資金幾 %（或直接打金額）→ 算出股數 → 再列出各種停損（你選的、5/10/20/60 日線、虧 7%）碰到會賠多少
+// 策略買進表：人格 × 風度循環 → 分幾批（n）、每批資金 %（p）；這檔上限＝n×p。null＝這個循環不買（KAI 12/17 定）
+const BUY_PLAN={
+  D2:{'強風循環':{n:1,p:10},'循環交界':{n:1,p:5},'無風循環':null},
+  D1:{'強風循環':{n:2,p:5},'循環交界':{n:1,p:5},'無風循環':null},
+  W1:{'強風循環':{n:2,p:7.5},'循環交界':{n:1,p:5},'無風循環':null},
+  W2:{'強風循環':{n:2,p:7.5},'循環交界':{n:1,p:5},'無風循環':null},
+  B1:{'強風循環':{n:4,p:5},'循環交界':{n:7,p:20/7},'無風循環':{n:12,p:20/12}},
+  B2:{'強風循環':{n:4,p:5},'循環交界':{n:7,p:20/7},'無風循環':{n:12,p:20/12}},
+  G1:{'強風循環':null,'循環交界':null,'無風循環':{n:10,p:2}},
+  G2:{'強風循環':{n:7,p:20/7},'循環交界':{n:7,p:20/7},'無風循環':{n:7,p:20/7}}
+};
+function buyPlanTxt(z){if(!z)return'不買';const p=+z.p.toFixed(1);return z.n===1?`一次 ${p}%`:`分 ${z.n} 筆，每筆 ${p}%`;}
+// 停損價：只用你在上面選的那個停損；沒有固定價位的（有賺錢就賣、週五收盤…）算不出來
 function pcSizeStop(c){
   const m=String(c.stop||'').match(/（([\d.]+)/);
-  if(m&&+m[1])return{lv:+m[1],t:String(c.stop).replace(/（.*$/,''),def:false};
-  const d=focusStop({stop:'',lots:[],buy:c.price,strat:SK_NAME[c.sk]},c.x);
-  return{lv:d.lv,t:d.t,def:true};
+  return m&&+m[1]?{lv:+m[1],t:String(c.stop).replace(/（.*$/,'')}:null;
 }
 function pcSizeCalc(){
   const c=PC,box=document.getElementById('pc-size-res');if(!c||!box)return;
-  const e=advEsc,f=v=>Math.round(v).toLocaleString(),sh=n=>n>=1000?`${Math.floor(n/1000)} 張${n%1000?` ${n%1000} 股`:''}`:`${n} 股`;
-  const cap=c.acct==='凱基'?S.water?.kg||0:S.water?.hn||0,st=pcSizeStop(c),p=+c.price,x=c.x||{};
-  const amEl=document.getElementById('pc-amt'),am=parseFloat(String(amEl?.value||'').replace(/,/g,''))||0;
-  let pc=+(PC.bp||localStorage.getItem('fz_buyPct')||10);
-  try{localStorage.setItem('fz_buyAmt',amEl?.value||'');localStorage.setItem('fz_buyPct',pc);}catch(err){}
-  document.querySelectorAll('.pc-bp').forEach(b=>{const on=!am&&+b.dataset.v===pc;b.style.background=on?'var(--blu)':'none';b.style.color=on?'#fff':'var(--blu)';});
-  if(!p){box.innerHTML='';return;}
-  if(!am&&!cap){box.innerHTML='<div style="font-size:13px;color:var(--txt3);margin-top:6px">資金還沒設定，請直接打金額</div>';return;}
-  const budget=am||cap*pc/100,left=c.acct==='凱基'?cap:Math.max(0,cap-hnInv());
+  const e=advEsc,f=v=>Math.round(v).toLocaleString(),sh=n=>n>=1000?`${Math.floor(n/1000)} 張${n%1000?` ${n%1000} 股`:''}`:`${n} 股`,r1=v=>+v.toFixed(1);
+  const cap=c.acct==='凱基'?S.water?.kg||0:S.water?.hn||0,p=+c.price,cyc=c.cyc||windCycle(),T=BUY_PLAN[c.sk],z=T&&T[cyc];
+  const tbl=T?`<details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;color:var(--blu)">看 ${e(SK_NAME[c.sk])} 的買進表</summary><table style="width:100%;font-size:12px;margin-top:4px">${['強風循環','循環交界','無風循環'].map(k=>`<tr${k===cyc?' style="font-weight:700;color:var(--txt)"':' style="color:var(--txt2)"'}><td>${k===cyc?'▶ ':''}${k}</td><td style="text-align:right">${buyPlanTxt(T[k])}</td><td style="text-align:right">${T[k]?`上限 ${r1(T[k].n*T[k].p)}%`:''}</td></tr>`).join('')}</table></details>`:'';
+  if(!T||!p){box.innerHTML='';return;}
+  if(!z){box.innerHTML=`<div style="font-size:14px;font-weight:700;color:#e02424;margin-top:6px">現在${e(cyc)}：${e(SK_NAME[c.sk])}照策略不買</div>${tbl}`;return;}
+  if(!cap){box.innerHTML=`<div style="font-size:13px;color:var(--txt3);margin-top:6px">${c.acct}資金還沒設定，算不出股數（按 ⚙ 或水位頁設定）</div>${tbl}`;return;}
+  const lim=z.n*z.p,h=c.hold,hq=h?calcAvg(h.lots).totalQty:0,held=h&&cap?(h.cur||p)*hq/cap*100:0;
+  const done=h?(h.lots||[]).filter(l=>l.type!=='sell').length:0,k=done+1,room=lim-held;
+  const head=`<div style="font-size:13px;color:var(--txt2);margin-top:6px">照策略（${e(SK_NAME[c.sk])}・${e(cyc)}）：${buyPlanTxt(z)}，這檔上限 ${r1(lim)}%${h?`・已買 ${done} 筆，佔 ${r1(held)}%`:''}</div>`;
+  if(k>z.n||room<=0.05){box.innerHTML=head+`<div style="font-size:14px;font-weight:700;color:#c77700;margin-top:4px">這檔已到策略上限，不再加</div>${tbl}`;return;}
+  const pct=Math.min(z.p,room),budget=cap*pct/100,left=c.acct==='凱基'?cap:Math.max(0,cap-hnInv());
   let n=Math.floor(budget/p/1.001425),why='';
-  if(cap&&n>Math.floor(left/p/1.001425)){n=Math.floor(left/p/1.001425);why='（被剩下可用的錢擋住）';}
-  if(n<1){box.innerHTML=`<div style="font-size:14px;margin-top:6px;color:#e02424;font-weight:700">${why?`剩下可用的錢只有 ${f(left)} 元`:`${f(budget)} 元`}，連 1 股都買不到（一股 ${p}）</div>`;return;}
-  const amt=n*p,big=cap&&c.sk[0]==='B'&&amt>cap*0.2;
-  const lv=[[st.lv,`${st.t}${st.def?'（停損還沒選，先用預設）':''}`,1],[x.ma5,'跌破5日線'],[x.ma10,'跌破10日線'],[x.ma20,'跌破月線（20日）'],[x.ma60,'跌破季線'],[p*0.93,'虧損 7%']];
-  const seen=new Set(),rows=lv.filter(([v,t,me])=>{if(!v)return false;const k=t.replace(/（.*$/,'');if(!me&&seen.has(k))return false;seen.add(k);return true;}).map(([v,t,me])=>{
-    if(v>=p)return`<tr><td style="padding:4px 2px">${me?'★ ':''}${e(t)}</td><td style="text-align:right">${v.toFixed(2)}</td><td colspan="2" style="text-align:right;color:var(--txt3)">在買價上面（已經跌破）</td></tr>`;
-    const loss=n*(p-v)+amt*0.00585,lp=cap?loss/cap*100:0,col=!cap?'var(--txt)':lp>2?'#e02424':lp>1?'#c77700':'#1a7f37';
-    return`<tr${me?' style="font-weight:700"':''}><td style="padding:4px 2px">${me?'★ ':''}${e(t)}</td><td style="text-align:right">${v.toFixed(2)}<div style="font-size:11px;color:var(--txt3)">−${((p-v)/p*100).toFixed(1)}%</div></td><td style="text-align:right;color:${col}"><b>${f(loss)}</b></td><td style="text-align:right;color:${col}">${cap?lp.toFixed(1)+'%':''}</td></tr>`;}).join('');
-  box.innerHTML=`<div style="font-size:14px;padding:6px 0;line-height:1.5">買 <b style="font-size:17px;color:var(--txt)">${sh(n)}</b>${why?`<span style="font-size:12px;color:#c77700">${why}</span>`:''}・約花 ${f(amt)}${cap?`（佔資金 ${(amt/cap*100).toFixed(1)}%）`:''}
-      <button onclick="document.getElementById('pc-qty').value=${n};PC.qty=${n};this.textContent='✓ 已填入股數'" style="margin-left:6px;font-size:12px;padding:3px 8px;border:1px solid var(--blu);border-radius:7px;background:none;color:var(--blu);cursor:pointer">用這個股數</button></div>
-    ${big?`<div style="font-size:12px;font-weight:700;color:#c77700">⚠ 佔資金超過 20%（單檔上限）</div>`:''}
-    <div style="font-size:12px;font-weight:700;color:var(--txt2);margin-top:4px">碰到停損大概賠多少（含手續費和稅）</div>
-    <table style="width:100%;font-size:13px;border-collapse:collapse;margin-top:2px"><tr style="font-size:11px;color:var(--txt3)"><td>停損</td><td style="text-align:right">停損價</td><td style="text-align:right">約賠</td><td style="text-align:right">佔資金</td></tr>${rows}</table>
-    <div style="font-size:11px;color:var(--txt3);margin-top:4px">★＝你選的停損。綠＝賠 1% 以內、橘＝1~2%、紅＝超過 2%。跳空開低會賠比表上多。</div>`;
+  if(n>Math.floor(left/p/1.001425)){n=Math.floor(left/p/1.001425);why='（被剩下可用的錢擋住）';}
+  if(n<1&&!why&&pct<z.p){box.innerHTML=head+`<div style="font-size:14px;font-weight:700;color:#c77700;margin-top:4px">這檔快到策略上限（只剩 ${r1(room)}%），不再加</div>${tbl}`;return;}
+  if(n<1){box.innerHTML=head+`<div style="font-size:14px;margin-top:6px;color:#e02424;font-weight:700">${why?`剩下可用的錢只有 ${f(left)} 元`:`這批 ${f(budget)} 元`}，連 1 股都買不到（一股 ${p}）</div>${tbl}`;return;}
+  const amt=n*p,st=pcSizeStop(c);
+  let loss;
+  if(!c.stop)loss='<div style="font-size:13px;color:#c77700;margin-top:6px">先在上面選停損，才會算碰到停損賠多少</div>';
+  else if(!st)loss=`<div style="font-size:13px;color:var(--txt2);margin-top:6px">「${e(String(c.stop).replace(/（.*$/,''))}」沒有固定價位，算不出會賠多少</div>`;
+  else if(st.lv>=p)loss=`<div style="font-size:14px;font-weight:700;color:#e02424;margin-top:6px">買價 ${e(p)} 已經在停損線（${e(st.t)} ${st.lv.toFixed(2)}）下面，照規則這筆不該買</div>`;
+  else{const v=n*(p-st.lv)+amt*0.00585,lp=v/cap*100,col=lp>2?'#e02424':lp>1?'#c77700':'#1a7f37';
+    loss=`<div style="margin-top:6px;padding:8px;border-radius:8px;background:var(--bg2);font-size:14px;line-height:1.6">碰到「${e(st.t)}」（${st.lv.toFixed(2)}，離買價 −${((p-st.lv)/p*100).toFixed(1)}%）<br>約賠 <b style="font-size:18px;color:${col}">${f(v)}</b> 元（佔資金 <b style="color:${col}">${lp.toFixed(1)}%</b>，含手續費和稅）<div style="font-size:11px;color:var(--txt3)">綠＝1% 以內、橘＝1~2%、紅＝超過 2%。跳空開低會賠更多。</div></div>`;}
+  box.innerHTML=head+`<div style="font-size:14px;padding:6px 0 0;line-height:1.5">第 ${k} 筆${z.n>1?`／共 ${z.n} 筆`:''}：資金 ${r1(pct)}% → 買 <b style="font-size:17px;color:var(--txt)">${sh(n)}</b>${why?`<span style="font-size:12px;color:#c77700">${why}</span>`:''}・約花 ${f(amt)}
+      <button onclick="document.getElementById('pc-qty').value=${n};PC.qty=${n};this.textContent='✓ 已填入股數'" style="margin-left:6px;font-size:12px;padding:3px 8px;border:1px solid var(--blu);border-radius:7px;background:none;color:var(--blu);cursor:pointer">用這個股數</button></div>${loss}${tbl}`;
 }
 function pcSizeBox(c){
-  if(c.sk==='S'||!c.price)return'';
-  let v='';try{v=localStorage.getItem('fz_buyAmt')||'';}catch(e){}
+  if(c.sk==='S'||!c.price||!BUY_PLAN[c.sk])return'';
   setTimeout(pcSizeCalc,0);
-  const chip=k=>`<button class="pc-bp" data-v="${k}" onclick="PC.bp=${k};document.getElementById('pc-amt').value='';pcSizeCalc()" style="font-size:14px;padding:6px 12px;border:1px solid var(--blu);border-radius:8px;background:none;color:var(--blu);cursor:pointer;min-height:36px">${k}%</button>`;
   return`<div style="margin-top:10px;padding:10px;border:1px solid var(--bdr2);border-radius:10px;background:var(--bg)">
     <b style="font-size:14px;color:var(--txt)">🧮 這筆要買多少</b>
-    <div style="font-size:12px;color:var(--txt2);margin:6px 0 4px">想用資金的幾 %</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">${[5,10,15,20].map(chip).join('')}</div>
-    <div style="margin-top:6px"><label style="font-size:12px;color:var(--txt2);display:block;margin-bottom:3px">或直接打金額（元，有打就用這個）</label>
-      <input id="pc-amt" inputmode="numeric" value="${advEsc(v)}" oninput="pcSizeCalc()" placeholder="例：100000" style="width:100%;font-size:16px;padding:9px;border-radius:9px;background:var(--bg2);border:1px solid var(--bdr2);color:var(--txt);min-height:44px"></div>
     <div id="pc-size-res"></div></div>`;
 }
 async function pcScore(c){
