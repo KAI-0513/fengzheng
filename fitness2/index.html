@@ -262,7 +262,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-20</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-21</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -1166,7 +1166,9 @@ function bindExercise(log,dayKey,rerender){
     b.onclick=function(){
       var exId=b.getAttribute("data-remove-ex"), ex=exerciseById(log,dayKey,exId);
       var nm=ex?((log.swaps&&log.swaps[exId])||ex.name):exId;
-      if(!confirm("確定刪除「"+nm+"」嗎？只是從這天清單拿掉不佔版面，已打勾的組數仍會保留在完成組數與歷史明細，之後可復原。")) return;
+      if(b.getAttribute("data-armed")!=="1"){ b.setAttribute("data-armed","1");
+        b.textContent="確定刪除「"+nm+"」？再按一次（已打勾組數會保留，可復原）";
+        b.style.color="#fff"; b.style.background="var(--bad,#c0392b)"; return; }
       removeExercise(log,exId); saveData(); rerender(); toast("已刪除 "+nm+"，可復原");
     };
   });
