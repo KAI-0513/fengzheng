@@ -251,11 +251,12 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-12</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-13</div>
   </header>
 
   <nav class="tabs" id="tabs">
     <button data-tab="today" class="on">今日</button>
+    <button data-tab="food">飲食</button>
     <button data-tab="history">紀錄</button>
     <button data-tab="plan">課表</button>
     <button data-tab="settings">設定</button>
@@ -606,15 +607,15 @@ var WEEK_CN=["日","一","二","三","四","五","六"];
 function fmtKey(k){var d=parseKey(k);return (d.getMonth()+1)+"/"+d.getDate()+"（週"+WEEK_CN[d.getDay()]+"）";}
 function mondayOf(dt){var d=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate());
   var diff=(d.getDay()+6)%7; d.setDate(d.getDate()-diff); return d;}
-function weekdayOf(dk){
+function weekdayOf(dk,dt){
   var ov=data.settings.weekOverride;
-  if(ov&&ov.week===dateKey(mondayOf(new Date()))&&ov.map&&ov.map[dk]!=null) return ov.map[dk];
+  if(ov&&ov.week===dateKey(mondayOf(dt||new Date()))&&ov.map&&ov.map[dk]!=null) return ov.map[dk];
   var w=(data.settings.weekdays||{})[dk];
   return (w>=0&&w<=6)?w:DAYS[dk].weekday;
 }
 function scheduledDay(dt){
   var days=activeDays();
-  for(var i=0;i<days.length;i++){ if(weekdayOf(days[i])===dt.getDay()) return days[i]; }
+  for(var i=0;i<days.length;i++){ if(weekdayOf(days[i],dt)===dt.getDay()) return days[i]; }
   return null;
 }
 function nextTraining(dt){
@@ -901,9 +902,7 @@ function renderToday(){
       +'<select id="rest-day-select" style="flex:0 1 220px">'
       +activeDays().map(function(dk){return '<option value="'+dk+'">'+DAYS[dk].name+'</option>';}).join('')
       +'</select><button class="altbtn" id="rest-day-start">開始</button></div></div>';
-    h+=foodHTML();
     document.getElementById("view").innerHTML=h;
-    bindFood();
     var rs=document.getElementById("rest-day-start");
     if(rs) rs.onclick=function(){
       viewDay=document.getElementById("rest-day-select").value; viewDayTouched=true;
@@ -938,10 +937,8 @@ function renderToday(){
   }
   h+='<button class="bigbtn'+(log.done?" done-state":"")+'" id="finish-btn">'
     +(log.done?"✓ 今天已完成打卡（點一下取消）":"完成今天訓練，打卡")+'</button>';
-  h+='<h2 style="margin:20px 2px 0;font-size:19px;font-weight:900">飲食記錄</h2>'+foodHTML();
   document.getElementById("view").innerHTML=h;
   bindToday(log);
-  bindFood();
 }
 function painRow(key,label,val){
   return '<div class="painrow"><div class="pl">'+label+'</div>'
@@ -1094,10 +1091,21 @@ function proteinWeekTableHTML(){
 function renderFood(){
   document.getElementById("view").innerHTML=statsHTML()+foodHTML()+proteinWeekTableHTML()+foodWeekHTML();
   bindFood();
+  bindFoodJump();
+}
+function bindFoodJump(){
+  document.querySelectorAll("[data-food-jump]").forEach(function(row){
+    row.onclick=function(){
+      foodDate=row.getAttribute("data-food-jump");
+      currentTab="food";
+      document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x.getAttribute("data-tab")==="food");});
+      render();
+    };
+  });
 }
 function weekdaySettingsHTML(){
   return '<div class="card"><h2>訓練星期設定</h2><p class="small muted" style="margin:0 0 10px">選各課表排星期幾，今日頁與本週完成會跟著改。提醒排程不會自動改，改了星期要跟助理說一聲。</p>'
-    +'<div class="foodrow" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>第四天 '+DAYS.D.name+'</b><div class="small muted">開啟後本週完成變 x/4；D 是補強，不計入漸進加量總量（60/65/70 組是三天基準）。</div>'
+    +'<div class="foodrow" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>第四天 '+DAYS.D.name+'</b><div class="small muted">開啟後本週完成變 x/4；D 是補強，不計入漸進加量總量（57/61/66 組是三天基準）。</div>'
     +'<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span class="small muted">第四天練</span>'
     +'<select id="d-preset" style="min-height:44px;border-radius:10px;padding:0 10px;font-weight:700;max-width:100%">'
     +[["cardio","心肺日（草皮區）"],["arms","肩臂補強"],["upper","胸背弱點"],["legs","腿臀滑雪"]].map(function(o){
@@ -1498,17 +1506,30 @@ function volumeHTML(){
   if(weeks.length===1) h+='<p class="small muted" style="margin:8px 0 0">目前只有一週有紀錄，累積 3–4 週後就能看出趨勢。</p>';
   return h+'</div>';
 }
+function backfillDayFor(dateK,currentDay){
+  var log=data.logs[dateK];
+  if(log&&log.day&&ALL_DAYS.indexOf(log.day)>=0) return {day:log.day,rest:false,existing:true};
+  var sched=scheduledDay(parseKey(dateK));
+  if(sched) return {day:sched,rest:false,existing:false};
+  return {day:(ALL_DAYS.indexOf(currentDay)>=0?currentDay:"A"),rest:true,existing:false};
+}
 function backfillHTML(){
   var yest=new Date(); yest.setDate(yest.getDate()-1);
-  var d=backfill.date||dateKey(yest);
+  if(!backfill.date){ backfill.date=dateKey(yest); backfill.day=backfillDayFor(backfill.date,backfill.day).day; }
+  var d=backfill.date;
+  var auto=backfillDayFor(d,backfill.day);
+  var hint=auto.existing?("這天已有 "+DAYS[auto.day].name+" 紀錄，會直接編輯。")
+    :auto.rest?"這天原本休息，可自己選課表。"
+    :("這天排 "+DAYS[auto.day].name+"，已自動選好，可自己改。");
   var h='<div class="card"><h2>補訓練紀錄</h2>'
-    +'<p class="small muted" style="margin:0 0 10px">選日期和課表，按「開始補」就能填那天的重量、打勾和打卡。已有紀錄的那天會直接編輯，不會清掉原本打勾。</p>'
+    +'<p class="small muted" style="margin:0 0 10px">選日期就自動跳那天的課表，按「開始補」就能填那天的重量、打勾和打卡。已有紀錄的那天會直接編輯，不會清掉原本打勾。</p>'
     +'<div class="datepick" style="margin:0">'
     +'<input type="date" id="bf-date" value="'+d+'" max="'+todayKey()+'" aria-label="補紀錄日期">'
     +'<select id="bf-day" aria-label="補紀錄課表" style="flex:1;min-width:0;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--ink);font-weight:700;padding:6px 8px">'
     +ALL_DAYS.map(function(dk){return '<option value="'+dk+'"'+(backfill.day===dk?" selected":"")+'>'+DAYS[dk].name+'</option>';}).join('')
     +'</select>'
-    +'<button id="bf-start" style="flex:0 0 92px">開始補</button></div></div>';
+    +'<button id="bf-start" style="flex:0 0 92px">開始補</button></div>'
+    +'<p class="small muted" id="bf-hint" style="margin:8px 2px 0">'+hint+'</p></div>';
   if(backfill.open&&backfill.date){
     var log=data.logs[backfill.date];
     if(log){
@@ -1544,6 +1565,17 @@ function startBackfill(dateK,dayKey){
   return true;
 }
 function bindBackfill(){
+  var dateInp=document.getElementById("bf-date"), daySel=document.getElementById("bf-day");
+  if(dateInp) dateInp.onchange=function(){
+    var v=dateInp.value;
+    if(!v) return;
+    if(v>todayKey()){ toast("請選今天以前的日期"); renderHistory(); return; }
+    backfill.date=v;
+    backfill.day=backfillDayFor(v,backfill.day).day;
+    backfill.open=false;
+    renderHistory();
+  };
+  if(daySel) daySel.onchange=function(){ backfill.day=daySel.value; };
   var start=document.getElementById("bf-start");
   if(start) start.onclick=function(){
     var d=document.getElementById("bf-date").value;
@@ -1566,7 +1598,7 @@ function bindBackfill(){
 }
 function renderHistory(){
   var keys=Object.keys(data.logs).sort().reverse();
-  var h=volumeHTML()+proteinWeekTableHTML()+backfillHTML()+'<div class="card"><h2>訓練歷史</h2>'
+  var h=volumeHTML()+backfillHTML()+'<div class="card"><h2>訓練歷史</h2>'
     +'<p class="small muted" style="margin:0">紀錄往左或右滑才會出現刪除。 本週完成 '+weekDoneCount(mondayOf(new Date()))+' / '+activeDays().length+'，連續全完成 '+streakWeeks()+' 週。</p>';
   if(!keys.length) h+='<div class="empty">還沒有紀錄。去「今日訓練」完成第一練吧。</div>';
   keys.forEach(function(k){
@@ -1604,14 +1636,6 @@ function renderHistory(){
   bindSwipe();
   bindBackfill();
   bindBody();
-  document.querySelectorAll("[data-food-jump]").forEach(function(row){
-    row.onclick=function(){
-      foodDate=row.getAttribute("data-food-jump");
-      currentTab="today";
-      document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x.getAttribute("data-tab")==="today");});
-      render();
-    };
-  });
   document.querySelectorAll("[data-backfill-done]").forEach(function(b){
     b.onclick=function(){ var k=b.getAttribute("data-backfill-done");
       if(data.logs[k]){ data.logs[k].done=!data.logs[k].done; saveData(); renderHistory();
@@ -1909,6 +1933,7 @@ function initTimer(){
 /* ============ 分頁與啟動 ============ */
 function render(){
   if(currentTab==="today") renderToday();
+  else if(currentTab==="food") renderFood();
   else if(currentTab==="history") renderHistory();
   else if(currentTab==="plan") renderPlan();
   else renderSettings();
