@@ -149,6 +149,9 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .swaprow label{font-size:13px;color:var(--muted);font-weight:700;white-space:nowrap}
 .altbtn{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-weight:700;white-space:nowrap}
 .swaprow select{flex:1;min-width:0;width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--ink);font-weight:700;padding:0 10px}
+.setstep-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
+.setstep{display:flex;align-items:center;gap:4px}
+.setstep .sl{font-size:13px;color:var(--muted);font-weight:700;white-space:nowrap}
 .lasttime{font-size:13px;color:var(--muted);margin-top:8px}
 .addex-form{margin-top:12px}
 .addex-form select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--input);color:var(--ink);font-weight:700;padding:6px 10px}
@@ -262,7 +265,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-21</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-22</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -370,7 +373,7 @@ var SWAPS={
  dl4:["單腳站平衡（扶椅）","靠牆靜蹲"],dl5:["坐姿提踵","單腳提踵（扶牆）","腿推機提踵"]};
 var SWAP_INFO={"腹部訓練機": ["坐穩握把手，吐氣用腹肌把肋骨往骨盆捲、像蝦子捲起來，停1秒慢慢回；重量輕、動作慢，記插銷kg。腰提醒：捲腹是脊椎彎曲，你椎間盤稍膨出，寧輕勿重，腰酸就停，不要用手拉硬扯。", "用手臂拉；用髖屈肌代償整個人往下折；回放直接放掉；重量太重腰酸硬撐。"],"啞鈴側平舉": ["用手肘帶動往兩側抬，想像手肘往牆壁推、把水倒出來，抬到肩膀高度就好，肩膀下壓不要聳肩。重量記單邊。", "用身體晃甩；聳肩代償；抬太高超過肩膀。"],"器械三頭伸展機": ["坐穩背貼椅背、手肘靠在靠墊上對齊轉軸，只用前臂把把手往下壓到手臂打直，停1秒夾三頭，慢慢回放。重量記插銷數字。", "手肘離開靠墊用肩膀推；聳肩；用身體壓下去借力；回放直接放掉。"],"啞鈴臥推": ["肩胛後下壓貼椅，啞鈴下放到胸兩側、手肘約45度，想像往中間靠攏推起。重量記單邊。", "啞鈴撞在一起；下放太深拉肩膀；用腰拱借力。"], "器械胸推": ["肩胛後下壓貼椅背，用胸把把手往前推，推到底手肘不鎖死，慢慢回放感覺胸被拉開。", "聳肩往前捲；屁股離椅；放太快用彈的。"], "史密斯臥推": ["先架保護擋，肩胛後下壓、腳踩穩，槓下放到下胸輕觸推起，手肘45–75度。重量記槓片。", "沒架保護擋；用胸彈槓；大拱腰借力。"], "上斜器械胸推": ["椅背貼好、肩胛壓住，用上胸把把手往前上方推，慢慢回放。", "聳肩；腰往後凹；放太快。"], "上斜史密斯臥推": ["椅背30–45度、架保護擋，槓下放到上胸輕觸推起。重量記槓片。", "椅背太陡變肩推；手肘全開；用胸彈。"], "滑輪飛鳥": ["手肘微彎固定，想像抱大樹用胸把手往中間夾，停1秒，核心收好。", "手肘一直彎直變推；用身體甩；手開太後拉肩。"], "啞鈴飛鳥": ["躺椅上肘微彎固定，慢慢往兩側打開到胸有拉伸感，再用胸夾回來。重量輕。", "下放太深拉肩；肘彎太多變臥推；用彈的。"], "伏地挺身": ["身體一直線、肚子夾緊，手肘約45度，下到胸接近地面推起。撐不住膝蓋跪地。", "塌腰翹屁股；只做半程；聳肩。"], "坐姿啞鈴肩推": ["背貼椅背、肚子收緊，啞鈴從耳朵高度往上推，想像推開天花板。重量記單邊。", "腰往後凹借力；聳肩；下放太低。"], "史密斯肩推": ["背貼椅、架保護擋，槓從下巴高度往上推，肚子收緊不拱腰。", "腰凹借力；槓下放太低壓肩；聳肩。"], "滑輪肩推": ["背貼椅或站穩核心收緊，把手往上推到底不鎖肘，慢慢回放。", "用腰晃借力；聳肩；放太快。"], "滑輪側平舉": ["手肘帶動往側邊抬到肩高，想像手肘往牆推，肩膀下壓。", "聳肩；用身體甩；抬太高。"], "器械側平舉": ["背貼椅，手肘帶動往兩側抬到肩高停1秒，慢慢放下。", "聳肩用斜方肌；用彈的；重量太重。"], "繩索過頭三頭伸展": ["背對滑輪、手肘夾頭兩側固定，只伸前臂往前上方推直，停1秒。", "手肘亂晃；腰往後凹；用身體推。"], "啞鈴過頭三頭伸展": ["雙手握一支啞鈴舉過頭，手肘夾緊只彎前臂，伸直停1秒。", "手肘外開；腰凹借力；下放太快。"], "窄握臥推": ["握距約肩寬、架保護擋，槓下放到下胸，手肘貼身體往上推。重量記槓片。", "握太窄壓手腕；手肘外開；沒保護擋。"], "飛輪": ["座椅調到踩到底膝微彎，輕阻力踩到微喘能講話，膝蓋跟腳尖同方向。", "座椅太低壓膝；阻力太重用腰晃；膝內夾。"], "橢圓機": ["腳掌踩穩、扶手輕扶，微喘能講話的速度，膝蓋跟腳尖同方向。", "整個人掛扶手；膝內夾；速度快到喘不過氣。"], "划船機": ["先腿推、再身體後傾、最後手拉到肋骨；回程反順序。背打直不駝。", "彎腰駝背拉；只用手拉；腰往後凹。"], "滑輪下拉": ["肩膀先下壓，手肘往肋骨兩側壓下拉到上胸停1秒，回放手臂打直背拉長。", "身體後倒變划船；聳肩；拉到脖子後。"], "彈力帶引體向上": ["彈力帶套槓踩住或跪住，肩下壓、手肘往肋骨壓，下巴過槓慢慢放下。", "用腳蹬彈上去；聳肩；只拉一半。"], "坐姿滑輪划船": ["坐直胸挺肚子收緊，手肘貼身往後帶到腰側夾肩胛停1秒，回放腰不彎。", "前後搖晃借力；彎腰駝背；聳肩。"], "單臂滑輪划船": ["坐穩另一手扶大腿，手肘往後口袋拉夾肩胛停1秒，回放背拉長腰不扭。", "身體扭轉甩；彎腰；只用手拉。"], "器械划船": ["胸貼靠墊或背貼椅，手肘往後帶夾肩胛停1秒，慢慢回放。", "聳肩；用腰甩；放回直接放掉。"], "單臂啞鈴划船（胸靠斜椅）": ["胸貼斜椅靠墊（護腰），手肘往後口袋帶，夾肩胛停1秒慢慢放下。重量記單邊。", "聳肩；身體扭轉；用甩的。"], "輔助引體向上機": ["輔助調到能做6–10下，肩下壓手肘往肋骨壓，下巴過槓慢慢放下。記輔助重量。", "腳蹬借力；聳肩；只拉一半。"], "滑輪反向飛鳥": ["胸貼靠墊或站穩微前傾核心收，肘微彎往兩側打開夾肩胛，重量輕動作慢。", "用腰甩；聳肩；肘彎太多變划船。"], "蝴蝶機反向": ["胸貼靠墊，手肘微彎往兩側打開，想像肩胛往中間夾，停1秒慢慢回。", "聳肩；用彈的；重量太重。"], "臉拉（Face Pull）": ["滑輪調臉高，繩往額頭兩側拉，手肘高於手，夾肩胛停1秒。", "用腰後仰借力；聳肩；重量太重。"], "滑輪彎舉": ["手肘貼身體固定，只彎前臂往上，頂端停1秒慢慢放到底。", "手肘往前跑；身體晃；放太快。"], "啞鈴彎舉": ["手肘貼身體固定，掌心朝前往上舉停1秒，慢慢放下。重量記單邊。", "用腰甩；手肘後拉；手腕彎掉。"], "槓鈴彎舉": ["站穩肚子收緊，手肘貼身體，只彎前臂往上，慢慢放下。重量記槓片。", "用腰晃借力；手肘往前跑；放太快。"], "繩索錘式彎舉": ["掌心相對握繩，手肘貼身體固定往上舉停1秒慢慢放下。", "身體甩；手肘後拉；聳肩。"], "反握彎舉": ["掌心朝下握槓或啞鈴，手肘固定往上舉，慢慢放下，前臂痠是正常的。", "用腰晃；手腕彎掉；重量太重。"], "高腳杯箱式深蹲": ["啞鈴抱胸，身後放箱，屁股往後坐輕碰箱就站起，膝跟腳尖同向腳跟踩穩。", "膝內夾；腳跟浮起；彎腰駝背；坐下放鬆。"], "哈克深蹲機": ["背貼靠墊腳踩穩，慢慢蹲到大腿約平行，膝跟腳尖同向，用腳跟推起。", "膝內夾；蹲太深屁股捲；膝鎖死。"], "分腿蹲（扶牆）": ["扶牆前後腳站穩，垂直往下蹲前腳跟踩穩膝跟腳尖同向，用前腳臀腿站起。", "前膝內夾；身體前撲；蹲太深膝不適硬撐。"], "腿推機": ["腳跟踩穩踏板膝跟腳尖同向，想像推開地板，回放彎到約90度屁股不離椅。", "膝內夾；屁股捲起；膝鎖死；只用腳尖。"], "箱式深蹲（徒手）": ["屁股往後坐輕碰箱就站起，胸挺肚子收，膝跟腳尖同向腳跟踩穩。", "膝內夾；彎腰；坐下完全放鬆。"], "西班牙深蹲": ["彈力帶套膝後固定，腳往前站，身體往後坐蹲下小腿保持垂直，股四頭出力站起。", "膝內夾；彎腰駝背；帶子太鬆沒支撐。"], "靠牆靜蹲": ["背貼牆腳往前，滑下到大腿45–60度，膝跟腳尖同向腳跟踩穩呼吸保持。", "蹲太深膝痛硬撐；膝內夾；憋氣。"], "單腳腿彎舉機": ["骨盆壓好，一腳用大腿後側勾腳跟往屁股，停1秒慢慢放，弱邊先做。", "翹屁股塌腰；用甩的；放太快。"], "滑盤腿彎舉": ["躺地腳跟踩滑盤，臀橋姿勢慢慢把腳滑直再勾回，骨盆保持抬起。", "腰塌下；用腰代償；滑太快。"], "臀橋": ["躺地屈膝腳跟踩穩，用臀把骨盆推起頂端夾臀停1–2秒，肋骨收好不凹腰。", "用腰凹頂；膝內夾；推太快用彈的。"], "坐姿提踵": ["前腳掌踩穩，慢慢踮到最高停1秒，慢慢放到腳跟低於踏板。", "上下彈跳；範圍太小；身體晃。"], "單腳提踵（扶牆）": ["扶牆前腳掌踩穩，慢慢踮最高停1秒慢慢放，膝微彎固定不彈。", "彈跳借力；範圍太小；膝鎖死。"], "腿推機提踵": ["腳尖踩踏板下緣，慢慢踮到最高停1秒慢慢放，膝微彎不鎖死。", "膝鎖死；用彈的；範圍太小。"], "鳥狗式": ["四足跪姿腰背平，對側手腳慢慢伸直，骨盆不晃，停1秒收回換邊。", "腰塌或拱；身體晃；動作太快。"], "Pallof 抗旋轉推": ["滑輪胸高側站握把在胸前，肚子收緊骨盆朝前，慢慢推直抵抗轉動停1秒收回。", "身體跟著轉；聳肩；腰凹；太重站不穩。"], "手提箱走路": ["單手提重啞鈴像提行李箱，身體站直不歪，慢慢走，換邊。重量記單邊。", "身體往一邊倒；聳肩；走太快。"], "斜坡快走": ["坡度8–12快走到微喘能講話，扶手輕扶不要掛著。", "抓扶手太用力後仰；快到變跑步傷膝。"], "單腳站平衡（扶椅）": ["扶椅背單腳站，支撐膝微彎骨盆水平，眼睛看前方固定點，左右邊都做。", "骨盆一邊掉；支撐膝內夾；憋氣。"], "死蟲式": ["躺著腰貼緊地板，對側手腳慢慢伸出，腰不離地，吐氣伸吸氣回。", "腰浮起拱起；太快；憋氣。"], "側棒式": ["手肘在肩正下方身體一直線，屁股往前推，撐不住膝跪地，弱邊先做。", "屁股下沉後掉；聳肩；憋氣。"], "彈力帶側走": ["帶套膝上半蹲屁股後坐，往側跨步膝跟腳尖同向不內夾，腳踩穩再跨。", "膝內夾；身體搖晃；步太大骨盆晃。"], "臀橋／臀推": ["上背靠椅或躺地，腳跟踩穩用臀推骨盆起，頂端夾臀停1–2秒不凹腰。", "用腰凹頂；膝內夾；用彈的。"], "單腳羅馬尼亞式（徒手）": ["扶牆支撐膝微彎，另一腳後伸身體從髖折疊背打直小幅度，用臀拉回站直。", "彎腰駝背摸地；骨盆翻開；幅度太大。"], "保加利亞分腿蹲": ["後腳背放低椅，前腳站夠遠，垂直蹲下前膝跟腳尖同向，用前腳臀腿站起。", "前膝內夾；站太近；彎腰；後腳蹬地。"], "低階梯離心下踏": ["站低階梯邊，一腳3秒慢慢下點地，支撐膝跟腳尖同向骨盆水平，輕觸站回。", "膝內夾；骨盆掉；直接掉下去；階太高。"], "腿彎舉機": ["骨盆壓好，用大腿後側勾腳跟往屁股停1秒慢慢放，不翹屁股。", "翹屁股塌腰；用甩的；放太快。"], "站姿提踵": ["前腳掌踩穩慢慢踮最高停1秒，慢慢放到腳跟低於踏板，膝微彎不彈。", "彈跳借力；範圍太小；身體晃。"], "側向跨步蹲": ["往側跨大步，跨出腳屁股後坐蹲下膝跟腳尖同向，另一腳打直貼地，推回站直。", "膝內夾；彎腰；跨太小；腳跟浮起。"], "滑輪捲腹": ["跪姿握繩在頭兩側，吐氣用腹肌把肋骨往骨盆捲、像蝦子捲起來，停1秒慢慢回；手只是固定繩子不要拉。重量輕，腰有酸就停。", "用手臂拉繩；用髖屈肌往下折；回放直接放掉；重量太重腰酸硬撐。"]};
 function warmupCount(ex,idx,log){
-  if(ex.cardio||ex.core) return 0;
+  if(ex.cardio) return 0;
   if(log&&log.warmups&&Object.prototype.hasOwnProperty.call(log.warmups,ex.id)){
     var v=log.warmups[ex.id];
     if(typeof v==="number") return Math.max(0,Math.min(4,v));
@@ -599,7 +602,7 @@ function saveData(){
     Object.keys(copy.logs||{}).forEach(function(k){ var log=copy.logs[k];
       var hasDone=log&&log.sets&&Object.keys(log.sets).some(function(id){return (log.sets[id]||[]).some(function(st){return st&&st.done;});});
       var hasPain=log&&log.pain&&(log.pain.back||log.pain.knee||log.pain.note);
-      var hasPrefs=log&&((log.warmups&&Object.keys(log.warmups).length)||(log.modes&&Object.keys(log.modes).length)||(log.swaps&&Object.keys(log.swaps).length)||(Array.isArray(log.customEx)&&log.customEx.length)||(Array.isArray(log.removedEx)&&log.removedEx.length));
+      var hasPrefs=log&&((log.warmups&&Object.keys(log.warmups).length)||(log.modes&&Object.keys(log.modes).length)||(log.swaps&&Object.keys(log.swaps).length)||(Array.isArray(log.customEx)&&log.customEx.length)||(Array.isArray(log.removedEx)&&log.removedEx.length)||(log.setCount&&Object.keys(log.setCount).length));
       if(!log||(!log.done&&!hasDone&&!hasPain&&!hasPrefs)) delete copy.logs[k];
     });
     localStorage.setItem(LS_KEY,JSON.stringify(copy));
@@ -708,6 +711,37 @@ function setsFor(ex){
   if(ph.taper) return Math.max(1,Math.round(ex.sets/2));
   return ex.sets+(ph.bonus[ex.id]||0);
 }
+/* 正式組數可自己調：log.setCount[exId] 覆寫處方（含漸進 bonus），範圍 1–8 */
+function formalSetsFor(ex,log){
+  if(log&&log.setCount&&Object.prototype.hasOwnProperty.call(log.setCount,ex.id)){
+    var v=+log.setCount[ex.id];
+    if(v>0) return Math.max(1,Math.min(8,Math.round(v)));
+  }
+  return setsFor(ex);
+}
+function stepWarmup(log,dayKey,exId,d){
+  if(!log) return null;
+  var idx=-1,ex=null;
+  logExercises(log,dayKey).forEach(function(e,i){ if(e.id===exId){ex=e;idx=i;} });
+  if(!ex) return null;
+  var cur=warmupCount(ex,idx,log), next=Math.max(0,Math.min(4,cur+d));
+  if(next===cur) return null;
+  if(!log.warmups) log.warmups={};
+  log.warmups[exId]=next;
+  ensureSets(log,dayKey);
+  return next;
+}
+function stepFormal(log,dayKey,exId,d){
+  if(!log) return null;
+  var ex=exerciseById(log,dayKey,exId);
+  if(!ex) return null;
+  var cur=formalSetsFor(ex,log), next=Math.max(1,Math.min(8,cur+d));
+  if(next===cur) return null;
+  if(!log.setCount) log.setCount={};
+  log.setCount[exId]=next;
+  ensureSets(log,dayKey);
+  return next;
+}
 /* 自訂加動作 / 刪除動作：只新增 log.customEx、log.removedEx 欄位，舊紀錄相容 */
 var addExOpen=false, customSeq=0;
 function customExList(log){ return (log&&Array.isArray(log.customEx))?log.customEx.filter(function(e){return e&&e.id&&e.name;}):[]; }
@@ -778,7 +812,7 @@ function addExerciseHTML(log,dayKey){
       +exerciseNameCatalog().map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join('')
       +'</select><label class="flabel" style="margin-top:10px">或自己打名稱</label>'
       +'<input class="finput" data-add-ex-name type="text" placeholder="例如：腿推機" aria-label="自訂動作名稱">'
-      +'<p class="small muted" style="margin:8px 0 0">同名動作可以重複加，會另外記一份（例如再做一次腿推）。預設 3 組 × 10–12，熱身用卡片上的 −／＋ 調。</p>'
+      +'<p class="small muted" style="margin:8px 0 0">同名動作可以重複加，會另外記一份（例如再做一次腿推）。預設 3 組 × 10–12，熱身與正式組用卡片上的 −／＋ 調。</p>'
       +'<button class="bigbtn" data-add-ex-confirm="1" style="margin:12px 0 0">加入清單</button></div>';
   }
   if(removed.length){
@@ -829,7 +863,7 @@ function ensureSets(log,dayKey){
     while(cur>want&&arr[0]&&!arr[0].done){ arr.splice(0,1); cur--; }
     if(cur>want) want=cur;
     while(cur<want){ arr.unshift({w:"",r:"",done:false,warmup:true}); cur++; }
-    var total=setsFor(ex)+want;
+    var total=formalSetsFor(ex,log)+want;
     while(arr.length<total) arr.push({w:"",r:"",done:false});
     arr.forEach(function(st,i){ st.warmup=i<want; });
   });
@@ -897,7 +931,7 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
   var swapName=(editable&&log&&log.swaps&&log.swaps[ex.id])?log.swaps[ex.id]:"";
   var h='<div class="card ex"><div class="ex-head"><div class="ex-no num">'+(displayNo!=null?displayNo:idx+1)+'</div>'
     +'<div class="ex-title">'+titleSwapHTML('data-swap',ex.id,ex.name,swapName,(editable&&log)?SWAPS[ex.id]:null)
-    +'<div class="ex-meta"><b>'+setsFor(ex)+' 組 × '+esc(ex.reps)+'</b>'
+    +'<div class="ex-meta"><b>'+formalSetsFor(ex,log)+' 組 × '+esc(ex.reps)+'</b>'
     +(ex.rest?'　休息約 '+ex.rest+' 秒':'')+'</div></div></div>'
     +'<div class="cue"><b>發力提示</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][0]:ex.cue)+'</div>'
     +'<details class="more"><summary>常見錯誤</summary><div class="mistake"><b>注意</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][1]:ex.mistake)+'</div></details>';
@@ -906,10 +940,16 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
     var md=modeOf(ex,log);
     h+='<div class="swaprow"><label>練法</label><select data-mode="'+ex.id+'">'
       +'<option value="together"'+(md==="together"?' selected':'')+'>一起練（記總重）</option>'
-      +'<option value="separate"'+(md==="separate"?' selected':'')+'>分開練（記單邊）</option></select>'
-      +'<span class="stepper" style="gap:4px"><span class="small muted">熱身</span>'
-      +'<button data-warmup-step="'+ex.id+'" data-d="-1" aria-label="減少熱身組數">−</button>'
-      +'<button data-warmup-step="'+ex.id+'" data-d="1" aria-label="增加熱身組數">＋</button></span></div>';
+      +'<option value="separate"'+(md==="separate"?' selected':'')+'>分開練（記單邊）</option></select></div>';
+  }
+  if(editable&&log){
+    h+='<div class="setstep-row">'
+      +(ex.cardio?'':'<span class="stepper setstep"><span class="sl">熱身</span>'
+        +'<button data-warmup-step="'+ex.id+'" data-d="-1" aria-label="減少熱身組數">−</button>'
+        +'<button data-warmup-step="'+ex.id+'" data-d="1" aria-label="增加熱身組數">＋</button></span>')
+      +'<span class="stepper setstep"><span class="sl">正式</span>'
+      +'<button data-formal-step="'+ex.id+'" data-d="-1" aria-label="減少正式組數">−</button>'
+      +'<button data-formal-step="'+ex.id+'" data-d="1" aria-label="增加正式組數">＋</button></span></div>';
   }
   if(editable&&log){
     var last=ex.custom?lastPerformanceByName(ex.name,currentEditDate||todayKey()):lastPerformance(ex.id,currentEditDate||todayKey());
@@ -922,7 +962,7 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
     var prToday=best>0&&(log.sets[ex.id]||[]).some(function(st){return st&&st.done&&!st.warmup&&+st.w>0&&(ex.id==="b1"?+st.w<best:+st.w>best);});
     if(prToday) h+='<div class="notice" style="background:var(--good-soft,#e6f4ea)">🏆 破紀錄！今天重量超過之前最佳 '+best+'kg</div>';
     h+='<div class="sets">';
-    var showSets=setsFor(ex)+warmupCount(ex,idx,log);
+    var showSets=formalSetsFor(ex,log)+warmupCount(ex,idx,log);
     (log.sets[ex.id]||[]).forEach(function(st,i){ if(st&&(st.done||st.w||st.r||st.wL||st.rL||st.wR||st.rR)) showSets=Math.max(showSets,i+1); });
     for(var i=0;i<showSets;i++){
       var s=(log.sets[ex.id]||[])[i]||{w:"",r:"",done:false};
@@ -1115,13 +1155,14 @@ function bindExercise(log,dayKey,rerender){
       log.modes[sel.getAttribute("data-mode")]=sel.value; saveData(); rerender(); };
   });
   document.querySelectorAll("button[data-warmup-step]").forEach(function(b){
-    b.onclick=function(){ if(!log.warmups)log.warmups={};
-      var exId=b.getAttribute("data-warmup-step"), idx=-1, ex=null;
-      logExercises(log,dayKey).forEach(function(e,i){ if(e.id===exId){ex=e;idx=i;} });
-      var cur=warmupCount(ex,idx,log), next=Math.max(0,Math.min(4,cur+(+b.getAttribute("data-d"))));
-      if(next===cur) return;
-      log.warmups[exId]=next;
-      ensureSets(log,dayKey); saveData(); rerender(); };
+    b.onclick=function(){
+      if(stepWarmup(log,dayKey,b.getAttribute("data-warmup-step"),+b.getAttribute("data-d"))==null) return;
+      saveData(); rerender(); };
+  });
+  document.querySelectorAll("button[data-formal-step]").forEach(function(b){
+    b.onclick=function(){
+      if(stepFormal(log,dayKey,b.getAttribute("data-formal-step"),+b.getAttribute("data-d"))==null) return;
+      saveData(); rerender(); };
   });
   document.querySelectorAll("input[data-ex]").forEach(function(inp){
     inp.oninput=function(){
