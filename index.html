@@ -2062,6 +2062,46 @@ function pcStopBox(c){
     <select onchange="PC.stop=this.value;pcRender()" style="width:100%;font-size:16px;padding:9px;border-radius:9px;background:var(--bg);border:1px solid ${c.stop?'var(--bdr2)':'#c77700'};color:var(--txt);min-height:44px">
       <option value="">請選一個</option>${o.map(t=>`<option ${c.stop===t?'selected':''}>${e(t)}</option>`).join('')}</select></div>`;
 }
+// 算股數：這筆最多賠多少 ÷（買價 − 停損價 ＋ 手續費稅）＝ 可買股數；再用剩下可用的錢、單檔上限擋
+function pcSizeStop(c){
+  const m=String(c.stop||'').match(/（([\d.]+)/);
+  if(m&&+m[1])return{lv:+m[1],t:String(c.stop).replace(/（.*$/,''),def:false};
+  const d=focusStop({stop:'',lots:[],buy:c.price,strat:SK_NAME[c.sk]},c.x);
+  return{lv:d.lv,t:d.t,def:true};
+}
+function pcSizeCalc(){
+  const c=PC,box=document.getElementById('pc-size-res');if(!c||!box)return;
+  const e=advEsc,f=v=>Math.round(v).toLocaleString(),sh=n=>n>=1000?`${Math.floor(n/1000)} 張${n%1000?` ${n%1000} 股`:''}`:`${n} 股`;
+  const cap=c.acct==='凱基'?S.water?.kg||0:S.water?.hn||0,st=pcSizeStop(c),p=+c.price;
+  const inEl=document.getElementById('pc-risk'),risk=parseFloat(String(inEl?.value||'').replace(/,/g,''))||0;
+  try{localStorage.setItem('fz_risk',inEl?.value||'');}catch(err){}
+  if(!st.lv||!p){box.innerHTML='<div style="font-size:13px;color:var(--txt3)">抓不到停損價，算不出來</div>';return;}
+  if(st.lv>=p){box.innerHTML=`<div style="font-size:14px;font-weight:700;color:#e02424">買價 ${e(p)} 已經在停損線（${e(st.t)} ${st.lv.toFixed(2)}）下面，照規則這筆不該買</div>`;return;}
+  const per=p-st.lv+p*0.00585,pct=(p-st.lv)/p*100;   // 0.00585＝買賣手續費各 0.1425%＋證交稅 0.3%
+  const left=c.acct==='凱基'?cap:Math.max(0,cap-hnInv()),lim=SK_NAME[c.sk]&&c.sk[0]==='B'&&cap?cap*0.2:Infinity;
+  const row=(lab,r)=>{let n=Math.floor(r/per),why='';
+    const byLeft=Math.floor(left/p/1.001425),byLim=Math.floor(lim/p);
+    if(cap&&n>byLeft){n=byLeft;why='（被剩下可用的錢擋住）';}
+    if(n>byLim){n=byLim;why='（被單檔上限 20% 擋住）';}
+    if(n<1)return`<div style="font-size:14px;padding:4px 0;color:var(--txt2)">${lab}：<b style="color:#e02424">連 1 股都不夠</b>，每股碰停損就賠 ${f(per)}</div>`;
+    const amt=n*p,big=cap&&amt>cap*0.2;
+    return`<div style="font-size:14px;padding:5px 0;line-height:1.5;border-top:1px dashed var(--bdr)">${lab}：<b style="font-size:17px;color:var(--txt)">${sh(n)}</b>${why?`<span style="font-size:12px;color:#c77700">${why}</span>`:''}${big?`<div style="font-size:12px;font-weight:700;color:#c77700">⚠ 這筆佔資金 ${(amt/cap*100).toFixed(0)}%，超過 20%：一檔出事（跳空跌破停損）會賠比上面更多</div>`:''}
+      <div style="font-size:12px;color:var(--txt2)">約花 ${f(amt)}${cap?`（佔資金 ${(amt/cap*100).toFixed(1)}%）`:''}・碰停損約賠 <b style="color:#e02424">${f(n*per)}</b>
+      <button onclick="document.getElementById('pc-qty').value=${n};PC.qty=${n};this.textContent='✓ 已填入股數'" style="margin-left:6px;font-size:12px;padding:3px 8px;border:1px solid var(--blu);border-radius:7px;background:none;color:var(--blu);cursor:pointer">用這個股數</button></div></div>`;};
+  box.innerHTML=(pct<3?`<div style="font-size:13px;font-weight:700;color:#c77700;margin-top:6px">⚠ 停損線離買價只有 ${pct.toFixed(1)}%，算出來的股數會很多；跳空一下就超過，股數寧可少買</div>`:'')+`<div style="font-size:12px;color:var(--txt2);margin:6px 0 2px">停損價 <b style="color:var(--txt)">${st.lv.toFixed(2)}</b>（${e(st.t)}${st.def?'，停損還沒選，先用這個人格的預設':''}）・離買價 ${pct.toFixed(1)}%・每股碰停損約賠 ${f(per)}（含手續費和稅）</div>`
+    +(risk?row(`最多賠 ${f(risk)}`,risk):cap?row(`最多賠資金 1%（${f(cap*0.01)}）`,cap*0.01)+row(`最多賠資金 2%（${f(cap*0.02)}）`,cap*0.02):'<div style="font-size:13px;color:var(--txt3)">填上面「這筆最多賠多少」才算得出來</div>')
+    +`<div style="font-size:11px;color:var(--txt3);margin-top:4px">先決定賠多少，再決定買多少。碰到停損就照這個金額認賠，不凹。</div>`;
+}
+function pcSizeBox(c){
+  if(c.sk==='S'||!c.price)return'';
+  let v='';try{v=localStorage.getItem('fz_risk')||'';}catch(e){}
+  setTimeout(pcSizeCalc,0);
+  return`<div style="margin-top:10px;padding:10px;border:1px solid var(--bdr2);border-radius:10px;background:var(--bg)">
+    <b style="font-size:14px;color:var(--txt)">🧮 這筆要買多少</b>
+    <div style="margin-top:6px"><label style="font-size:12px;color:var(--txt2);display:block;margin-bottom:3px">這筆最多賠多少（元，留空＝看資金 1%、2%）</label>
+      <input id="pc-risk" inputmode="numeric" value="${advEsc(v)}" oninput="pcSizeCalc()" placeholder="例：7000" style="width:100%;font-size:16px;padding:9px;border-radius:9px;background:var(--bg2);border:1px solid var(--bdr2);color:var(--txt);min-height:44px"></div>
+    <div id="pc-size-res"></div></div>`;
+}
 async function pcScore(c){
   const {sk,x,price,qty,acct,code,name,hold,cyc,w}=c,G=[],D=sk[0]==='D',W=sk[0]==='W',B=sk[0]==='B',stock=sk==='S';
   const grp=t=>{const a=[];G.push({t,a});return(max,got,n,why)=>a.push({max,got:typeof got==='function'?got:got==null?null:got===true?max:got===false?0:got,n,why:why||''});};
@@ -2152,6 +2192,7 @@ function pcRender(){
     </div>
     <div style="padding:4px 14px 12px;background:var(--bg2)">
       ${pcStopBox(c)}
+      ${pcSizeBox(c)}
       ${red.length?`<div style="font-size:12px;font-weight:700;color:#e02424;margin-top:10px">紅線</div>${red.map(i=>minusRow(i,'停')).join('')}`:''}
       ${c.G.map(g=>{const a=g.a.filter(z=>val(z)!=null);return`<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--blu);margin-top:10px;border-top:1px solid var(--bdr);padding-top:8px"><span>${g.t}</span><span>${a.reduce((s,z)=>s+val(z),0)} / ${a.reduce((s,z)=>s+z.max,0)}</span></div>${g.a.map(row).join('')}`;}).join('')}
       ${warn.length?`<div style="font-size:12px;font-weight:700;color:#e02424;margin-top:10px;border-top:1px solid var(--bdr);padding-top:8px">扣分</div>${warn.map(i=>minusRow(i,'−1')).join('')}`:''}
