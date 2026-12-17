@@ -246,7 +246,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-8</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-9</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -391,25 +391,21 @@ var DAYS = {
     {id:"b2",name:"胸靠划船機",sets:3,reps:"10–12",rest:90,
      cue:"胸貼好靠墊（腰完全不用出力，這台最適合你）。想像手肘往後口袋的方向帶，不要用手拉；拉到底停 1 秒，感覺肩胛骨往中間夾。放回時慢慢放，讓背被拉長。",
      mistake:"聳肩；用腰甩（胸離開靠墊）；拉太快、放回直接放掉。"},
-    {id:"b3",wLabel:"單邊kg",name:"單臂滑輪划船",sets:2,reps:"每邊 10–12",rest:90,
+    {id:"b3",wLabel:"單邊kg",name:"單臂滑輪划船",sets:3,reps:"每邊 10–12",rest:90,
      cue:"坐穩、胸挺、肚子收緊，另一隻手扶大腿或把手。手肘貼著身體往後帶到腰側，想像手肘往後口袋的方向拉，肩胛夾緊停 1 秒。回放時手臂伸直、背被拉長，但腰不要跟著彎或扭轉借力。兩邊各做完算一組。",
      mistake:"身體扭轉甩重量；彎腰駝背放回（你的腰要注意）；聳肩；只用手拉、手肘沒往後帶。",
      link:null},
-    {id:"b4",name:"直臂下壓",sets:2,reps:"12–15",rest:60,
+    {id:"b4",name:"直臂下壓",sets:3,reps:"12–15",rest:60,
      cue:"手臂微彎固定角度，想像用腋下把槓往大腿方向壓，感覺背的兩側（闊背）在出力。身體微前傾就好，核心收好不要塌腰。",
      mistake:"手肘彎太多變三頭下壓；用身體下壓借力；重量太重聳肩。",
      link:null},
-    {id:"b5",name:"蝴蝶機反向（反向飛鳥）",sets:2,reps:"12–15",rest:60,
+    {id:"b5",name:"蝴蝶機反向（反向飛鳥）",sets:3,reps:"12–15",rest:60,
      cue:"胸貼靠墊（腰完全不用出力），手肘微彎往兩側打開，想像肩胛骨往中間夾，停 1 秒，感覺後肩和上背出力。慢慢回放，重量輕、動作慢。",
      mistake:"用腰甩；聳肩；手肘彎太多變划船。"},
-    {id:"b6",wLabel:"單邊kg",name:"上斜啞鈴彎舉",sets:2,reps:"10–12",rest:60,
-     cue:"椅背 45 度，手臂自然垂在身體後方，二頭被拉長。手肘固定不動，只彎前臂往上舉，頂端停 1 秒，慢慢放到底。",
-     mistake:"手肘往前跑；身體晃；放太快、沒拉長就接下一組。",
-     link:null},
-    {id:"b7",wLabel:"單邊kg",name:"錘式彎舉",sets:2,reps:"10–12",rest:60,
+    {id:"b7",wLabel:"單邊kg",name:"錘式彎舉",sets:3,reps:"10–12",rest:60,
      cue:"掌心相對像拿錘子，手肘貼身體兩側固定。往上舉到肩膀前停一下，慢慢放下。站穩、肚子收緊，不要用腰晃。",
      mistake:"用身體甩；手肘往後拉；重量太重手腕彎掉。"},
-    {id:"b8",wLabel:"插銷kg",name:"器械二頭彎舉",sets:2,reps:"10–12",rest:60,
+    {id:"b8",wLabel:"插銷kg",name:"器械二頭彎舉",sets:3,reps:"10–12",rest:60,
      cue:"坐穩、上臂靠在斜靠墊上、腋下靠好、手肘對齊轉軸。只彎前臂把把手往上帶，頂端停 1 秒夾二頭，慢慢放到底手臂接近打直。重量記插銷數字。",
      mistake:"手肘離開靠墊用肩膀拉；身體後仰借力；放太快直接掉下去；手腕彎掉。"}
   ]},
@@ -417,11 +413,11 @@ var DAYS = {
     {id:"c1",name:"腿推機",sets:3,reps:"10–12",rest:120,
      cue:"腳跟踩穩踏板，膝蓋跟腳尖同方向。推的時候想像把地板推開；回放慢慢彎，彎到大腿約 90 度就好，腰和屁股不要離開椅背（離開代表放太深、腰在代償）。",
      mistake:"膝蓋往內夾；屁股捲起來離開椅背；推到底膝蓋鎖死；只用腳尖推。"},
-    {id:"c2",name:"高腳杯箱式深蹲",sets:2,reps:"8–10",rest:90,
+    {id:"c2",name:"高腳杯箱式深蹲",sets:3,reps:"8–10",rest:90,
      cue:"啞鈴抱胸前，身後放箱子或椅子。屁股往後坐、輕碰箱子就站起來，不要整個人坐下去放鬆。膝蓋跟腳尖同方向，腳跟踩穩，胸挺、肚子收緊。",
      mistake:"膝蓋往內夾（左膝要特別注意）；腳跟浮起來；彎腰駝背；坐下去完全放鬆再站。",
      link:null},
-    {id:"c3",name:"腿伸展機",sets:2,reps:"12–15",rest:60,
+    {id:"c3",name:"腿伸展機",sets:3,reps:"12–15",rest:60,
      cue:"輕重量、慢速是原則（左膝傷過）。背貼椅背、雙手抓扶手把屁股壓住。用 2 秒慢慢踢直、頂端停 1 秒夾緊大腿前側，再用 2 秒慢慢放下。左膝如果怪怪的就減重或縮小範圍，不要硬撐；痛超過 3 天就換西班牙深蹲。",
      mistake:"用甩的踢上去；屁股離開椅子；放下直接放掉沒控制。",
      link:null},
@@ -432,11 +428,11 @@ var DAYS = {
      cue:"前腳掌踩穩，慢慢踮到最高停 1 秒，慢慢放到腳跟低於踏板感覺小腿被拉長。膝蓋微彎固定，不要彈。",
      mistake:"上下彈跳借力；範圍太小；身體前後晃。",
      link:null},
-    {id:"c6",name:"死蟲式",sets:2,reps:"每邊 6–8 下",rest:45,core:true,
+    {id:"c6",name:"死蟲式",sets:3,reps:"每邊 6–8 下",rest:45,core:true,
      cue:"躺著腰貼緊地板（這是重點）。對側手腳慢慢伸出去，腰不能離開地板；一離開就代表伸太遠，縮小範圍。吐氣時伸、吸氣回來。",
      mistake:"腰浮起來拱起；動作太快；憋氣。",
      link:null},
-    {id:"c7",name:"側棒式",sets:2,reps:"每邊 20–30 秒",rest:45,core:true,
+    {id:"c7",name:"側棒式",sets:3,reps:"每邊 20–30 秒",rest:45,core:true,
      cue:"手肘在肩膀正下方，身體成一直線，屁股往前推不要往後掉。撐不住就膝蓋跪地做，姿勢對比撐久重要。",
      mistake:"屁股下沉或往後掉；聳肩；憋氣。",
      link:null},
@@ -574,14 +570,14 @@ function todayLog(create){
   }
   return data.logs[k]||null;
 }
-/* 漸進加量：回歸期53組→58→63，滑雪前減量（依量-增肌劑量反應與遞減報酬，逐週加組） */
+/* 漸進加量：回歸期60組→65→70，滑雪前減量（依量-增肌劑量反應與遞減報酬，逐週加組） */
 function volumePhase(key){
   key=key||todayKey();
-  if(key<"2026-12-28") return {n:1,label:"第1–2週 回歸期",total:53,rir:"每組留 3–4 下",bonus:{}};
-  if(key<"2027-01-11") return {n:2,label:"第3–4週 加量期",total:58,rir:"每組留 2–3 下",bonus:{a3:1,a5:1,b4:1,c4:1,c5:1}};
-  if(key<"2027-01-18") return {n:3,label:"第5週 進階期",total:63,rir:"每組留 1–2 下",bonus:{a3:1,a5:1,b4:1,c4:1,c5:1,a1:1,b2:1,c1:1,a6:1,b8:1}};
+  if(key<"2026-12-28") return {n:1,label:"第1–2週 回歸期",total:60,rir:"每組留 3–4 下",bonus:{}};
+  if(key<"2027-01-11") return {n:2,label:"第3–4週 加量期",total:65,rir:"每組留 2–3 下",bonus:{a3:1,a5:1,b4:1,c4:1,c5:1}};
+  if(key<"2027-01-18") return {n:3,label:"第5週 進階期",total:70,rir:"每組留 1–2 下",bonus:{a3:1,a5:1,b4:1,c4:1,c5:1,a1:1,b2:1,c1:1,a6:1,b8:1}};
   if(key<="2027-01-26") return {n:4,label:"滑雪前減量週",total:0,rir:"輕量，留 4 下以上",bonus:{},taper:true};
-  return {n:3,label:"滑雪後恢復進階期",total:63,rir:"每組留 1–2 下",bonus:{a3:1,a5:1,b4:1,c4:1,c5:1,a1:1,b2:1,c1:1,a6:1,b8:1}};
+  return {n:3,label:"滑雪後恢復進階期",total:70,rir:"每組留 1–2 下",bonus:{a3:1,a5:1,b4:1,c4:1,c5:1,a1:1,b2:1,c1:1,a6:1,b8:1}};
 }
 function setsFor(ex){
   if(ex.cardio) return ex.sets;
@@ -1025,8 +1021,8 @@ function renderPlan(){
     +'<p class="small" style="margin:0">'+DAY_ORDER.map(function(dk){return '週'+WEEK_CN[weekdayOf(dk)]+' '+DAYS[dk].name;}).join('・')+'，不趕時間。'
     +'熱身：飛輪或快走 5 分鐘＋輕重量暖身組。次數先做到上限，再加重。蛋白質每天約 120 克，肌酸照常吃，乳清練完或早餐喝一杯。</p>'
     +'<div class="notice">漸進加量計畫・目前：<b>'+ph.label+'</b>'+(ph.total?'（全週 '+ph.total+' 正式組）':'（組數減半）')+'，'+ph.rir+'。<br>'
-    +'第1–2週 53組（12/14–12/27）→ 第3–4週 58組（12/28–1/10，蝴蝶機/側平舉/直臂下壓/腿彎舉/提踵各+1）'
-    +'→ 第5週 63組（1/11–1/17，臥推/胸靠划船/腿推/三頭下壓/器械彎舉再各+1）→ 1/18–1/26 滑雪減量。<br>'
+    +'第1–2週 60組（12/14–12/27）→ 第3–4週 65組（12/28–1/10，蝴蝶機/側平舉/直臂下壓/腿彎舉/提踵各+1）'
+    +'→ 第5週 70組（1/11–1/17，臥推/胸靠划船/腿推/三頭下壓/器械彎舉再各+1）→ 1/18–1/26 滑雪減量。<br>'
     +'痠痛超過3天、重量連續兩週退步、腰膝痛超過3天，任一出現就不加量，先跟助理說。</div>'
     +'<p class="small muted" style="margin:8px 0 0">第四天（之後再加）：肩膀＋手臂補強＋心肺輕量，不衝重量。等三練穩定、腰膝都沒反應再說。</p></div>'
     +safetyHTML();
