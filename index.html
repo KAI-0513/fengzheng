@@ -325,6 +325,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
         <div id="wind-dash-foot" style="font-size:11px;color:var(--txt3);margin-top:6px"></div>
       </div>
       <details class="fold" data-fold="macd" ontoggle="foldSave(this)"><summary>大盤 MACD（櫃買／加權）<span id="ix-sum"></span></summary><div id="ix-box"><div style="font-size:12px;color:var(--txt3)">載入中…</div></div></details>
+      <details class="fold" data-fold="sect" ontoggle="foldSave(this);if(this.open)renderSect()"><summary>族群資金流向<span id="sect-sum"></span></summary><div id="sect-box"><div style="font-size:12px;color:var(--txt3)">打開才會讀取</div></div></details>
       <details class="fold" data-fold="cnt" ontoggle="foldSave(this);renderCounts()"><summary>策略檔數（近20天）</summary><div id="cnt-box"></div></details>
       <div class="alert" id="wind-advice-box" style="display:none"></div>
     </div>
@@ -830,7 +831,8 @@ function setWindView(v){
 function renderWindStat(){
   const el=document.getElementById('wind-stat-content');
   if(!el)return;
-  if(!S.windLog||!S.windLog.length){
+  const WL=windLogNow();
+  if(!WL.length){
     el.innerHTML='<div class="empty" style="padding:12px">按「從試算表同步」載入風度記錄</div>';return;
   }
   const WINDS=WIND_ORDER;
@@ -844,7 +846,7 @@ function renderWindStat(){
 
   // 分組，同組取最後一筆
   const groups={};
-  S.windLog.forEach(l=>{groups[getKey(l.date)]=l.wind;});
+  WL.forEach(l=>{groups[getKey(l.date)]=l.wind;});
   const keys=Object.keys(groups).sort();
   // 日=全部（可左滑），月=近30天，季=近90天
   const show=windView==='d'?keys:windView==='m'?keys.slice(-30):keys.slice(-90);
@@ -852,7 +854,7 @@ function renderWindStat(){
   // 連續天數：以最新一筆的風度為基準，往前數相同風度的筆數
   const todayD=new Date();
   const todayISO=`${todayD.getFullYear()}/${String(todayD.getMonth()+1).padStart(2,'0')}/${String(todayD.getDate()).padStart(2,'0')}`;
-  const sLog=(S.windLog||[])
+  const sLog=WL
     .filter(l=>l&&l.date&&l.date<=todayISO)
     .sort((a,b)=>a.date.localeCompare(b.date));
   // 用最新一筆的風度（不是badge的風度）
@@ -865,8 +867,8 @@ function renderWindStat(){
 
   // 各風度佔比
   const cnt={};WIND_ORDER.forEach(w=>cnt[w]=0);
-  S.windLog.forEach(l=>{if(cnt[l.wind]!==undefined)cnt[l.wind]++;});
-  const total=S.windLog.length;
+  WL.forEach(l=>{if(cnt[l.wind]!==undefined)cnt[l.wind]++;});
+  const total=WL.length;
 
   let html=`<div class="streak-card" style="margin-bottom:10px">
     <div class="streak-dot" style="background:${DC[cur]}"></div>
@@ -1209,7 +1211,7 @@ function wdGauge(lo,lt){
 function wdHistory(){
   const k=WD.idx,all=wdRows(k),rows=all.slice(-WD.range);
   // 點色只用 APP（試算表）的風度；APP 只有一個風度，櫃買和加權都標同一個，沒有資料的日子是灰點
-  const sheet=new Map((S.windLog||[]).filter(l=>!l.auto).map(l=>[l.date,l.wind]));
+  const sheet=new Map(windLogNow().map(l=>[l.date,l.wind]));
   const windOf=r=>sheet.get(r.date)||'';
   const pills=(arr,cur,fn)=>arr.map(([v,t])=>`<button class="wd-pill${cur===v?' on':''}" onclick="${fn}(${typeof v==='string'?`'${v}'`:v})">${t}</button>`).join('');
   let html=`<div style="display:flex;justify-content:center;gap:4px;margin:4px 0">${pills([['otc','櫃買'],['tse','加權']],k,'setWindDashIdx')}</div>
@@ -1492,13 +1494,13 @@ function windCycle(){
   // 和儀表板、APP 同一套：櫃買收盤離月線 ±2%。指數還沒載入才用近10天風度估
   const ro=WD.series&&wdRows('otc').at(-1);if(ro&&ro.ma20){const c=wdCycle(ro);try{if(localStorage.getItem('fz_cyc')!==c)localStorage.setItem('fz_cyc',c);}catch(e){}return c;}
   try{const c=localStorage.getItem('fz_cyc');if(c)return c;}catch(e){}
-  const L=(S.windLog||[]).slice(-10);if(!L.length)return'循環交界';
+  const L=windLogNow().slice(-10);if(!L.length)return'循環交界';
   const up=L.filter(l=>l.wind==='強風'||l.wind==='亂流').length;
   return up>=7?'強風循環':up<=3?'無風循環':'循環交界';
 }
 // 無風循環後第一次出現強風（課程第七章：主角色回歸）
 function firstGaleAfterDown(){
-  const L=(S.windLog||[]);
+  const L=windLogNow();
   if(S.wind&&S.wind!=='強風')return false;   // 今天（含盤中暫定）不是強風，就不算「強風回歸」
   const last=L.at(-1);if(!last||last.wind!=='強風')return false;
   const R=WD.series?wdRows('otc').filter(r=>r.ma20):[],dk=t=>String(t).replace(/\//g,'-');
@@ -1857,7 +1859,7 @@ function renderOverview(){
     const tag=esc(p.name);   // 首頁不寫帳戶（手機會拉太長），要時再加回
     (v==='該出場'?g.sell:v==='注意'?g.warn:v==='可以試試'?g.buy:g.hold).push(tag);
   });
-  const cyc=windCycle(),w=S.wind||'—',last=(S.windLog||[]).at(-1);
+  const cyc=windCycle(),w=S.wind||'—';
   const cycC=cyc==='強風循環'?'var(--sf)':cyc==='無風循環'?'var(--nw)':'var(--amb)';
   const wc=k=>(WCFG[k]&&WCFG[k].cls)||'';
   const cb=CAND_V.filter(c=>c.v==='可以試試').map(c=>`${esc(c.name)}<span style="opacity:.6">・候選</span>`),cr=CAND_V.filter(c=>c.v==='休息').length,cw=CAND_V.length-cb.length-cr;
@@ -2447,7 +2449,7 @@ async function autoWind(){
     const latest=noteWindToday();
     // 試算表今天還沒更新（16:37 前）：用中繼依櫃買算出的今天風度當「暫定」，不寫進紀錄，收盤後以試算表為準
     const _td=twToday().replace(/-/g,'/'),_ot=WD.series&&(WD.series.otc||[]).at(-1);
-    if(lastSheet<_td&&_ot&&_ot.date===_td&&WCFG[_ot.wind]){setWind(_ot.wind,true);msgs.push(`今天暫定 ${_ot.wind}（試算表還沒更新）`);}
+    if(lastSheet<_td&&_ot&&_ot.date===_td&&WCFG[_ot.wind]){S.windToday={date:_td,wind:_ot.wind};setWind(_ot.wind,true);msgs.push(`今天暫定 ${_ot.wind}（試算表還沒更新）`);}
     else if(latest)setWind(latest.wind,true);
     if(candData){try{renderCandidates();}catch(e){}}   // 風度變了，候選頁照新風度重判
     save();
@@ -4065,7 +4067,7 @@ function renderNotes(){
   const el=document.getElementById('notes-history');
   // 建立 windLog 快查表
   const windByDate={};
-  (S.windLog||[]).forEach(l=>{if(l&&l.date)windByDate[l.date]=l.wind;});
+  windLogNow().forEach(l=>{if(l&&l.date)windByDate[l.date]=l.wind;});
   // 更新日期跳轉下拉（列出所有有筆記的日期）
   const jumpSel=document.getElementById('notes-date-jump');
   if(jumpSel){
@@ -4180,6 +4182,109 @@ function ixMatch(ix){
 function foldSave(d){try{localStorage.setItem('fz_fold_'+d.dataset.fold,d.open?'1':'0');}catch(e){}}
 document.querySelectorAll('details[data-fold]').forEach(d=>{try{if(localStorage.getItem('fz_fold_'+d.dataset.fold)==='1')d.open=true;}catch(e){}});
 let IX_BUSY=false;
+// 證交所「各類指數日成交量值」（上市全部，收盤後才有）：收盤確認用；過去的日子（含假日＝null）存在 localStorage fz_sect，不重抓
+const SECT_SKIP=/^(電子|化學生技醫療|未含.*)$/;
+async function sectDay(ymd){
+  let c={};try{c=JSON.parse(localStorage.getItem('fz_sect')||'{}');}catch(e){}
+  if(ymd in c)return{v:c[ymd],net:false};
+  const j=await(await fetch(`https://www.twse.com.tw/rwd/zh/afterTrading/BFIAMU?date=${ymd}&response=json`,{cache:'no-store'})).json();
+  let v=null;
+  if(j.stat==='OK'&&j.data&&j.data.length){v={};j.data.forEach(r=>{const k=String(r[0]).trim().replace(/類指數$/,'');if(!SECT_SKIP.test(k))v[k]=+String(r[2]).replace(/,/g,'')||0;});}
+  else if(!/沒有符合/.test(j.stat||''))throw new Error(j.stat||'讀取失敗');
+  if(v||ymd<twToday().replace(/-/g,'')){c[ymd]=v;const ks=Object.keys(c).sort();while(ks.length>40)delete c[ks.shift()];try{localStorage.setItem('fz_sect',JSON.stringify(c));}catch(e){}}
+  return{v,net:true};
+}
+// ── 族群資金流向（上市＋上櫃，盤中）──
+// 盤中：現有中繼的 Yahoo spark（一次 20 檔，Yahoo 約慢 20 分）抓成交值大的股票，量×價＝成交金額，加總成各族群佔比
+// 基準：同一批股票前 5 個交易日的佔比（上市＝證交所每日行情，上櫃＝FinMind），抓過的日子存 localStorage 不重抓
+// 族群＝FinMind 產業別（一週更新一次）。收盤後另用證交所 BFIAMU（上市全部）確認
+const SECT_OTC='3105,6274,3081,1815,5274,8299,6223,3491,3324,3529,6488,4979,3374,8358,3293,3260,6147,7717,8069,3163,5475,6187,6510,6199,3264,2221,6690,5314,5347,5289,7714,5536,6182,6148,6811,6140,6925,7856,8099,3564,3147,6221,6150,6173,7767,5351,4991,3363,5483,3131,6538,6697,6290,6245,8234,7734,3693,3498,1785,3441'.split(',');   // 上櫃成交值前 60（12/10–12/16 平均，約佔上櫃 85%）
+const SECT_NL=120;   // 上市取最近一天成交值前 120 檔（約佔上市 9 成）
+const sectLS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}};
+const sectYmd=d=>d.toISOString().slice(0,10).replace(/-/g,'');
+async function sectPool(list,n,fn){const out=[];let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<list.length){const k=i++;out[k]=await fn(list[k]);}}));return out;}
+async function sectInd(){   // 股票 → 族群
+  const c=sectLS('fz_sectI');if(c&&c.v===2&&Date.now()-c.t<7*864e5)return c.m;
+  const j=await(await fetch('https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo',{signal:AbortSignal.timeout(30000)})).json();
+  const nm=k=>{k=String(k||'').replace(/類$/,'').replace(/([^工])業$/,'$1');return{'化學生技醫療':'生技醫療','創新版股票':'創新板','創新板股票':'創新板','電腦及週邊設備':'電腦週邊','觀光餐旅':'觀光','觀光事業':'觀光','金融保險':'金融','農業科技':'農業科技'}[k]||k;};
+  const gen=k=>/^(電子工業|其他|)$/.test(k)?0:k==='其他電子'?1:2,m={},md={};   // 細分類＞其他電子＞電子工業／其他
+  (j.data||[]).forEach(r=>{const id=r.stock_id;if(!/^[1-9]\d{3}$/.test(id))return;const k=nm(r.industry_category);if(k==='存託憑證')return;
+    const old=m[id];if(!old||gen(k)>gen(old)||(gen(old)===gen(k)&&String(r.date)>md[id])){m[id]=k;md[id]=String(r.date);}});
+  if(!Object.keys(m).length)throw new Error('族群對照表讀不到');
+  sectLS('fz_sectI',{v:2,t:Date.now(),m});return m;
+}
+async function sectListed(ymd){   // 上市某天各股成交金額（只存前 300 檔）；假日＝null
+  const c=sectLS('fz_sectL')||{};if(ymd in c)return c[ymd];
+  const j=await(await fetch(`https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=${ymd}&type=ALLBUT0999&response=json`,{cache:'no-store'})).json();
+  let v=null;const t=(j.tables||[]).find(t=>t&&t.fields&&t.fields[0]==='證券代號'&&t.fields.includes('成交金額'));
+  if(j.stat==='OK'&&t&&t.data&&t.data.length){const ix=t.fields.indexOf('成交金額');
+    v=Object.fromEntries(t.data.filter(r=>/^[1-9]\d{3}$/.test(r[0])).map(r=>[r[0],+String(r[ix]).replace(/,/g,'')||0]).sort((x,y)=>y[1]-x[1]).slice(0,300));}
+  else if(!/沒有符合/.test(j.stat||'')&&j.stat!=='OK')throw new Error(j.stat||'證交所讀取失敗');
+  if(v||ymd<twToday().replace(/-/g,'')){c[ymd]=v;const ks=Object.keys(c).sort();while(ks.length>12)delete c[ks.shift()];sectLS('fz_sectL',c);}
+  return v;
+}
+async function sectOtc(need){   // 上櫃 60 檔前幾天成交金額（FinMind 一檔一次，一天最多重抓一輪）
+  let c=sectLS('fz_sectO')||{t:0,d:{}};
+  if(need.every(y=>c.d[y])||Date.now()-c.t<3*3600e3&&c.d[need[0]])return c.d;
+  const st=new Date(Date.now()-16*864e5).toISOString().slice(0,10),d={};
+  await sectPool(SECT_OTC,6,async code=>{try{const j=await(await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${code}&start_date=${st}`,{signal:AbortSignal.timeout(15000)})).json();
+    (j.data||[]).forEach(r=>{const y=String(r.date).replace(/-/g,'');(d[y]=d[y]||{})[code]=+r.Trading_money||0;});}catch(e){}});
+  if(Object.keys(d).length){c={t:Date.now(),d};sectLS('fz_sectO',c);}
+  return c.d;
+}
+async function sectLive(codes){   // Yahoo 即時累計成交金額
+  const sy=codes.map(([c,ex])=>c+(ex==='O'?'.TWO':'.TW')),ch=[];for(let i=0;i<sy.length;i+=20)ch.push(sy.slice(i,i+20));
+  const amt={};let t=0;
+  await sectPool(ch,4,async g=>{try{const d=await apiRaw({a:'yahoo',u:'https://query1.finance.yahoo.com/v7/finance/spark?symbols='+g.join(',')+'&range=1d&interval=1d'});
+    ((d.spark&&d.spark.result)||[]).forEach(r=>{const m=r.response&&r.response[0]&&r.response[0].meta;if(!m)return;const v=(+m.regularMarketVolume||0)*(+m.regularMarketPrice||0);
+      if(v>0){amt[String(r.symbol).split('.')[0]]=v;t=Math.max(t,+m.regularMarketTime||0);}});}catch(e){}});
+  return{amt,t};
+}
+let _sectT=0;
+async function renderSect(){
+  const box=document.getElementById('sect-box'),sum=document.getElementById('sect-sum');if(!box||window._sectBusy)return;window._sectBusy=1;clearTimeout(_sectT);
+  try{
+    if(!box.dataset.ok)box.innerHTML='<div style="font-size:12px;color:var(--txt3)">讀取中…（第一次要抓前 5 天資料，約 20 秒）</div>';
+    const ind=await sectInd();
+    // 前幾個交易日（上市）
+    const days=[],d=new Date(twToday()+'T12:00:00Z');
+    for(let i=0;i<25&&days.length<7;i++){const dow=d.getUTCDay();if(dow>0&&dow<6){const y=sectYmd(d),v=await sectListed(y);if(v)days.push([y,v]);}d.setUTCDate(d.getUTCDate()-1);}
+    if(days.length<3)throw new Error('證交所資料不夠');
+    const top=Object.entries(days[0][1]).sort((x,y)=>y[1]-x[1]).slice(0,SECT_NL).map(x=>x[0]);
+    const codes=top.map(c=>[c,'L']).concat(SECT_OTC.map(c=>[c,'O']));
+    const live=await sectLive(codes);
+    if(Object.keys(live.amt).length<codes.length*0.6)throw new Error('即時報價只拿到 '+Object.keys(live.amt).length+' 檔，中繼可能忙，稍後再試');
+    const lt=new Date(live.t*1000+8*3600e3),D=lt.toISOString().slice(0,10).replace(/-/g,''),hm=lt.toISOString().slice(11,16);
+    const base=days.filter(x=>x[0]<D).slice(0,5),O=await sectOtc(base.map(x=>x[0]));
+    const shareOf=get=>{const v={};let t=0;codes.forEach(([c,ex])=>{const a=get(c,ex)||0,k=ind[c]||'其他';v[k]=(v[k]||0)+a;t+=a;});const o={};for(const k in v)o[k]=t?v[k]/t*100:0;return{o,v,t};};
+    const now=shareOf(c=>live.amt[c]),P=base.map(([y,v])=>shareOf((c,ex)=>ex==='L'?v[c]:(O[y]||{})[c]).o);
+    const otcDays=base.filter(([y])=>O[y]&&Object.keys(O[y]).length>30).length;
+    const rows=Object.keys(now.o).filter(k=>k!=='其他').map(k=>{const a=P.reduce((s,p)=>s+(p[k]||0),0)/P.length;return{k,s:now.o[k],a,dv:now.o[k]-a,amt:now.v[k]/1e8};}).sort((x,y)=>y.dv-x.dv);
+    const inn=rows.filter(r=>r.dv>=0.3).slice(0,6),out=rows.filter(r=>r.dv<=-0.3).slice(-6).reverse(),hot=rows.slice().sort((x,y)=>y.s-x.s).slice(0,5),mx=Math.max(...rows.map(r=>Math.abs(r.dv)),0.1);
+    const isToday=D===twToday().replace(/-/g,''),intra=isToday&&hm<'13:30',md=D.slice(4,6)+'/'+D.slice(6),e=advEsc;
+    const when=intra?`<b style="color:#c77700">盤中 ${hm}</b>`:`${isToday?'今天':md} 收盤`;
+    const line=(r,col)=>`<div style="display:grid;grid-template-columns:88px 1fr 52px;gap:6px;align-items:center;font-size:13px;padding:3px 0">
+      <span style="color:var(--txt);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(r.k)}</span>
+      <span style="display:flex;flex-direction:column;gap:2px"><span style="height:8px;border-radius:4px;background:${col};width:${Math.max(4,Math.abs(r.dv)/mx*100)}%"></span>
+        <span style="font-size:11px;color:var(--txt3)">佔 ${r.s.toFixed(1)}%（前均 ${r.a.toFixed(1)}%）・${Math.round(r.amt).toLocaleString()} 億</span></span>
+      <b style="text-align:right;color:${col}">${r.dv>0?'+':''}${r.dv.toFixed(1)}</b></div>`;
+    let conf='';
+    if(isToday&&!intra){try{const t0=await sectDay(D);if(t0.v){const prev=[];for(const [y] of base){const r=await sectDay(y);if(r.v)prev.push(r.v);}
+      const sh=v=>{const t=Object.values(v).reduce((a,b)=>a+b,0),o={};for(const k in v)o[k]=v[k]/t*100;return o;},L=sh(t0.v),PP=prev.map(sh);
+      const cr=Object.keys(L).map(k=>({k,dv:L[k]-PP.reduce((s,p)=>s+(p[k]||0),0)/(PP.length||1)})).sort((x,y)=>y.dv-x.dv).slice(0,3).filter(r=>r.dv>0);
+      conf=`<div style="font-size:12px;color:var(--txt2);margin-top:6px">✅ 證交所收盤確認（上市全部）：${cr.map(r=>`${e(r.k)} +${r.dv.toFixed(1)}`).join('、')||'沒有明顯流入'}</div>`;}}catch(err){}}
+    box.dataset.ok=1;
+    box.innerHTML=`<div style="font-size:12px;color:var(--txt2);margin-bottom:6px">${when}：各族群成交金額佔比，和前 ${base.length} 天平均比（＋＝錢流進來，單位：百分點）</div>
+      <div style="font-size:12px;color:var(--txt2);margin-bottom:6px">💰 錢最多：${hot.map(r=>`${e(r.k)} ${r.s.toFixed(0)}%`).join('、')}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 18px">
+        <div><div style="font-size:12px;font-weight:700;color:#e02424;margin-bottom:2px">🔺 資金流入</div>${inn.map(r=>line(r,'#e02424')).join('')||'<div style="font-size:12px;color:var(--txt3)">沒有明顯流入</div>'}</div>
+        <div><div style="font-size:12px;font-weight:700;color:#0e9f6e;margin-bottom:2px">🔻 資金流出</div>${out.map(r=>line(r,'#0e9f6e')).join('')||'<div style="font-size:12px;color:var(--txt3)">沒有明顯流出</div>'}</div></div>${conf}
+      <div style="font-size:11px;color:var(--txt3);margin-top:6px">上市成交值前 ${top.length} 檔＋上櫃前 ${SECT_OTC.length} 檔（約佔成交 9 成），盤中資料來自 Yahoo（約慢 20 分）${otcDays<base.length?`；上櫃前幾天資料只有 ${otcDays} 天`:''}。<a href="javascript:void 0" onclick="renderSect()" style="color:var(--txt2)">重新整理</a><br>族群只是參考，選股還是照營收創高、成值前 6。</div>`;
+    if(sum)sum.innerHTML=inn.length?`<span style="font-weight:400;font-size:12px;color:#e02424;margin-left:6px">${intra?'盤中':''}流入 ${e(inn[0].k)}</span>`:'';
+    if(marketOpen()&&box.closest('details')?.open)_sectT=setTimeout(renderSect,5*60e3);   // 盤中打開著就每 5 分鐘更新
+  }catch(err){box.innerHTML=`<div style="font-size:12px;color:var(--txt3)">族群資料讀取失敗（${advEsc(err.message)}），<a href="javascript:void 0" onclick="renderSect()" style="color:var(--txt2)">重試</a></div>`;}
+  finally{window._sectBusy=0;}
+}
 async function renderIndexMacd(){
   if(IX_BUSY)return;IX_BUSY=true;
   const box=document.getElementById('ix-box'),pill=document.getElementById('ix-pill');
@@ -4271,8 +4376,15 @@ function noteWindToday(){
   const now=new Date();
   const today=`${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')}`;
   let best=null;
-  (S.windLog||[]).forEach(l=>{const d=l&&!l.auto&&nd(l.date);if(d&&d<=today&&l.wind&&(!best||d>best.date))best={date:d,wind:l.wind};});
+  windLogNow().forEach(l=>{const d=l&&!l.auto&&nd(l.date);if(d&&d<=today&&l.wind&&(!best||d>best.date))best={date:d,wind:l.wind};});
   return best?{...best,isToday:best.date===today}:null;
+}
+// 全站共用的風度紀錄＝試算表紀錄＋今天盤中暫定（試算表 16:37 才更新，之前用中繼的今天櫃買風度）
+function windLogNow(){
+  const L=(S.windLog||[]).filter(l=>l&&!l.auto),t=S.windToday,now=new Date();
+  const today=`${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')}`;
+  if(t&&t.date===today&&t.wind&&!L.some(l=>l.date===today))return L.concat([{date:today,wind:t.wind}]).sort((a,b)=>a.date.localeCompare(b.date));
+  return L;
 }
 function renderNoteWind(){
   const el=document.getElementById('note-wind-display');
