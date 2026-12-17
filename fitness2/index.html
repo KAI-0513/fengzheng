@@ -90,7 +90,13 @@ nav.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)
 .ex-no{flex:none;width:34px;height:34px;border-radius:10px;background:var(--accent-soft);
   color:var(--accent);font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center}
 .ex-title{flex:1;min-width:0}
-.ex-title h3{line-height:1.3}
+.ex-title h3{line-height:1.3;display:flex;align-items:center;gap:2px;min-width:0}
+select.titleswap{flex:1 1 auto;min-width:0;max-width:100%;appearance:none;-webkit-appearance:none;
+  background:transparent;border:none;border-radius:8px;padding:4px 0;margin:-4px 0;
+  font:inherit;font-weight:900;color:inherit;cursor:pointer;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+select.titleswap:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.titleswap-arrow{flex:none;color:var(--accent);font-size:13px;font-weight:900;pointer-events:none}
 .ex-meta{color:var(--muted);font-size:13.5px;font-weight:700;margin-top:1px}
 .ex-meta b{color:var(--accent)}
 .cue{margin-top:10px;background:var(--accent-soft);border-radius:12px;padding:10px 12px;font-size:14.5px}
@@ -251,7 +257,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-14</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-15</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -759,22 +765,25 @@ function suggestNext(ex,last){
   if(ex.id==="b1") return "上次全做到上限，建議輔助重量降到 "+Math.max(0,w-2.5)+"kg";
   return "上次全做到上限，建議加重到 "+(w+2.5)+"kg";
 }
+function titleSwapHTML(attr,id,origName,swapName,list){
+  if(!list||!list.length)
+    return '<h3>'+esc(swapName||origName)+(swapName?'（替代）':'')+'</h3>';
+  var opts=list.slice();
+  if(swapName&&opts.indexOf(swapName)<0) opts.push(swapName);
+  return '<h3><select class="titleswap" '+attr+'="'+id+'" aria-label="換動作">'
+    +'<option value=""'+(!swapName?' selected':'')+'>'+esc(origName)+'</option>'
+    +opts.map(function(n){return '<option value="'+esc(n)+'"'+(swapName===n?' selected':'')+'>'+esc(n)+'（替代）</option>';}).join('')
+    +'</select><span class="titleswap-arrow" aria-hidden="true">▾</span></h3>';
+}
 function exerciseHTML(ex,idx,log,editable){
   var swapName=(editable&&log&&log.swaps&&log.swaps[ex.id])?log.swaps[ex.id]:"";
   var h='<div class="card ex"><div class="ex-head"><div class="ex-no num">'+(idx+1)+'</div>'
-    +'<div class="ex-title"><h3>'+esc(swapName||ex.name)+(swapName?'（替代）':'')+'</h3>'
-    +'<div class="ex-meta"><b>'+(warmupCount(ex,idx,log)?'熱身 '+warmupCount(ex,idx,log)+' 組＋正式 ':'')+setsFor(ex)+' 組 × '+esc(ex.reps)+'</b>'
+    +'<div class="ex-title">'+titleSwapHTML('data-swap',ex.id,ex.name,swapName,(editable&&log)?SWAPS[ex.id]:null)
+    +'<div class="ex-meta"><b>'+setsFor(ex)+' 組 × '+esc(ex.reps)+'</b>'
     +(ex.rest?'　休息約 '+ex.rest+' 秒':'')+'</div></div></div>'
     +'<div class="cue"><b>發力提示</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][0]:ex.cue)+'</div>'
     +'<details class="more"><summary>常見錯誤</summary><div class="mistake"><b>注意</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][1]:ex.mistake)+'</div></details>';
   h+=videoLinkHTML(ex.id,swapName,ex.name);
-  if(editable&&log&&SWAPS[ex.id]){
-    h+='<div class="swaprow"><label>換動作</label><select data-swap="'+ex.id+'">'
-      +'<option value=""'+(!swapName?' selected':'')+'>'+esc(ex.name)+'（原動作）</option>'
-      +SWAPS[ex.id].map(function(n){return '<option value="'+esc(n)+'"'+(swapName===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')
-      +'</select></div>';
-    if(swapName) h+='<div class="notice">已換成替代動作，組數次數照舊，發力提示與常見錯誤已換成這個動作的說明。</div>';
-  }
   if(editable&&log&&!ex.cardio&&!ex.core){
     var md=modeOf(ex,log);
     h+='<div class="swaprow"><label>練法</label><select data-mode="'+ex.id+'">'
@@ -782,7 +791,6 @@ function exerciseHTML(ex,idx,log,editable){
       +'<option value="separate"'+(md==="separate"?' selected':'')+'>分開練（記單邊）</option></select>'
       +'<span class="stepper" style="gap:4px"><span class="small muted">熱身</span>'
       +'<button data-warmup-step="'+ex.id+'" data-d="-1" aria-label="減少熱身組數">−</button>'
-      +'<span class="num">'+warmupCount(ex,idx,log)+' 組</span>'
       +'<button data-warmup-step="'+ex.id+'" data-d="1" aria-label="增加熱身組數">＋</button></span></div>';
   }
   if(editable&&log){
@@ -1328,19 +1336,12 @@ function skiExerciseHTML(item,idx,log,dateK){
   var ex=SKI_EX[item[0]], sets=item[1], presc=item[2];
   var swapName=(log.swaps&&log.swaps[item[0]])?log.swaps[item[0]]:"";
   var h='<div class="card ex"><div class="ex-head"><div class="ex-no num">'+(idx+1)+'</div>'
-    +'<div class="ex-title"><h3>'+esc(swapName||ex.name)+(swapName?'（替代）':'')+'</h3>'
+    +'<div class="ex-title">'+titleSwapHTML('data-ski-swap',item[0],ex.name,swapName,SKI_SWAPS[item[0]])
     +'<div class="ex-meta"><b>'+sets+' 組 × '+esc(presc)+'</b>'
     +(ex.rest?'　休息約 '+ex.rest+' 秒':'')+'</div></div></div>'
     +'<div class="cue"><b>姿勢與發力</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][0]:ex.cue)+'</div>'
     +'<details class="more"><summary>常見錯誤</summary><div class="mistake"><b>注意</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][1]:ex.mistake)+'</div></details>'
     +videoLinkHTML(item[0],swapName,ex.name);
-  if(SKI_SWAPS[item[0]]){
-    h+='<div class="swaprow"><label>換動作</label><select data-ski-swap="'+item[0]+'">'
-      +'<option value=""'+(!swapName?' selected':'')+'>'+esc(ex.name)+'（原動作）</option>'
-      +SKI_SWAPS[item[0]].map(function(n){return '<option value="'+esc(n)+'"'+(swapName===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')
-      +'</select></div>';
-    if(swapName) h+='<div class="notice">已換成替代動作，組數次數照舊，說明已換成這個動作的。</div>';
-  }
   var last=skiLastPerformance(item[0],dateK);
   if(last) h+='<div class="lasttime">上次 '+fmtKey(last.date)+'：<b>'
     +last.sets.map(function(s){return (s.w?s.w+(ex.wLabel||""):"")+(s.w&&s.r?"×":"")+(s.r?s.r+(ex.rLabel||""):"");}).join("、")+'</b></div>';
