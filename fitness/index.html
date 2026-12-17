@@ -251,7 +251,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-11</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-12</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -445,10 +445,6 @@ var DAYS = {
     {id:"c4",name:"腿彎舉機",sets:3,reps:"10–12",rest:60,
      cue:"肚子收緊、骨盆壓好不要翹屁股。用大腿後側把腳跟往屁股方向勾，頂端停 1 秒，慢慢放回。感覺後腿出力，不是腰。",
      mistake:"翹屁股塌腰用腰代償；用甩的；放回太快。"},
-    {id:"c5",name:"站姿提踵",sets:3,reps:"12–15",rest:60,
-     cue:"前腳掌踩穩，慢慢踮到最高停 1 秒，慢慢放到腳跟低於踏板感覺小腿被拉長。膝蓋微彎固定，不要彈。",
-     mistake:"上下彈跳借力；範圍太小；身體前後晃。",
-     link:null},
     {id:"c6",name:"死蟲式",sets:3,reps:"每邊 6–8 下",rest:45,core:true,
      cue:"躺著腰貼緊地板（這是重點）。對側手腳慢慢伸出去，腰不能離開地板；一離開就代表伸太遠，縮小範圍。吐氣時伸、吸氣回來。",
      mistake:"腰浮起來拱起；動作太快；憋氣。",
@@ -685,14 +681,14 @@ function todayLog(create){
   }
   return data.logs[k]||null;
 }
-/* 漸進加量：回歸期60組→65→70，滑雪前減量（依量-增肌劑量反應與遞減報酬，逐週加組） */
+/* 漸進加量：回歸期57組→61→66，滑雪前減量（依量-增肌劑量反應與遞減報酬，逐週加組） */
 function volumePhase(key){
   key=key||todayKey();
-  if(key<"2026-12-28") return {n:1,label:"第1–2週 回歸期",total:60,rir:"每組留 3–4 下",bonus:{}};
-  if(key<"2027-01-11") return {n:2,label:"第3–4週 加量期",total:65,rir:"每組留 2–3 下",bonus:{a3:1,a5:1,b4:1,c4:1,c5:1}};
-  if(key<"2027-01-18") return {n:3,label:"第5週 進階期",total:70,rir:"每組留 1–2 下",bonus:{a3:1,a5:1,b4:1,c4:1,c5:1,a1:1,b2:1,c1:1,a6:1,b8:1}};
+  if(key<"2026-12-28") return {n:1,label:"第1–2週 回歸期",total:57,rir:"每組留 3–4 下",bonus:{}};
+  if(key<"2027-01-11") return {n:2,label:"第3–4週 加量期",total:61,rir:"每組留 2–3 下",bonus:{a3:1,a5:1,b4:1,c4:1}};
+  if(key<"2027-01-18") return {n:3,label:"第5週 進階期",total:66,rir:"每組留 1–2 下",bonus:{a3:1,a5:1,b4:1,c4:1,a1:1,b2:1,c1:1,a6:1,b8:1}};
   if(key<="2027-01-26") return {n:4,label:"滑雪前減量週",total:0,rir:"輕量，留 4 下以上",bonus:{},taper:true};
-  return {n:3,label:"滑雪後恢復進階期",total:70,rir:"每組留 1–2 下",bonus:{a3:1,a5:1,b4:1,c4:1,c5:1,a1:1,b2:1,c1:1,a6:1,b8:1}};
+  return {n:3,label:"滑雪後恢復進階期",total:66,rir:"每組留 1–2 下",bonus:{a3:1,a5:1,b4:1,c4:1,a1:1,b2:1,c1:1,a6:1,b8:1}};
 }
 function setsFor(ex){
   if(ex.cardio) return ex.sets;
@@ -1167,8 +1163,8 @@ function renderPlan(){
     +'這裡只是看課表，不會改到任何紀錄；今天要練的在「今日」頁。'
     +'熱身：飛輪或快走 5 分鐘＋輕重量暖身組。次數先做到上限，再加重。蛋白質每天約 120 克。</p>'
     +'<div class="notice">漸進加量計畫・目前：<b>'+ph.label+'</b>'+(ph.total?'（三天全週 '+ph.total+' 正式組）':'（組數減半）')+'，'+ph.rir+'。<br>'
-    +'第1–2週 60組（12/14–12/27）→ 第3–4週 65組（12/28–1/10，蝴蝶機/側平舉/直臂下壓/腿彎舉/提踵各+1）'
-    +'→ 第5週 70組（1/11–1/17，臥推/胸靠划船/腿推/三頭下壓/器械彎舉再各+1）→ 1/18–1/26 滑雪減量。<br>'
+    +'第1–2週 57組（12/14–12/27）→ 第3–4週 61組（12/28–1/10，蝴蝶機/側平舉/直臂下壓/腿彎舉各+1）'
+    +'→ 第5週 66組（1/11–1/17，臥推/胸靠划船/腿推/三頭下壓/器械彎舉再各+1）→ 1/18–1/26 滑雪減量。<br>'
     +(data.settings.fourDay?DAYS.D.name+'是補強日，不計入上面的漸進總量。<br>':'')
     +'痠痛超過3天、重量連續兩週退步、腰膝痛超過3天，任一出現就不加量，先跟助理說。</div></div>'
     +weekdaySettingsHTML()
