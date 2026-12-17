@@ -245,7 +245,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-4</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-5</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -485,7 +485,8 @@ function saveData(){
     Object.keys(copy.logs||{}).forEach(function(k){ var log=copy.logs[k];
       var hasDone=log&&log.sets&&Object.keys(log.sets).some(function(id){return (log.sets[id]||[]).some(function(st){return st&&st.done;});});
       var hasPain=log&&log.pain&&(log.pain.back||log.pain.knee||log.pain.note);
-      if(!log||(!log.done&&!hasDone&&!hasPain)) delete copy.logs[k];
+      var hasPrefs=log&&((log.warmups&&Object.keys(log.warmups).length)||(log.modes&&Object.keys(log.modes).length)||(log.swaps&&Object.keys(log.swaps).length));
+      if(!log||(!log.done&&!hasDone&&!hasPain&&!hasPrefs)) delete copy.logs[k];
     });
     localStorage.setItem(LS_KEY,JSON.stringify(copy));
   }catch(e){ toast("儲存失敗，瀏覽器空間可能不足"); }
