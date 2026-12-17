@@ -128,6 +128,7 @@ details.more[open] summary::after{content:"▴"}
   font-size:19px;font-weight:900;color:var(--muted)}
 .donebtn.on{background:var(--good);border-color:var(--good);color:#fff}
 .setrow.finished input{opacity:.55}
+.field input::placeholder{color:var(--muted);opacity:.5;font-weight:500}
 .setrow.sep{grid-template-columns:46px 1fr 46px;gap:6px}
 .setrow.sep .sn{font-size:13px}
 .sepfields{display:flex;gap:4px;min-width:0}
@@ -245,7 +246,7 @@ main{padding-bottom:110px}
   <header>
     <div style="display:flex;justify-content:space-between;align-items:center"><div class="date-line" id="date-line"></div><button id="refresh-btn" aria-label="重新整理" style="min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:20px;font-weight:900">↻</button></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-7</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/17-8</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -688,6 +689,17 @@ function exerciseHTML(ex,idx,log,editable){
     log.sets[ex.id].forEach(function(st,i){ if(st&&(st.done||st.w||st.r||st.wL||st.rL||st.wR||st.rR)) showSets=Math.max(showSets,i+1); });
     for(var i=0;i<showSets;i++){
       var s=log.sets[ex.id][i]||{w:"",r:"",done:false};
+      var phW="—",phR="—",phWL="—",phRL="—",phWR="—",phRR="—";
+      if(last&&!s.done){
+        var wc2=warmupCount(ex,idx,log);
+        if(i<wc2){ var base2=+last.sets[0].w||0;
+          if(base2) phW=Math.round(base2*(ex.id==="b1"?(i===0?1.3:1.15):(i===0?0.5:0.7))*2)/2;
+          phR=10; phWL=phW; phWR=phW; phRL=10; phRR=10;
+        }else{ var src2=last.sets[Math.min(i-wc2,last.sets.length-1)];
+          if(src2){ phW=src2.w||"—"; phR=src2.r||"—";
+            phWL=src2.wL!=null?src2.wL:phW; phRL=src2.rL!=null?src2.rL:phR;
+            phWR=src2.wR!=null?src2.wR:"—"; phRR=src2.rR!=null?src2.rR:"—"; } }
+      }
       var isWarm=i<warmupCount(ex,idx,log);
       var wLabel=ex.cardio?"分鐘":(ex.core?"":(modeOf(ex,log)==="separate"?"單邊kg":(ex.id==="a1"?"槓片kg":(ex.id==="b1"?"輔助kg":(ex.wLabel&&ex.wLabel!=="單邊kg"?ex.wLabel:"總重kg")))));
       var rLabel=ex.cardio?"":(ex.core?"秒/下":"下");
@@ -695,14 +707,14 @@ function exerciseHTML(ex,idx,log,editable){
         +'<div class="sn">'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組")+'</div>'
         +(modeOf(ex,log)==="separate"&&!ex.cardio&&!ex.core
           ?'<div class="sepfields">'
-           +'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" value="'+esc(s.wL!=null?s.wL:s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wL" aria-label="左重量"><label>左</label></div>'
-           +'<div class="field reps"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" value="'+esc(s.rL!=null?s.rL:s.r)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="rL" aria-label="左下數"><label>下</label></div>'
-           +'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" value="'+esc(s.wR!=null?s.wR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wR" aria-label="右重量"><label>右</label></div>'
-           +'<div class="field reps"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" value="'+esc(s.rR!=null?s.rR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="rR" aria-label="右下數"><label>下</label></div></div>'
-          :'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="—" '
+           +'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="'+esc(phWL)+'" value="'+esc(s.wL!=null?s.wL:s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wL" aria-label="左重量"><label>左</label></div>'
+           +'<div class="field reps"><input inputmode="numeric" type="number" min="0" step="1" placeholder="'+esc(phRL)+'" value="'+esc(s.rL!=null?s.rL:s.r)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="rL" aria-label="左下數"><label>下</label></div>'
+           +'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="'+esc(phWR)+'" value="'+esc(s.wR!=null?s.wR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wR" aria-label="右重量"><label>右</label></div>'
+           +'<div class="field reps"><input inputmode="numeric" type="number" min="0" step="1" placeholder="'+esc(phRR)+'" value="'+esc(s.rR!=null?s.rR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="rR" aria-label="右下數"><label>下</label></div></div>'
+          :'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="'+esc(phW)+'" '
            +'value="'+esc(s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="w" aria-label="重量">'
            +(wLabel?'<label>'+wLabel+'</label>':"")+'</div>'
-           +(ex.cardio?'':'<div class="field"><input inputmode="numeric" type="number" min="0" step="1" placeholder="—" '
+           +(ex.cardio?'':'<div class="field"><input inputmode="numeric" type="number" min="0" step="1" placeholder="'+esc(phR)+'" '
            +'value="'+esc(s.r)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="r" aria-label="次數" style="padding:6px 26px 6px 8px">'
            +(rLabel?'<label>'+rLabel+'</label>':"")+'</div>'))
                 +'<button class="donebtn'+(s.done?" on":"")+'" data-done="'+ex.id+'" data-set="'+i+'" '
