@@ -1991,7 +1991,7 @@ function openPreCheck(){
         <div><label style="${lab}">股數（選填）</label><input id="pc-qty" inputmode="numeric" style="${inp}"></div>
         <div><label style="${lab}">帳戶</label><select id="pc-acct" style="${inp}"><option>華南</option><option>凱基</option></select></div>
         <div style="grid-column:1/-1;display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--txt)">
-          <label><input type="checkbox" id="pc-m2" onchange="pcTick()" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px">營收年增＞30%，我看過了</label></div>
+          <label><input type="checkbox" id="pc-m2" onchange="pcTick()" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px"><span id="pc-m2-lab">營收年增＞30%，我看過了</span></label></div>
         <div style="grid-column:1/-1"><label style="${lab}">這筆的人格（留空＝自動判斷）</label><select id="pc-sk" style="${inp}">
           <option value="">自動判斷</option><option value="D1">打工型・日拉回</option><option value="D2">打工型・強勢日</option>
           <option value="W1">上班族・週趨勢</option><option value="W2">上班族・起漲週</option>
@@ -2057,6 +2057,45 @@ function pcStopOpts(c){
   const x=c.x,p=c.price,f=v=>v?Number(v).toFixed(2):'';
   const num={'跌破5日線':x&&f(x.ma5),'跌破10日線':x&&f(x.ma10),'跌破月線':x&&f(x.ma20),'跌破季線':x&&f(x.ma60),'虧損達7%':f(p*0.93),'3天脫離不了成本（±2%）':p?`${f(p*0.98)}~${f(p*1.02)}`:''};
   return o.map(t=>t==='自訂…'?'自訂（自己記下來）':num[t]?`${t}（${num[t]}）`:t);
+}
+// 各人格買點提醒（KAI 12/18：分數高就直接買了，買完馬上跌）：照策略文的買點，沒符合的在體檢最上面大字提醒，並各扣 1 分。
+// 回傳 [名稱, 說明, dup]；dup＝體檢「位置」已經有同一項加分，只提醒、不再扣分，避免扣兩次。不是買賣建議。
+function pcCalmList(sk,x,p,cyc,hold){
+  x=x||{};p=+p;const d=new Date(),mm=d.getHours()*60+d.getMinutes(),f=v=>Number(v).toFixed(2),a=[],
+    now=`現在 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`,open=mm>=540&&mm<810,down=x.prev?p<x.prev:null;
+  if(sk==='D2'){
+    if(open&&mm<600)a.push(['還沒 10 點',`${now}：打工型強勢日 10 點以後再看，開盤波動大`]);
+    if(x.low20&&p/x.low20-1>0.2)a.push(['離起漲點超過 20%',`已漲 ${((p/x.low20-1)*100).toFixed(1)}%：第 3 根紅K以上風險較高`,1]);
+  }else if(sk==='D1'){
+    if(x.ma5&&p>x.ma5*1.02)a.push(['還沒拉回',`離 5 日線 +${((p/x.ma5-1)*100).toFixed(1)}%（5日線 ${f(x.ma5)}）：拉回 5 日線附近再買，分 2 筆`]);
+    else if(x.ma5&&p<x.ma5*0.98)a.push(['跌破5日線',`5日線 ${f(x.ma5)}：已經碰到這個人格的停損線`]);
+  }else if(sk==='W1'||sk==='W2'){
+    if(open&&mm<720)a.push(['還沒到尾盤',`${now}：上班族型等尾盤 12~13 點後再買，早上波動大`]);
+    if(down===false)a.push(['今天沒有跌',`昨收 ${f(x.prev)}：上班族型只買下跌的日子，不追漲`]);
+    if(x.ma5&&p>x.ma5)a.push(['還沒拉回',`還在 5 日線上面（5日線 ${f(x.ma5)}${x.ma10?`、10日線 ${f(x.ma10)}`:''}）：等拉回到 5~10 日線之間再建立成本`]);
+    else if(x.ma10&&p<x.ma10)a.push(['跌破10日線',`已經跌破 10 日線（${f(x.ma10)}）：不在 5~10 日線之間`]);
+  }else if(sk==='B1'||sk==='B2'){
+    if(open&&mm<720)a.push(['還沒到尾盤',`${now}：老闆型習慣尾盤 12 點後買`]);
+    if(down===false)a.push(['今天沒有跌',`昨收 ${f(x.prev)}：老闆型買綠不買紅`,1]);
+    if(x.ma20&&p>x.ma20)a.push(['還在月線上面',`月線 ${f(x.ma20)}${x.ma60?`、季線 ${f(x.ma60)}`:''}：月線到季線之間再慢慢布局`]);
+    else if(x.ma60&&p<x.ma60)a.push(['跌破季線',`季線 ${f(x.ma60)}：跌破季線不買`]);
+  }else if(sk==='G1'){
+    if(cyc&&cyc!=='無風循環')a.push(['不是無風循環',`現在${cyc}：龍頭風箏要等無風循環、有利空才開始`]);
+    if(x.ma60&&p>x.ma60)a.push(['還在季線上面',`季線 ${f(x.ma60)}：股價在季線以下才開始`]);
+  }else if(sk==='G2'){
+    const fri=d.getDay()===5&&mm>=720,wDn=x.wH?x.wH[2]<x.wH[1]:null,lots=hold?(hold.lots||[]).filter(l=>l.type!=='sell'):[],last=lots.at(-1),drop=last?(1-p/last.price)*100:null;
+    if(!(fri&&wDn)&&!(drop!=null&&drop>=8))a.push(['還沒到買的時機',`擇一：庫存每跌 8~10% 買一筆${drop!=null?`（離上一筆 ${drop>=0?'−':'+'}${Math.abs(drop).toFixed(1)}%）`:''}，或週 MACD 往下的週五尾盤買一筆${wDn==null?'':wDn?'（週MACD往下，等週五尾盤）':'（週MACD沒往下）'}`]);
+  }
+  return a;
+}
+function pcCalm(c){
+  if(!SK_NAME[c.sk]||c.sk==='S')return'';
+  const a=pcCalmList(c.sk,c.x,c.price,c.cyc,c.hold),e=advEsc,nm=SK_NAME[c.sk];
+  if(!a.length)return`<div style="margin-top:10px;padding:8px 10px;border-radius:10px;background:#0e9f6e14;border:1px solid #0e9f6e66;font-size:13px;color:#0e9f6e;font-weight:700">✓ ${e(nm)}的買點都符合</div>`;
+  return`<div style="margin-top:10px;padding:10px;border-radius:10px;background:#c7770018;border:2px solid #c77700">
+    <b style="font-size:15px;color:#c77700">⏸ ${e(nm)}，先不要衝動</b>
+    ${a.map(z=>`<div style="font-size:13px;color:var(--txt);margin-top:4px;line-height:1.5">・<b>${e(z[0])}</b>：${e(z[1])}</div>`).join('')}
+    <div style="font-size:11px;color:var(--txt3);margin-top:4px">這是你的策略文寫的買點，不是買賣建議。每條扣 1 分（下面「位置」已經算過的不重複扣）。</div></div>`;
 }
 function pcStopBox(c){
   const o=pcStopOpts(c);if(!o.length)return'';
@@ -2183,6 +2222,9 @@ async function pcScore(c){
 }
 function pcRender(){
   const c=PC,out=document.getElementById('pc-out');if(!c||!out)return;
+  {const cb=document.getElementById('pc-m2'),lb=document.getElementById('pc-m2-lab'),rv=c.rv;   // 營收抓得到就自動勾（>30% 才勾），抓不到才讓你自己勾
+   if(cb&&lb){if(rv&&rv.yoy!=null){cb.checked=rv.yoy>30;cb.disabled=true;lb.textContent=`營收年增＞30%（自動：${rv.lab} ${rv.yoy>0?'+':''}${rv.yoy}%）`;}
+     else{cb.disabled=false;lb.textContent='營收年增＞30%，我看過了（抓不到營收，自己看）';}}}
   const esc=advEsc,val=z=>typeof z.got==='function'?(z.got()?z.max:0):z.got;
   const all=c.G.flatMap(g=>g.a),on=all.filter(z=>val(z)!=null),max=on.reduce((a,z)=>a+z.max,0),plus=on.reduce((a,z)=>a+val(z),0);
   const red=c.items.filter(i=>i.k==='x'),warn=c.items.filter(i=>i.k==='w'),minus=warn.length,score=plus-minus,rate=max?score/max:0;
@@ -2207,6 +2249,7 @@ function pcRender(){
       ${c.x&&c.x.miss&&c.x.miss.length?`<div style="font-size:12px;color:#c77700;margin-top:4px">⚠ 個股資料缺 ${c.x.miss.map(d=>d.slice(5)).join('、')}，均線可能不準</div>`:''}
     </div>
     <div style="padding:4px 14px 12px;background:var(--bg2)">
+      ${pcCalm(c)}
       ${pcStopBox(c)}
       ${pcSizeBox(c)}
       ${red.length?`<div style="font-size:12px;font-weight:700;color:#e02424;margin-top:10px">紅線</div>${red.map(i=>minusRow(i,'停')).join('')}`:''}
@@ -2282,14 +2325,10 @@ async function pcBuild(o){
     }else if(x){
       const r=entryRules(sk,Object.assign({},x,{price}),SK_NAME[sk]).filter(z=>z.lvl!=='rest'&&!/^(亂流|循環交界)：/.test(z.t));
       r.forEach(z=>z.lvl==='buy'?O('進場條件',z.t):z.lvl==='sell'?X('進場條件',z.t):/只觀察/.test(z.t)?I('進場條件',z.t):z.lvl==='warn'&&!/超過20%/.test(z.t)?W('要注意',z.t):N('還沒到買點',z.t));
-      if(sk==='W1'&&price/x.ma5-1>0.05)W('追太高',`買價離5日線 ${(price/x.ma5*100-100).toFixed(1)}%`);
-      if(boss&&x.prev&&price>x.prev)N('不是買的日子','老闆型買綠不買紅：今天是紅K，等下跌或跌5%以上再買');
     }else N('抓不到K線','無法判斷技術面');
     // 5 時段
     const mm=new Date().getHours()*60+new Date().getMinutes();
-    if(sk==='D2'&&mm<600)W('時段','打工型強勢日建議 10:00 後再觀察');
-    if((sk==='W1'||sk==='W2')&&mm<720)I('時段','上班族型只買下跌，尾盤 12~13 點後波動比較小');
-    if(boss&&mm<720)I('時段','老闆型習慣尾盤 12 點後買');
+    if(!stock)pcCalmList(sk,x,price,cyc,hold).forEach(z=>z[2]?I(`買點：${z[0]}`,z[1]):W(`買點：${z[0]}`,z[1]));
     // 6 選股依據
     if(!stock){const inC=Object.values({a:candData?.worker_strong_week,b:candData?.worker_week_trend,c:candData?.boss_week_pullback,d:candData?.boss_cheap_buy,e:candData?.top6_volume}).some(l=>(l||[]).includes(name));
       inC?O('選股依據',`在 ${candWhen()} 候選名單`):N('不在候選名單','不是放風箏篩出的標的，確認營收 YoY>30% 或成值夠大');}
@@ -3675,18 +3714,24 @@ function kpPlace(pn,id){const t=document.getElementById('techH'+id);if(!t)return
 function hkToggle(id){const p=S.positions.find(x=>x.id===id);if(!p)return;const was=KP_ID;hkClose();if(was===id)return;
   const pn=document.createElement('div');pn.className='kpanel';pn.onclick=e=>e.stopPropagation();pn.innerHTML=`<div id="techP" style="font-size:12px;color:var(--txt3)">K 線讀取中…</div>`;
   if(!kpPlace(pn,id))return;KP_ID=id;
-  const card=document.getElementById('techH'+id).closest('.pcard'),t0=_lastTap;
+  const card=()=>document.getElementById('techH'+id)?.closest('.pcard'),t0=_lastTap;
   revealEl(card,60);
-  Promise.resolve(loadCandTech(p.name,p.code||'',p.strat||'','techP')).then(()=>{if(KP_ID===id&&_lastTap===t0)revealEl(card,30,pn,true);});}
+  Promise.resolve(loadCandTech(p.name,p.code||'',p.strat||'','techP')).then(()=>{if(KP_ID===id&&_lastTap===t0)revealEl(card,30,()=>document.querySelector('.kpanel'),true);});}
 function hkClose(){document.querySelectorAll('.kpanel').forEach(x=>x.remove());document.querySelectorAll('.pcard.kwide').forEach(x=>x.classList.remove('kwide'));if(KP_ID!=null){const t=document.getElementById('techH'+KP_ID);if(t)t.textContent='▶ 點擊看K線';}KP_ID=null;}
 let _lastTap=0;document.addEventListener('pointerdown',()=>{_lastTap=Date.now();},true);document.addEventListener('keydown',()=>{_lastTap=Date.now();},true);
 function revealEl(el,delay,endEl,force){if(!el||(!force&&Date.now()-_lastTap>1500))return;   // 只在使用者自己點的時候捲，自動重畫不捲
-  setTimeout(()=>{
+  const t0=_lastTap,E0=el,N0=endEl;delay=delay||120;
+  [delay,delay+700,delay+1600].forEach((ms,i)=>setTimeout(()=>{if(i&&_lastTap!==t0)return;   // 內容晚一點才長出來（族群、策略檔數）再看兩次；中間又點了別的就不管
+  const el=typeof E0==='function'?E0():E0,endEl=typeof N0==='function'?N0():N0;if(!el||!el.isConnected)return;   // 可以傳函式：持倉卡重畫後換成新的那張
+
   let sc=el.parentElement;while(sc&&!(/auto|scroll/.test(getComputedStyle(sc).overflowY)&&sc.scrollHeight>sc.clientHeight))sc=sc.parentElement;
   const box=sc?sc.getBoundingClientRect():{top:0,bottom:innerHeight},tb=document.querySelector('.tab-bar'),T=box.top+6,Bt=Math.min(box.bottom,tb&&tb.offsetParent!==null?tb.getBoundingClientRect().top:1e9)-6,r=el.getBoundingClientRect(),
          go=d=>{const t=sc||document.scrollingElement;t.scrollTo({top:t.scrollTop+d,behavior:'smooth'});};
-  let need=r.top-T;if(endEl){const eb=endEl.getBoundingClientRect().bottom;if(eb-need>Bt)need=Math.min(eb-Bt,r.bottom-T-40);}if(sc&&need>0){const room=sc.scrollHeight-sc.clientHeight-sc.scrollTop;if(need>room){const pad=parseFloat(getComputedStyle(sc).paddingBottom)||0;sc.style.paddingBottom=(pad+need-room+8)+'px';}}
-       go(need);},delay||120);}
+  // KAI 12/18：不要每次都捲到最上面。打開的內容整個看得到就不動；下面被擋住才往上捲「剛好看得到」的距離，最多捲到它的頂端貼齊上緣
+  const eb=(endEl||el).getBoundingClientRect().bottom;if(eb<=Bt)return;
+  const need=Math.min(eb-Bt,r.top-T);if(need<=0)return;
+  if(sc){const room=sc.scrollHeight-sc.clientHeight-sc.scrollTop;if(need>room){const pad=parseFloat(getComputedStyle(sc).paddingBottom)||0;sc.style.paddingBottom=(pad+need-room+8)+'px';}}
+       go(need);},ms));}
 document.addEventListener('toggle',e=>{const d=e.target;if(d.tagName!=='DETAILS')return;if(d.dataset.rs){delete d.dataset.rs;return;}if(d.closest('.ccard'))return;if(d.open)revealEl(d.closest('.pcard')||d);},true);   // 候選卡片裡的「近期上榜」只有一行，打開不捲
 function renderPositions(){
   const el=document.getElementById('positions-list');
