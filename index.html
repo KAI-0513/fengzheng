@@ -2785,7 +2785,7 @@ function renderCandidates(){
       const badgeC='#fff';
       const badgeBg=isPart?'#7c3aed':isWorker?'#ff9900':isBoss?'#0dd2a5':'#666666';
       const tid='tech'+ix+'_'+s.name.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g,'_');
-      return `<div class="ccard" style="background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:11px 14px;margin-bottom:8px;cursor:pointer" onclick="if(document.getElementById('${tid}')?.dataset.open)candTechClose('${tid}');else{const c=this;const t0=_lastTap;revealEl(c,60);loadCandTech('${s.name}','${code}','${s.strat}','${tid}').then(()=>{if(_lastTap===t0)revealEl(c,30,c,true);})}">
+      return `<div class="ccard" style="background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:11px 14px;margin-bottom:8px;cursor:pointer" onclick="if(document.getElementById('${tid}')?.dataset.open)candTechClose('${tid}');else{const c=()=>document.getElementById('${tid}')?.closest('.ccard');const t0=_lastTap;revealEl(c,60);loadCandTech('${s.name}','${code}','${s.strat}','${tid}').then(()=>{if(_lastTap===t0)revealEl(c,30,c,true);})}">
         <div style="display:flex;align-items:center;justify-content:space-between">
           <div>
             <span style="font-size:14px;font-weight:700;color:var(--txt)">${s.name}</span>
@@ -3718,20 +3718,20 @@ function hkToggle(id){const p=S.positions.find(x=>x.id===id);if(!p)return;const 
   revealEl(card,60);
   Promise.resolve(loadCandTech(p.name,p.code||'',p.strat||'','techP')).then(()=>{if(KP_ID===id&&_lastTap===t0)revealEl(card,30,()=>document.querySelector('.kpanel'),true);});}
 function hkClose(){document.querySelectorAll('.kpanel').forEach(x=>x.remove());document.querySelectorAll('.pcard.kwide').forEach(x=>x.classList.remove('kwide'));if(KP_ID!=null){const t=document.getElementById('techH'+KP_ID);if(t)t.textContent='▶ 點擊看K線';}KP_ID=null;}
-let _lastTap=0;document.addEventListener('pointerdown',()=>{_lastTap=Date.now();},true);document.addEventListener('keydown',()=>{_lastTap=Date.now();},true);
+let _lastTap=0;document.addEventListener('pointerdown',()=>{_lastTap=Date.now();},true);document.addEventListener('keydown',()=>{_lastTap=Date.now();},true);document.addEventListener('wheel',()=>{_lastTap=Date.now();},{capture:true,passive:true});   // 自己用滾輪捲了，就不再自動捲
 function revealEl(el,delay,endEl,force){if(!el||(!force&&Date.now()-_lastTap>1500))return;   // 只在使用者自己點的時候捲，自動重畫不捲
-  const t0=_lastTap,E0=el,N0=endEl;delay=delay||120;
-  [delay,delay+700,delay+1600].forEach((ms,i)=>setTimeout(()=>{if(i&&_lastTap!==t0)return;   // 內容晚一點才長出來（族群、策略檔數）再看兩次；中間又點了別的就不管
-  const el=typeof E0==='function'?E0():E0,endEl=typeof N0==='function'?N0():N0;if(!el||!el.isConnected)return;   // 可以傳函式：持倉卡重畫後換成新的那張
-
-  let sc=el.parentElement;while(sc&&!(/auto|scroll/.test(getComputedStyle(sc).overflowY)&&sc.scrollHeight>sc.clientHeight))sc=sc.parentElement;
-  const box=sc?sc.getBoundingClientRect():{top:0,bottom:innerHeight},tb=document.querySelector('.tab-bar'),T=box.top+6,Bt=Math.min(box.bottom,tb&&tb.offsetParent!==null?tb.getBoundingClientRect().top:1e9)-6,r=el.getBoundingClientRect(),
-         go=d=>{const t=sc||document.scrollingElement;t.scrollTo({top:t.scrollTop+d,behavior:'smooth'});};
-  // KAI 12/18：不要每次都捲到最上面。打開的內容整個看得到就不動；下面被擋住才往上捲「剛好看得到」的距離，最多捲到它的頂端貼齊上緣
-  const eb=(endEl||el).getBoundingClientRect().bottom;if(eb<=Bt)return;
-  const need=Math.min(eb-Bt,r.top-T);if(need<=0)return;
-  if(sc){const room=sc.scrollHeight-sc.clientHeight-sc.scrollTop;if(need>room){const pad=parseFloat(getComputedStyle(sc).paddingBottom)||0;sc.style.paddingBottom=(pad+need-room+8)+'px';}}
-       go(need);},ms));}
+  // KAI 12/18：打開的內容整個看得到就不動；會被擋到，就捲到最上面（頂端貼齊上緣）。
+  // 內容會晚一點才長出來、上面的區塊也可能還在載入變高，所以點下去後 6 秒內每 0.3 秒看一次；你一碰畫面或捲動就停。
+  const t0=_lastTap,E0=el,N0=endEl,until=Date.now()+6000;let on=false,iv=0;
+  const run=()=>{if(_lastTap!==t0||Date.now()>until){clearInterval(iv);return;}
+    const el=typeof E0==='function'?E0():E0,endEl=typeof N0==='function'?N0():N0;if(!el||!el.isConnected)return;   // 可以傳函式：卡片重畫後換成新的那張
+    let sc=el.parentElement;while(sc&&!(/auto|scroll/.test(getComputedStyle(sc).overflowY)&&sc.scrollHeight>sc.clientHeight))sc=sc.parentElement;
+    const box=sc?sc.getBoundingClientRect():{top:0,bottom:innerHeight},tb=document.querySelector('.tab-bar'),T=box.top+6,Bt=Math.min(box.bottom,tb&&tb.offsetParent!==null?tb.getBoundingClientRect().top:1e9)-6,r=el.getBoundingClientRect();
+    if(!on&&r.top>=T-8&&(endEl||el).getBoundingClientRect().bottom<=Bt)return;   // 整個看得到就不動（頂端被瀏覽器推到上面看不到也算擋到）
+    const need=r.top-T;on=true;if(Math.abs(need)<2)return;
+    if(sc&&need>0){const room=sc.scrollHeight-sc.clientHeight-sc.scrollTop;if(need>room){const pad=parseFloat(getComputedStyle(sc).paddingBottom)||0;sc.style.paddingBottom=(pad+need-room+8)+'px';}}
+    const t=sc||document.scrollingElement;t.scrollTo({top:t.scrollTop+need,behavior:'instant'});};
+  setTimeout(()=>{run();iv=setInterval(run,300);},delay||120);}
 document.addEventListener('toggle',e=>{const d=e.target;if(d.tagName!=='DETAILS')return;if(d.dataset.rs){delete d.dataset.rs;return;}if(d.closest('.ccard'))return;if(d.open)revealEl(d.closest('.pcard')||d);},true);   // 候選卡片裡的「近期上榜」只有一行，打開不捲
 function renderPositions(){
   const el=document.getElementById('positions-list');
