@@ -279,7 +279,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/18-2</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/18-3</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -402,6 +402,7 @@ function modeOf(ex,log){
 function isSeparate(ex,log){ return !!(ex&&log&&!ex.cardio&&!ex.core&&modeOf(ex,log)==="separate"); }
 function setComplete(ex,st,log){
   if(!ex||!st) return false;
+  if(ex.run) return +st.km>0||+st.w>0;
   if(isSeparate(ex,log)){ var wL=st.wL!=null?st.wL:st.w, rL=st.rL!=null?st.rL:st.r;
     return +wL>0&&+rL>0&&+st.wR>0&&+st.rR>0; }
   var needW=!ex.core, needR=!ex.cardio;
@@ -509,6 +510,12 @@ var DAYS = {
      mistake:"抓扶手太用力後仰；速度快到變跑步傷膝。",
      link:null}
   ]}
+  ,RUN:{ name:"跑步", weekday:0, focus:"心肺・輕鬆跑", exercises:[
+    {id:"run1",name:"跑步",sets:1,reps:"輕鬆跑",rest:0,cardio:true,run:true,
+     cue:"輕鬆跑就好：速度以能邊跑邊講完整句子為準，不要衝。步頻小步快、腳掌落在身體下方，膝蓋跟腳尖同方向；左膝怪或腰酸就改快走或停。距離、時間、卡路里填有記到的就好，沒記到的可留空。",
+     mistake:"一開始衝太快；跨大步腳跟重落地傷膝；膝蓋往內夾；腰膝不舒服還硬撐跑完。",
+     link:null}
+  ]}
 };
 
 /* 第四天 D 四種 preset（settings.dPreset，預設 cardio 心肺日） */
@@ -574,6 +581,7 @@ function applyDPreset(){
 }
 var DAY_ORDER=["A","B","C"];
 var ALL_DAYS=["A","B","C","D"];
+var MENU_DAYS=["A","B","C","D","RUN"]; /* 休息日/補紀錄選單：D 與跑步永遠可選，不用先啟用 */
 function activeDays(){ return (data&&data.settings&&data.settings.fourDay)?ALL_DAYS.slice():DAY_ORDER.slice(); }
 
 /* ============ 儲存（localStorage，只存在這台手機的瀏覽器） ============ */
@@ -661,13 +669,13 @@ function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.c
 /* ============ 統計 ============ */
 function doneSetCount(log){
   var n=0; if(!log||!log.sets) return 0;
-  Object.keys(log.sets).forEach(function(k){ (log.sets[k]||[]).forEach(function(st){ if(st&&st.done&&!st.warmup) n++; }); });
+  Object.keys(log.sets).forEach(function(k){ if(k==="run1") return; (log.sets[k]||[]).forEach(function(st){ if(st&&st.done&&!st.warmup) n++; }); });
   return n;
 }
 function weekDoneCount(monday){
   var n=0;
   for(var i=0;i<7;i++){var d=new Date(monday);d.setDate(d.getDate()+i);
-    var log=data.logs[dateKey(d)]; if(log&&(log.done||doneSetCount(log)>=8)) n++;}
+    var log=data.logs[dateKey(d)]; if(log&&activeDays().indexOf(log.day)>=0&&(log.done||doneSetCount(log)>=8)) n++;}
   return Math.min(n,activeDays().length);
 }
 function streakWeeks(){
@@ -985,7 +993,7 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
   var swapName=(editable&&log&&log.swaps&&log.swaps[ex.id])?log.swaps[ex.id]:"";
   var h='<div class="card ex"><div class="ex-head"><div class="ex-no num">'+(displayNo!=null?displayNo:idx+1)+'</div>'
     +'<div class="ex-title">'+titleSwapHTML('data-swap',ex.id,ex.name,swapName,(editable&&log)?SWAPS[ex.id]:null)
-    +'<div class="ex-meta"><b>'+formalSetsFor(ex,log)+' 組 × '+esc(ex.reps)+'</b>'
+    +'<div class="ex-meta"><b>'+(ex.run?esc(ex.reps)+'・記距離/時間/卡路里':formalSetsFor(ex,log)+' 組 × '+esc(ex.reps))+'</b>'
     +(ex.rest?'　休息約 '+ex.rest+' 秒':'')+'</div></div></div>'
     +cueHTML("發力提示",ex.id,swapName||ex.name,(swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][0]:ex.cue)
     +'<details class="more"><summary>常見錯誤</summary><div class="mistake"><b>注意</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][1]:ex.mistake)+'</div></details>';
@@ -995,9 +1003,9 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
       +(ex.cardio?'':'<span class="stepper setstep"><span class="sl">熱身</span>'
         +'<button data-warmup-step="'+ex.id+'" data-d="-1" aria-label="減少熱身組數">−</button>'
         +'<button data-warmup-step="'+ex.id+'" data-d="1" aria-label="增加熱身組數">＋</button></span>')
-      +'<span class="stepper setstep"><span class="sl">正式</span>'
+      +(ex.run?'':'<span class="stepper setstep"><span class="sl">正式</span>'
       +'<button data-formal-step="'+ex.id+'" data-d="-1" aria-label="減少正式組數">−</button>'
-      +'<button data-formal-step="'+ex.id+'" data-d="1" aria-label="增加正式組數">＋</button></span></span>';
+      +'<button data-formal-step="'+ex.id+'" data-d="1" aria-label="增加正式組數">＋</button></span>')+'</span>';
   }
   h+='</div>';
   if(editable&&log&&!ex.cardio&&!ex.core){
@@ -1007,18 +1015,18 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
       +'<option value="separate"'+(md==="separate"?' selected':'')+'>分開練（記單邊）</option></select></div>';
   }
   if(editable&&log){
-    var last=ex.custom?lastPerformanceByName(ex.name,currentEditDate||todayKey()):lastPerformance(ex.id,currentEditDate||todayKey());
+    var last=ex.run?null:(ex.custom?lastPerformanceByName(ex.name,currentEditDate||todayKey()):lastPerformance(ex.id,currentEditDate||todayKey()));
     if(last){
       h+='<div class="lasttime">上次 '+fmtKey(last.date)+'：<b>'
       +last.sets.map(function(s){return (s.w?s.w+"kg":"")+(s.w&&s.r?"×":"")+(s.r?s.r+"下":"");}).join("、")+'</b>'
       +'<br>'+esc(suggestNext(ex,last))+'</div>';
     }
-    var best=ex.custom?bestBeforeByName(ex.name,currentEditDate||todayKey()):bestBefore(ex.id,currentEditDate||todayKey());
+    var best=ex.run?0:(ex.custom?bestBeforeByName(ex.name,currentEditDate||todayKey()):bestBefore(ex.id,currentEditDate||todayKey()));
     var prToday=best>0&&(log.sets[ex.id]||[]).some(function(st){return st&&st.done&&!st.warmup&&+st.w>0&&(ex.id==="b1"?+st.w<best:+st.w>best);});
     if(prToday) h+='<div class="notice" style="background:var(--good-soft,#e6f4ea)">🏆 破紀錄！今天重量超過之前最佳 '+best+'kg</div>';
     h+='<div class="sets">';
     var showSets=formalSetsFor(ex,log)+warmupCount(ex,idx,log);
-    (log.sets[ex.id]||[]).forEach(function(st,i){ if(st&&(st.done||st.w||st.r||st.wL||st.rL||st.wR||st.rR)) showSets=Math.max(showSets,i+1); });
+    (log.sets[ex.id]||[]).forEach(function(st,i){ if(st&&(st.done||st.w||st.r||st.km||st.kcal||st.wL||st.rL||st.wR||st.rR)) showSets=Math.max(showSets,i+1); });
     for(var i=0;i<showSets;i++){
       var s=(log.sets[ex.id]||[])[i]||{w:"",r:"",done:false};
       var phW="—",phR="—",phWL="—",phRL="—",phWR="—",phRR="—";
@@ -1033,10 +1041,10 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
             phWR=src2.wR!=null?src2.wR:"—"; phRR=src2.rR!=null?src2.rR:"—"; } }
       }
       var isWarm=i<warmupCount(ex,idx,log);
-      var wLabel=ex.cardio?"分鐘":(ex.core?"":(modeOf(ex,log)==="separate"?"單邊kg":(ex.id==="a1"?"槓片kg":(ex.id==="b1"?"輔助kg":(ex.wLabel&&ex.wLabel!=="單邊kg"?ex.wLabel:"總重kg")))));
+      var wLabel=ex.run?"km":(ex.cardio?"分鐘":(ex.core?"":(modeOf(ex,log)==="separate"?"單邊kg":(ex.id==="a1"?"槓片kg":(ex.id==="b1"?"輔助kg":(ex.wLabel&&ex.wLabel!=="單邊kg"?ex.wLabel:"總重kg"))))));
       var rLabel=ex.rLabel||(ex.cardio?"":(ex.core?"秒/下":"下"));
       h+='<div class="setrow'+(ex.cardio?" cardio":"")+(isSeparate(ex,log)?" sep":"")+(s.done?" finished":"")+(isWarm?" warmup":"")+'">'
-        +'<div class="sn">'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組")+'</div>'
+        +'<div class="sn">'+(ex.run?"跑步":(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組"))+'</div>'
         +(modeOf(ex,log)==="separate"&&!ex.cardio&&!ex.core
           ?'<div class="sepfields">'
            +'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="'+esc(phWL)+'" value="'+esc(s.wL!=null?s.wL:s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wL" aria-label="左重量"><label>左</label></div>'
@@ -1044,7 +1052,7 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
            +'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="'+esc(phWR)+'" value="'+esc(s.wR!=null?s.wR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="wR" aria-label="右重量"><label>右</label></div>'
            +'<div class="field reps"><input inputmode="numeric" type="number" min="0" step="1" placeholder="'+esc(phRR)+'" value="'+esc(s.rR!=null?s.rR:"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="rR" aria-label="右下數"><label>下</label></div></div>'
           :'<div class="field"><input inputmode="decimal" type="number" min="0" step="0.5" placeholder="'+esc(phW)+'" '
-           +'value="'+esc(s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="w" aria-label="重量">'
+           +'value="'+esc(ex.run?(s.km||""):s.w)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="'+(ex.run?'km':'w')+'" aria-label="'+(ex.run?'距離公里':'重量')+'">'
            +(wLabel?'<label>'+wLabel+'</label>':"")+'</div>'
            +(ex.cardio?'':'<div class="field"><input inputmode="numeric" type="number" min="0" step="1" placeholder="'+esc(phR)+'" '
            +'value="'+esc(s.r)+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="r" aria-label="次數" style="padding:6px 26px 6px 8px">'
@@ -1053,13 +1061,13 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
         +'aria-label="完成'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組")+'">'+(s.done?"✓":"○")+'</button></div>';
       if(ex.cardio){
         h+='<div class="cardiorow">'
-        +[['incline','坡度%'],['speed','km/h'],['kcal','卡路里']].map(function(f){
+        +(ex.run?[['w','分鐘'],['kcal','卡路里']]:[['incline','坡度%'],['speed','km/h'],['kcal','卡路里']]).map(function(f){
           return '<div class="field"><input inputmode="decimal" type="number" min="0" step="0.1" placeholder="—" value="'+esc(s[f[0]]||"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="'+f[0]+'" aria-label="'+f[1]+'"><label>'+f[1]+'</label></div>';
         }).join('')+'</div>';
       }
     }
     h+='</div>';
-    h+='<div class="ex-delrow"><button class="ex-delbtn" data-remove-ex="'+ex.id+'">刪除此動作</button></div>';
+    if(!ex.run) h+='<div class="ex-delrow"><button class="ex-delbtn" data-remove-ex="'+ex.id+'">刪除此動作</button></div>';
   }
   return h+'</div>';
 }
@@ -1153,7 +1161,7 @@ function renderToday(){
       +'<p class="small muted">想補練或提前練，選一份開始；想看其他課表去「課表」頁，不會動到紀錄。</p>'
       +'<div class="swaprow" style="justify-content:center"><label>今天想練</label>'
       +'<select id="rest-day-select" style="flex:0 1 220px">'
-      +activeDays().map(function(dk){return '<option value="'+dk+'">'+DAYS[dk].name+'</option>';}).join('')
+      +MENU_DAYS.map(function(dk){return '<option value="'+dk+'">'+DAYS[dk].name+'</option>';}).join('')
       +'</select><button class="altbtn" id="rest-day-start">開始</button></div></div>';
     document.getElementById("view").innerHTML=h;
     var rs=document.getElementById("rest-day-start");
@@ -1172,7 +1180,7 @@ function renderToday(){
   currentEditDate=todayKey();
   var allEx=logExercises(log,viewDay), visNo=0;
   allEx.forEach(function(ex,i){ if(isRemovedEx(log,ex.id)) return; visNo++; h+=exerciseHTML(ex,i,log,true,visNo); });
-  h+=addExerciseHTML(log,viewDay);
+  if(viewDay!=="RUN") h+=addExerciseHTML(log,viewDay);
   var p=log.pain||{back:0,knee:0,note:""};
   h+='<div class="card"><h2>疼痛紀錄</h2><p class="small muted" style="margin:0">練完填：0＝完全沒事，10＝很痛。連續痛超過 3 天，下次自動減量。</p>'
     +painRow("back","腰",p.back)+painRow("knee","左膝",p.knee)
@@ -1283,7 +1291,7 @@ function bindExercise(log,dayKey,rerender){
       var s=log.sets[exId][i];
       var ex=exerciseById(log,dayKey,exId);
       if(!s.done&&!setComplete(ex,s,log)){
-        toast(isSeparate(ex,log)?"左右重量和下數都填好，再打勾":"先輸入重量和下數，再打勾"); return;
+        toast(ex&&ex.run?"先填距離或時間，再打勾":(isSeparate(ex,log)?"左右重量和下數都填好，再打勾":"先輸入重量和下數，再打勾")); return;
       }
       s.done=!s.done; saveData();
       if(s.done&&ex&&ex.rest>0) presetTimer(ex.rest);
@@ -1456,7 +1464,7 @@ function renderSettings(){
 }
 function renderPlan(){
   var ph=volumePhase();
-  if(!planDay||ALL_DAYS.indexOf(planDay)<0) planDay=scheduledDay(new Date())||"A";
+  if(!planDay||MENU_DAYS.indexOf(planDay)<0) planDay=scheduledDay(new Date())||"A";
   var h='<div class="card"><h2>課表（唯讀看內容）</h2>'
     +'<p class="small" style="margin:0">'+activeDays().map(function(dk){return '週'+WEEK_CN[weekdayOf(dk)]+' '+DAYS[dk].name;}).join('・')+'，不趕時間。'
     +'這裡只是看課表，不會改到任何紀錄；今天要練的在「今日」頁。'
@@ -1468,9 +1476,9 @@ function renderPlan(){
     +'痠痛超過3天、重量連續兩週退步、腰膝痛超過3天，任一出現就不加量，先跟助理說。</div></div>'
     +weekdaySettingsHTML()
     +safetyHTML();
-  h+='<div class="dayswitch">'+ALL_DAYS.map(function(dk){
+  h+='<div class="dayswitch">'+MENU_DAYS.map(function(dk){
     return '<button data-plan-day="'+dk+'" class="'+(planDay===dk?"on":"")+'">'+DAYS[dk].name
-      +'<small>'+(dk==="D"&&!data.settings.fourDay?"未啟用":("週"+WEEK_CN[weekdayOf(dk)]))+'</small></button>';
+      +'<small>'+(dk==="RUN"?"臨時記":(dk==="D"&&!data.settings.fourDay?"未啟用":("週"+WEEK_CN[weekdayOf(dk)])))+'</small></button>';
   }).join("")+'</div>';
   h+='<div class="card" style="padding-bottom:4px"><h2>'+DAYS[planDay].name+'（'+DAYS[planDay].focus+'）</h2></div>';
   DAYS[planDay].exercises.forEach(function(ex,i){ h+=exerciseHTML(ex,i,null,false); });
@@ -1794,10 +1802,10 @@ function volumeHTML(){
 }
 function backfillDayFor(dateK,currentDay){
   var log=data.logs[dateK];
-  if(log&&log.day&&ALL_DAYS.indexOf(log.day)>=0) return {day:log.day,rest:false,existing:true};
+  if(log&&log.day&&MENU_DAYS.indexOf(log.day)>=0) return {day:log.day,rest:false,existing:true};
   var sched=scheduledDay(parseKey(dateK));
   if(sched) return {day:sched,rest:false,existing:false};
-  return {day:(ALL_DAYS.indexOf(currentDay)>=0?currentDay:"A"),rest:true,existing:false};
+  return {day:(MENU_DAYS.indexOf(currentDay)>=0?currentDay:"A"),rest:true,existing:false};
 }
 function backfillHTML(){
   var yest=new Date(); yest.setDate(yest.getDate()-1);
@@ -1812,7 +1820,7 @@ function backfillHTML(){
     +'<div class="datepick" style="margin:0">'
     +'<input type="date" id="bf-date" value="'+d+'" max="'+todayKey()+'" aria-label="補紀錄日期">'
     +'<select id="bf-day" aria-label="補紀錄課表" style="flex:1;min-width:0;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--ink);font-weight:700;padding:6px 8px">'
-    +ALL_DAYS.map(function(dk){return '<option value="'+dk+'"'+(backfill.day===dk?" selected":"")+'>'+DAYS[dk].name+'</option>';}).join('')
+    +MENU_DAYS.map(function(dk){return '<option value="'+dk+'"'+(backfill.day===dk?" selected":"")+'>'+DAYS[dk].name+'</option>';}).join('')
     +'</select>'
     +'<button id="bf-start" style="flex:0 0 92px">開始補</button></div>'
     +'<p class="small muted" id="bf-hint" style="margin:8px 2px 0">'+hint+'</p></div>';
@@ -1824,7 +1832,7 @@ function backfillHTML(){
       h+='<div class="notice">正在補 '+fmtKey(backfill.date)+' '+DAYS[log.day].name+'。填好打勾，補完按下面「完成補紀錄」收起。</div>';
       var bfAll=logExercises(log,log.day), bfNo=0;
       bfAll.forEach(function(ex,i){ if(isRemovedEx(log,ex.id)) return; bfNo++; h+=exerciseHTML(ex,i,log,true,bfNo); });
-      h+=addExerciseHTML(log,log.day);
+      if(log.day!=="RUN") h+=addExerciseHTML(log,log.day);
       h+='<button class="bigbtn'+(log.done?" done-state":"")+'" id="bf-finish">'
         +(log.done?"✓ 這天已打卡（點一下取消）":"這天打卡")+'</button>'
         +'<button class="ghostbtn" id="bf-close" style="width:100%;min-height:52px;font-weight:900">完成補紀錄</button>';
@@ -1834,7 +1842,7 @@ function backfillHTML(){
 }
 function startBackfill(dateK,dayKey){
   if(!dateK||dateK>todayKey()){ toast("請選今天以前的日期"); return false; }
-  if(ALL_DAYS.indexOf(dayKey)<0) dayKey="A";
+  if(MENU_DAYS.indexOf(dayKey)<0) dayKey="A";
   var log=data.logs[dateK];
   if(log&&log.day&&log.day!==dayKey){
     var hasProgress=log.done||doneSetCount(log)>0;
@@ -1897,23 +1905,24 @@ function renderHistory(){
       var sets=(log.sets&&log.sets[ex.id])||[];
       var done=sets.filter(function(s){return s&&s.done&&!s.warmup;});
       if(done.length) lines.push(((log.swaps&&log.swaps[ex.id])||ex.name)+"："+done.map(function(s){
+        if(ex.run){ var rp=[]; if(s.km)rp.push(s.km+"km"); if(s.w)rp.push(s.w+"分鐘"); if(s.kcal)rp.push(s.kcal+"大卡"); return rp.join("・")||"✓"; }
         if(ex.cardio){ var parts=[]; if(s.w)parts.push(s.w+"分"); if(s.incline)parts.push("坡度"+s.incline+"%"); if(s.speed)parts.push(s.speed+"km/h"); if(s.kcal)parts.push(s.kcal+"大卡"); return parts.join("・")||"✓"; }
         return (s.w?s.w+"kg":"")+(s.w&&s.r?"×":"")+(s.r?s.r+"下":"")||"✓";
       }).join("、"));
     });
     var trainedSets=doneSetCount(log);
-    if(!log.done&&trainedSets===0&&!(log.pain&&(log.pain.back||log.pain.knee||log.pain.note))) return;
+    if(!log.done&&trainedSets===0&&!lines.length&&!(log.pain&&(log.pain.back||log.pain.knee||log.pain.note))) return;
     var p=log.pain||{};
     var painTxt=[];
     if(p.back) painTxt.push("腰痛 "+p.back+"/10");
     if(p.knee) painTxt.push("左膝痛 "+p.knee+"/10");
     if(p.note) painTxt.push(p.note);
     var checkBtn="";
-    if(k<todayKey()&&!log.done&&trainedSets>0) checkBtn='<button class="altbtn" data-backfill-done="'+k+'">補打卡</button>';
+    if(k<todayKey()&&!log.done&&(trainedSets>0||lines.length)) checkBtn='<button class="altbtn" data-backfill-done="'+k+'">補打卡</button>';
     if(log.done&&trainedSets===0) checkBtn='<button class="altbtn" data-backfill-done="'+k+'">取消打卡</button>';
     h+='<div class="hist-item" data-swipe="1"><details class="more"><summary><span class="hist-head" style="display:inline-flex"><span class="d">'+fmtKey(k)+'</span>'
       +'<span class="pill hot">'+esc(day?day.name:log.day||"")+'</span>'
-      +(log.done?'<span class="pill ok">已打卡</span>':'<span class="pill ok">已訓練 '+trainedSets+' 組</span>')
+      +(log.done?'<span class="pill ok">已打卡</span>':(log.day==="RUN"?'<span class="pill ok">已跑步</span>':'<span class="pill ok">已訓練 '+trainedSets+' 組</span>'))
       +'</span></summary>'
       +(lines.length?'<div class="hist-detail">'+esc(lines.join("\n"))+'</div>':'<div class="hist-detail">沒有打勾的組。</div>')
       +(painTxt.length?'<div class="hist-detail">疼痛：'+esc(painTxt.join("；"))+'</div>':"")
@@ -2221,7 +2230,7 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="12/18-2";
+var APP_VERSION="12/18-3";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
