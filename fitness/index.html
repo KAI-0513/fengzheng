@@ -118,8 +118,6 @@ details.more[open] summary::after{content:"▴"}
 /* set rows */
 .sets{margin-top:12px;display:flex;flex-direction:column;gap:8px}
 .foodrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
-.suppbtn{flex:none;min-width:84px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--input);color:var(--muted);font-size:15px;font-weight:900;white-space:nowrap}
-.suppbtn.on{background:var(--good);border-color:var(--good);color:#fff}
 .stepper{display:flex;align-items:center;gap:8px}
 .stepper button{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:18px;font-weight:900}
 .stepper .num{font-size:20px;font-weight:900;min-width:28px;text-align:center}
@@ -279,7 +277,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/18-3</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/19-1</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -1076,21 +1074,23 @@ var FOOD={chicken:{name:"雞胸肉",unit:"份",kcal:113.9,protein:23,note:"每�
  popsicle:{name:"冰棒",unit:"支",kcal:145,protein:1,note:"每支80g・145大卡・糖14.7g"}};
 var foodDate=null;
 function foodKey(){ return foodDate||todayKey(); }
-var SUPPLEMENTS=[{key:"inositol",name:"肌醇",note:"500mg・1 顆"},
- {key:"arginine",name:"精胺酸＋鋅",note:"2 顆"},
- {key:"creatine",name:"肌酸",note:"每天 1 次"}];
+var SUPPLEMENTS=[{key:"inositol",name:"肌醇",unit:"顆",def:1,note:"每顆 500mg"},
+ {key:"arginine",name:"精胺酸＋鋅",unit:"顆",def:2,note:"精胺酸＋鋅膠囊"},
+ {key:"creatine",name:"肌酸",unit:"次",def:1,note:"每天約 1 次"}];
+function supplementCount(v,sp){ if(v===true) return sp.def; var n=Math.floor(+v); return n>0?n:0; }
 function supplementsOf(f){ if(!f.supplements||typeof f.supplements!=="object") f.supplements={};
-  SUPPLEMENTS.forEach(function(sp){ f.supplements[sp.key]=!!f.supplements[sp.key]; }); return f.supplements; }
-function toggleSupplement(skey){ var f=foodOf(foodKey()), sup=supplementsOf(f);
-  sup[skey]=!sup[skey]; return sup[skey]; }
+  SUPPLEMENTS.forEach(function(sp){ f.supplements[sp.key]=supplementCount(f.supplements[sp.key],sp); }); return f.supplements; }
+function adjustSupplement(skey,delta){ var f=foodOf(foodKey()), sup=supplementsOf(f);
+  sup[skey]=Math.max(0,(sup[skey]||0)+delta); return sup[skey]; }
 function supplementsWeekCounts(){ var mon=mondayOf(new Date()), tk=todayKey(), counts={};
-  SUPPLEMENTS.forEach(function(sp){ counts[sp.key]=0; });
+  SUPPLEMENTS.forEach(function(sp){ counts[sp.key]={total:0,days:0}; });
   for(var i=0;i<7;i++){ var d=new Date(mon); d.setDate(d.getDate()+i); var k=dateKey(d);
     if(k>tk) continue;
     var f=data.food[k]; if(!f||!f.supplements) continue;
-    SUPPLEMENTS.forEach(function(sp){ if(f.supplements[sp.key]) counts[sp.key]++; }); }
+    SUPPLEMENTS.forEach(function(sp){ var n=supplementCount(f.supplements[sp.key],sp);
+      counts[sp.key].total+=n; if(n>0) counts[sp.key].days++; }); }
   return counts; }
-function foodOf(key){ if(!data.food[key]) data.food[key]={chicken:0,egg:0,otherProtein:0,wheyCount:0,wheyProtein:25,popsicle:0,supplements:{inositol:false,arginine:false,creatine:false}};
+function foodOf(key){ if(!data.food[key]) data.food[key]={chicken:0,egg:0,otherProtein:0,wheyCount:0,wheyProtein:25,popsicle:0,supplements:{inositol:0,arginine:0,creatine:0}};
   var f=data.food[key]; if(f.wheyCount==null) f.wheyCount=f.wheyDrank?1:0; if(!(f.wheyProtein>0)) f.wheyProtein=25; supplementsOf(f); return f; }
 function foodTotals(key){ var f=data.food[key]||{chicken:0,egg:0,otherProtein:0,wheyCount:0,wheyProtein:25,popsicle:0};
   var wc=f.wheyCount!=null?f.wheyCount:(f.wheyDrank?1:0);
@@ -1134,16 +1134,16 @@ function foodHTML(){
 }
 function supplementsHTML(dlabel){
   var sup=supplementsOf(foodOf(foodKey())), counts=supplementsWeekCounts();
-  var done=SUPPLEMENTS.filter(function(sp){return sup[sp.key];}).length;
-  return '<details class="card more" style="margin-top:12px" open><summary>'+dlabel+'保健品・已吃 '+done+' / '+SUPPLEMENTS.length+'</summary>'
+  return '<details class="card more" style="margin-top:12px" open><summary>'+dlabel+'保健品</summary>'
     +SUPPLEMENTS.map(function(sp){
-      return '<div class="foodrow"><div style="flex:1;min-width:0"><b>'+sp.name+'</b>'
-        +'<div class="small muted">'+sp.note+'・本週吃了 '+counts[sp.key]+' 天</div></div>'
-        +'<button class="suppbtn'+(sup[sp.key]?" on":"")+'" data-supplement="'+sp.key+'" aria-pressed="'+(sup[sp.key]?"true":"false")+'" aria-label="'+sp.name+(sup[sp.key]?"已吃，點一下取消":"未吃，點一下打勾")+'">'
-        +(sup[sp.key]?"✓ 已吃":"○ 未吃")+'</button></div>';
+      return '<div class="foodrow"><div style="flex:1;min-width:0"><b>'+sp.name+'（'+sp.unit+'）</b>'
+        +'<div class="small muted">'+sp.note+'・本週共 '+counts[sp.key].total+' '+sp.unit+'・吃了 '+counts[sp.key].days+' 天</div></div>'
+        +'<div class="stepper" style="flex:none"><button data-supplement="'+sp.key+'" data-d="-1" aria-label="減少'+sp.name+'">−</button>'
+        +'<span class="num">'+sup[sp.key]+'</span>'
+        +'<button data-supplement="'+sp.key+'" data-d="1" aria-label="增加'+sp.name+'">＋</button></div></div>';
     }).join("")
     +'<p class="small muted" style="margin:8px 0 0">本週（週一至週日）：'
-    +SUPPLEMENTS.map(function(sp){return sp.name+" "+counts[sp.key]+" 天";}).join("・")+'。</p></details>';
+    +SUPPLEMENTS.map(function(sp){return sp.name+" 共 "+counts[sp.key].total+" "+sp.unit+"・"+counts[sp.key].days+" 天";}).join("；")+'。</p></details>';
 }
 function renderToday(){
   var now=new Date(), sched=scheduledDay(now);
@@ -1225,7 +1225,7 @@ function bindFood(){
       f[k]=Math.max(0,(f[k]||0)+d); saveData(); render(); };
   });
   document.querySelectorAll("button[data-supplement]").forEach(function(b){
-    b.onclick=function(){ toggleSupplement(b.getAttribute("data-supplement")); saveData(); render(); };
+    b.onclick=function(){ adjustSupplement(b.getAttribute("data-supplement"),+b.getAttribute("data-d")||0); saveData(); render(); };
   });
   var pq=document.getElementById("popsicle-quota");
   if(pq) pq.onchange=function(){ data.settings.popsicleQuota=Math.max(0,Math.round(+pq.value||0)); saveData(); render(); };
@@ -2230,7 +2230,7 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="12/18-3";
+var APP_VERSION="12/19-1";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
