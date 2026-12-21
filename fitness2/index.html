@@ -76,6 +76,19 @@ nav.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)
   display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:var(--muted)}
 .weekdots span.done{background:var(--good);border-color:var(--good);color:#fff}
 .weekdots span.today{border-color:var(--accent);color:var(--accent)}
+.weekdots span.rest{border-style:dashed;opacity:.5}
+.weeknote{padding:2px 0 10px}
+.weeknote input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--input);padding:8px 12px;font-size:16px;box-sizing:border-box}
+.restperiod-form{display:flex;flex-direction:column;gap:8px;padding:10px 0}
+.restperiod-dates{display:flex;gap:8px}
+.restperiod-dates label{flex:1;min-width:0;font-size:13.5px;color:var(--muted);font-weight:700}
+.restperiod-dates input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--input);padding:8px;font-size:16px;box-sizing:border-box;margin-top:4px}
+.restperiod-row{display:flex;gap:8px}
+.restperiod-row input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--input);padding:8px 12px;font-size:16px;box-sizing:border-box}
+.restperiod-row button{flex:none;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:900}
+.restperiod-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.restperiod-item .info{flex:1;min-width:0}
+.restperiod-item button{flex:none;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-weight:700}
 
 /* day switch */
 .dayswitch{display:flex;gap:8px;margin:12px 0 0}
@@ -277,7 +290,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/19-1</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/21-1</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -615,6 +628,19 @@ function normalize(d){
   ALL_DAYS.forEach(function(k){ var v=d.settings.weekdays[k]; if(!(v>=0&&v<=6)) d.settings.weekdays[k]=DAYS[k].weekday; });
   if(d.settings.fourDay==null) d.settings.fourDay=false;
   if(!D_PRESETS[d.settings.dPreset]) d.settings.dPreset="cardio";
+  if(!Array.isArray(d.restPeriods)) d.restPeriods=[];
+  d.restPeriods=d.restPeriods.filter(function(r){return r&&typeof r==="object"&&/^\d{4}-\d{2}-\d{2}$/.test(r.start||"")&&/^\d{4}-\d{2}-\d{2}$/.test(r.end||"")&&r.start<=r.end;})
+    .map(function(r){return {start:r.start,end:r.end,note:String(r.note||"")};});
+  if(!d.weekOverrides||typeof d.weekOverrides!=="object"||Array.isArray(d.weekOverrides)) d.weekOverrides={};
+  Object.keys(d.weekOverrides).forEach(function(k){
+    if(!d.weekOverrides[k]||typeof d.weekOverrides[k]!=="object"||Array.isArray(d.weekOverrides[k])) d.weekOverrides[k]={}; });
+  var legacyOv=d.settings.weekOverride;
+  if(legacyOv&&legacyOv.week&&legacyOv.map&&typeof legacyOv.map==="object"){
+    if(!d.weekOverrides[legacyOv.week]) d.weekOverrides[legacyOv.week]={};
+    Object.keys(legacyOv.map).forEach(function(dk){
+      if(d.weekOverrides[legacyOv.week][dk]==null) d.weekOverrides[legacyOv.week][dk]=legacyOv.map[dk]; });
+    delete d.settings.weekOverride;
+  }
   return d;
 }
 function saveData(){
@@ -642,19 +668,102 @@ var WEEK_CN=["日","一","二","三","四","五","六"];
 function fmtKey(k){var d=parseKey(k);return (d.getMonth()+1)+"/"+d.getDate()+"（週"+WEEK_CN[d.getDay()]+"）";}
 function mondayOf(dt){var d=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate());
   var diff=(d.getDay()+6)%7; d.setDate(d.getDate()-diff); return d;}
-function weekdayOf(dk,dt){
-  var ov=data.settings.weekOverride;
+function weekEntry(dt,create){
+  if(!data.weekOverrides||typeof data.weekOverrides!=="object") data.weekOverrides={};
+  var k=dateKey(mondayOf(dt||new Date()));
+  if(create&&(!data.weekOverrides[k]||typeof data.weekOverrides[k]!=="object")) data.weekOverrides[k]={};
+  return data.weekOverrides[k]||null;
+}
+function dayOverride(dk,dt){
+  var e=weekEntry(dt,false);
+  if(e&&e[dk]!=null) return e[dk];
+  var ov=data.settings&&data.settings.weekOverride;
   if(ov&&ov.week===dateKey(mondayOf(dt||new Date()))&&ov.map&&ov.map[dk]!=null) return ov.map[dk];
+  return null;
+}
+function restPeriods(){
+  if(!Array.isArray(data.restPeriods)) data.restPeriods=[];
+  return data.restPeriods;
+}
+function restPeriodFor(key){
+  var list=restPeriods();
+  for(var i=0;i<list.length;i++){ var r=list[i];
+    if(r&&r.start<=key&&key<=r.end) return r; }
+  return null;
+}
+function addRestPeriod(start,end,note){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(start||"")||!/^\d{4}-\d{2}-\d{2}$/.test(end||"")||start>end) return false;
+  restPeriods().push({start:start,end:end,note:String(note||"").trim()});
+  data.restPeriods.sort(function(a,b){return a.start<b.start?-1:(a.start>b.start?1:0);});
+  return true;
+}
+function removeRestPeriod(index){
+  var list=restPeriods();
+  if(!(index>=0&&index<list.length)) return false;
+  list.splice(index,1);
+  return true;
+}
+function scheduledDateOf(dk,dt){
+  var monday=mondayOf(dt||new Date());
+  var d=new Date(monday); d.setDate(d.getDate()+((weekdayOf(dk,dt)+6)%7));
+  return d;
+}
+function isWeekRest(dk,dt){
+  var o=dayOverride(dk,dt);
+  if(o&&typeof o==="object"&&o.rest) return true;
+  return !!restPeriodFor(dateKey(scheduledDateOf(dk,dt)));
+}
+function weekRestNote(dk,dt){
+  var o=dayOverride(dk,dt);
+  if(o&&typeof o==="object"&&o.rest&&o.note) return o.note;
+  var r=restPeriodFor(dateKey(scheduledDateOf(dk,dt)));
+  return r?(r.note||""):"";
+}
+function migrateLegacyWeekOverride(){
+  var ov=data.settings&&data.settings.weekOverride;
+  if(ov&&ov.week&&ov.map&&typeof ov.map==="object"){
+    if(!data.weekOverrides||typeof data.weekOverrides!=="object") data.weekOverrides={};
+    if(!data.weekOverrides[ov.week]) data.weekOverrides[ov.week]={};
+    Object.keys(ov.map).forEach(function(dk){
+      if(data.weekOverrides[ov.week][dk]==null) data.weekOverrides[ov.week][dk]=ov.map[dk]; });
+    delete data.settings.weekOverride;
+  }
+}
+function setWeekDayOverride(dk,value){
+  migrateLegacyWeekOverride();
+  var e=weekEntry(new Date(),true);
+  if(value===""||value==null) delete e[dk];
+  else if(value==="rest"){
+    var old=e[dk];
+    e[dk]={rest:true,note:(old&&typeof old==="object"&&old.note)?old.note:""};
+  }
+  else e[dk]=+value;
+  return e[dk]||null;
+}
+function setWeekRestNote(dk,note){
+  migrateLegacyWeekOverride();
+  var e=weekEntry(new Date(),true);
+  if(e[dk]&&typeof e[dk]==="object"&&e[dk].rest) e[dk].note=String(note||"");
+  return e[dk]||null;
+}
+function weekdayOf(dk,dt){
+  var o=dayOverride(dk,dt);
+  if(typeof o==="number"&&o>=0&&o<=6) return o;
   var w=(data.settings.weekdays||{})[dk];
   return (w>=0&&w<=6)?w:DAYS[dk].weekday;
 }
-function scheduledDay(dt){
+function fixedScheduledDay(dt){
   var days=activeDays();
   for(var i=0;i<days.length;i++){ if(weekdayOf(days[i],dt)===dt.getDay()) return days[i]; }
   return null;
 }
+function scheduledDay(dt){
+  var dk=fixedScheduledDay(dt);
+  if(dk&&isWeekRest(dk,dt)) return null;
+  return dk;
+}
 function nextTraining(dt){
-  for(var i=1;i<=7;i++){ var d=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+i);
+  for(var i=1;i<=21;i++){ var d=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+i);
     var s=scheduledDay(d); if(s) return {date:d,day:s}; }
   return null;
 }
@@ -670,19 +779,57 @@ function doneSetCount(log){
   Object.keys(log.sets).forEach(function(k){ if(k==="run1") return; (log.sets[k]||[]).forEach(function(st){ if(st&&st.done&&!st.warmup) n++; }); });
   return n;
 }
+function weekCompletedDays(monday){
+  var done={};
+  for(var i=0;i<7;i++){var d=new Date(monday);d.setDate(d.getDate()+i);
+    var log=data.logs[dateKey(d)];
+    if(log&&activeDays().indexOf(log.day)>=0&&(log.done||doneSetCount(log)>=8)) done[log.day]=true;}
+  return done;
+}
+function weekTargetCount(monday){
+  var done=weekCompletedDays(monday);
+  return activeDays().filter(function(dk){ return !isWeekRest(dk,monday)||done[dk]; }).length;
+}
 function weekDoneCount(monday){
   var n=0;
   for(var i=0;i<7;i++){var d=new Date(monday);d.setDate(d.getDate()+i);
     var log=data.logs[dateKey(d)]; if(log&&activeDays().indexOf(log.day)>=0&&(log.done||doneSetCount(log)>=8)) n++;}
-  return Math.min(n,activeDays().length);
+  return Math.min(n,weekTargetCount(monday));
+}
+function weekDoneText(monday){
+  var target=weekTargetCount(monday), done=weekDoneCount(monday);
+  if(target===0&&done===0) return "本週休息";
+  return done+" / "+target;
 }
 function streakWeeks(){
-  var monday=mondayOf(new Date()), streak=0, need=activeDays().length;
-  if(weekDoneCount(monday)>=need) streak++;
-  var m=new Date(monday);
-  for(var i=0;i<104;i++){ m.setDate(m.getDate()-7);
-    if(weekDoneCount(m)>=need) streak++; else break; }
+  var monday=mondayOf(new Date()), streak=0, m=new Date(monday);
+  for(var i=0;i<104;i++){
+    var target=weekTargetCount(m);
+    if(target>0){
+      if(weekDoneCount(m)>=target) streak++;
+      else if(i>0) break;
+    }
+    m.setDate(m.getDate()-7);
+  }
   return streak;
+}
+function restWeeksHTML(){
+  var rows=[];
+  restPeriods().slice().sort(function(a,b){return a.start>b.start?-1:1;}).forEach(function(r){
+    rows.push("休息期間 "+fmtKey(r.start)+"～"+fmtKey(r.end)+(r.note?"："+r.note:""));
+  });
+  var keys=Object.keys(data.weekOverrides||{}).sort().reverse();
+  keys.forEach(function(k){
+    var e=data.weekOverrides[k]; if(!e||typeof e!=="object") return;
+    var parts=[];
+    ALL_DAYS.forEach(function(dk){
+      var o=e[dk];
+      if(o&&typeof o==="object"&&o.rest) parts.push(DAYS[dk].name+" 休息"+(o.note?"："+o.note:""));
+    });
+    if(parts.length) rows.push(fmtKey(k)+" 那週・"+parts.join("；"));
+  });
+  if(!rows.length) return "";
+  return '<div class="notice" style="margin-top:10px">休息紀錄<br>'+rows.map(function(r){return esc(r);}).join("<br>")+'</div>';
 }
 function trainingWeekNo(){
   var keys=Object.keys(data.logs).filter(function(k){return data.logs[k]&&data.logs[k].done;}).sort();
@@ -899,11 +1046,12 @@ function statsHTML(){
     for(var i=0;i<7;i++){ var dd=new Date(monday); dd.setDate(dd.getDate()+i);
       var lg=data.logs[dateKey(dd)];
       if(lg&&lg.day===dk&&(lg.done||doneSetCount(lg)>=8)) doneWeek=true; }
-    var cls=doneWeek?"done":(dateKey(d)===todayKey()?"today":"");
-    return '<span class="'+cls+'">'+dk+'</span>';
+    var rest=isWeekRest(dk,monday)&&!doneWeek;
+    var cls=doneWeek?"done":(rest?"rest":(dateKey(d)===todayKey()?"today":""));
+    return '<span class="'+cls+'"'+(rest?' title="本週休息"':'')+'>'+dk+'</span>';
   }).join("");
   return '<div class="stats">'
-    +'<div class="stat"><div class="v num">'+done+'<small> / '+activeDays().length+'</small></div><div class="k">本週完成</div><div class="weekdots">'+dots+'</div></div>'
+    +'<div class="stat"><div class="v num">'+(weekTargetCount(monday)===0&&done===0?'本週休息':done+'<small> / '+weekTargetCount(monday)+'</small>')+'</div><div class="k">本週完成</div><div class="weekdots">'+dots+'</div></div>'
     +'<div class="stat"><div class="v num">'+streakWeeks()+'<small> 週</small></div><div class="k">連續全完成</div></div>'
     +'<div class="stat"><div class="v num">'+foodTotals(todayKey()).protein+'<small> / 120 克</small></div><div class="k">今天蛋白質</div></div>'
     +'</div>';
@@ -1151,13 +1299,18 @@ function renderToday(){
   var hasProgress=!!(log&&(log.done||Object.keys(log.sets||{}).some(function(k){return (log.sets[k]||[]).some(function(x){return x&&x.done;});})));
   var isRest=!sched&&!hasProgress&&!viewDayTouched;
   var ft=foodTotals(todayKey());
-  var h='<p class="small muted" style="margin:12px 2px 0">本週完成 '+weekDoneCount(mondayOf(new Date()))+' / '+activeDays().length+'・連續全完成 '+streakWeeks()+' 週・蛋白質 '+ft.protein+'/120克</p>';
+  var h='<p class="small muted" style="margin:12px 2px 0">本週完成 '+weekDoneText(mondayOf(new Date()))+'・連續全完成 '+streakWeeks()+' 週・蛋白質 '+ft.protein+'/120克</p>';
   if(isRest){
     var nx=nextTraining(now);
+    var fixedDk=fixedScheduledDay(now), period=restPeriodFor(todayKey());
+    var restNote=fixedDk?weekRestNote(fixedDk,now):(period?(period.note||""):"");
     h+='<div class="card restday"><div class="big">今天休息</div>'
+      +((period||(fixedDk&&isWeekRest(fixedDk,now)))
+        ?'<p class="muted" style="margin:8px 0 0">'+(period?("休息期間 "+fmtKey(period.start)+"～"+fmtKey(period.end)):DAYS[fixedDk].name+" 本週休息")
+          +(restNote?'・備註：<b style="color:var(--ink)">'+esc(restNote)+'</b>':"")+'</p>':"")
       +'<p class="muted" style="margin:8px 0 0">下一個訓練日：<b style="color:var(--ink)">'
-      +(dateKey(nx.date)===dateKey(new Date(now.getTime()+864e5))?"明天":fmtKey(dateKey(nx.date)))
-      +' '+DAYS[nx.day].name+'</b><br>睡眠只有 5–6 小時，休息日就好好睡，肌肉是休息時長的。</p>'
+      +(nx?((dateKey(nx.date)===dateKey(new Date(now.getTime()+864e5))?"明天":fmtKey(dateKey(nx.date)))
+      +' '+DAYS[nx.day].name):"下週照固定排法")+'</b><br>睡眠只有 5–6 小時，休息日就好好睡，肌肉是休息時長的。</p>'
       +'<p class="small muted">想補練或提前練，選一份開始；想看其他課表去「課表」頁，不會動到紀錄。</p>'
       +'<div class="swaprow" style="justify-content:center"><label>今天想練</label>'
       +'<select id="rest-day-select" style="flex:0 1 220px">'
@@ -1173,7 +1326,7 @@ function renderToday(){
   }
   if(hasProgress) viewDay=log.day;
   else if(viewDayTouched&&viewDay) { /* 休息日自選 */ }
-  else viewDay=sched||(log&&log.day)||nextTraining(now).day;
+  else viewDay=sched||(log&&log.day)||(nextTraining(now)?nextTraining(now).day:"A");
   log=todayLog(true);
   if(!hasProgress) log.day=viewDay;
   ensureSets(log,viewDay);
@@ -1342,7 +1495,7 @@ function bindToday(log){
   var fb=document.getElementById("finish-btn"); if(fb) fb.onclick=function(){
     if(!log.done&&doneSetCount(log)===0&&!confirm("今天還沒有任何打勾的組，確定要打卡今天嗎？補昨天的打卡請去「紀錄」頁補訓練紀錄。")) return;
     log.done=!log.done; saveData();
-    if(log.done) toast("打卡完成，本週 "+weekDoneCount(mondayOf(new Date()))+" / "+activeDays().length+"。記得吃夠蛋白質 120 克");
+    if(log.done) toast("打卡完成，本週 "+weekDoneText(mondayOf(new Date()))+"。記得吃夠蛋白質 120 克");
     renderToday();
   };
 }
@@ -1404,7 +1557,7 @@ function bindFoodJump(){
 }
 function weekdaySettingsHTML(){
   return '<div class="card"><h2>訓練星期設定</h2><p class="small muted" style="margin:0 0 10px">選各課表排星期幾，今日頁與本週完成會跟著改。提醒排程不會自動改，改了星期要跟助理說一聲。</p>'
-    +'<div class="foodrow" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>第四天 '+DAYS.D.name+'</b><div class="small muted">開啟後本週完成變 x/4；D 是補強，不計入漸進加量總量（60/64/69 組是三天基準）。</div>'
+    +'<div class="foodrow" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>第四天 '+DAYS.D.name+'</b><div class="small muted">開啟後本週完成變 x/4；D 是補強，不計入漸進加量總量（57/61/66 組是三天基準）。</div>'
     +'<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span class="small muted">第四天練</span>'
     +'<select id="d-preset" style="min-height:44px;border-radius:10px;padding:0 10px;font-weight:700;max-width:100%">'
     +[["cardio","心肺日（草皮區）"],["arms","肩臂補強"],["upper","胸背弱點"],["legs","腿臀滑雪"]].map(function(o){
@@ -1415,14 +1568,41 @@ function weekdaySettingsHTML(){
       return '<div class="foodrow"><b>'+DAYS[dk].name+'</b><select data-weekday="'+dk+'" style="min-height:44px;border-radius:10px;padding:0 10px;font-weight:700">'
       +[1,2,3,4,5,6,0].map(function(w){return '<option value="'+w+'"'+(((data.settings.weekdays||{})[dk])===w?' selected':'')+'>週'+WEEK_CN[w]+'</option>';}).join('')
       +'</select></div>';}).join('')
-    +'<p class="small muted" style="margin:12px 0 0">本週有事改天（只影響這一週，下週自動恢復固定排法）：</p>'
-    +activeDays().map(function(dk){
-      var ov=data.settings.weekOverride, cur=(ov&&ov.week===dateKey(mondayOf(new Date()))&&ov.map)?ov.map[dk]:null;
-      if(cur!=null&&cur===((data.settings.weekdays||{})[dk])) cur=null;
-      return '<div class="foodrow"><b>'+DAYS[dk].name+' 本週</b><select data-week-override="'+dk+'" style="min-height:44px;border-radius:10px;padding:0 10px;font-weight:700">'
-      +'<option value=""'+(cur==null?' selected':'')+'>照固定排法（週'+WEEK_CN[(data.settings.weekdays||{})[dk]]+'）</option>'
-      +[1,2,3,4,5,6,0].map(function(w){return '<option value="'+w+'"'+(cur===w?' selected':'')+'>改週'+WEEK_CN[w]+'</option>';}).join('')
-      +'</select></div>';}).join('')+'</div>';
+    +'<p class="small muted" style="margin:12px 0 0">本週有事改天或休息（只影響這一週，下週自動恢復固定排法）：</p>'
+    +restPeriodsHTML()
+    +activeDays().map(function(dk){ return weekOverrideRowHTML(dk); }).join('')+'</div>';
+}
+function restPeriodsHTML(){
+  var today=new Date(), endD=new Date(today); endD.setDate(endD.getDate()+6);
+  var h='<div class="foodrow" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>休息期間</b>'
+    +'<div class="small muted">出國或生病用：選幾號到幾號，區間內的課表視為休息，不算未完成</div></div></div>';
+  restPeriods().forEach(function(r,i){
+    h+='<div class="restperiod-item"><div class="info"><b>'+fmtKey(r.start)+'～'+fmtKey(r.end)+'</b>'
+      +(r.note?'<div class="small muted">備註：'+esc(r.note)+'</div>':'')+'</div>'
+      +'<button data-del-rest-period="'+i+'" aria-label="刪除休息期間 '+fmtKey(r.start)+'到'+fmtKey(r.end)+'">刪除</button></div>';
+  });
+  h+='<div class="restperiod-form">'
+    +'<div class="restperiod-dates">'
+    +'<label>開始日期<input type="date" id="rest-period-start" value="'+todayKey()+'" aria-label="休息開始日期"></label>'
+    +'<label>結束日期<input type="date" id="rest-period-end" value="'+dateKey(endD)+'" aria-label="休息結束日期"></label></div>'
+    +'<div class="restperiod-row"><input type="text" id="rest-period-note" placeholder="備註：出國／生病／腰不舒服" aria-label="休息期間備註">'
+    +'<button id="rest-period-add">新增</button></div></div>';
+  return h;
+}
+function weekOverrideRowHTML(dk){
+  var cur=dayOverride(dk,new Date());
+  var isRest=!!(cur&&typeof cur==="object"&&cur.rest);
+  if(typeof cur==="number"&&cur===((data.settings.weekdays||{})[dk])) cur=null;
+  var h='<div class="foodrow"><b style="flex:1;min-width:0">'+DAYS[dk].name+' 本週</b>'
+    +'<select data-week-override="'+dk+'" '
+    +'style="min-height:44px;border-radius:10px;padding:0 10px;font-weight:700;max-width:58%">'
+    +'<option value=""'+(cur==null?' selected':'')+'>照固定排法（週'+WEEK_CN[(data.settings.weekdays||{})[dk]]+'）</option>'
+    +[1,2,3,4,5,6,0].map(function(w){return '<option value="'+w+'"'+(cur===w?' selected':'')+'>改週'+WEEK_CN[w]+'</option>';}).join('')
+    +'<option value="rest"'+(isRest?' selected':'')+'>本週休息</option>'
+    +'</select></div>';
+  if(isRest) h+='<div class="weeknote"><input type="text" data-week-rest-note="'+dk+'" value="'+esc(cur.note||"")+'" '
+    +'placeholder="備註：出國／生病／腰不舒服" aria-label="'+DAYS[dk].name+'休息備註"></div>';
+  return h;
 }
 function bindWeekdaySettings(){
   var dp=document.getElementById("d-preset");
@@ -1441,14 +1621,32 @@ function bindWeekdaySettings(){
     toast(fd.checked?"第四天 D 已啟用，本週完成 x/4":"第四天 D 已停用，本週完成 x/3");
     render();
   };
+  var rpAdd=document.getElementById("rest-period-add");
+  if(rpAdd) rpAdd.onclick=function(){
+    var start=document.getElementById("rest-period-start").value;
+    var end=document.getElementById("rest-period-end").value;
+    var note=document.getElementById("rest-period-note").value;
+    if(!addRestPeriod(start,end,note)){ toast("日期填錯了，結束日期不能比開始早"); return; }
+    saveData(); viewDay=null; viewDayTouched=false;
+    toast("休息期間已新增："+fmtKey(start)+"～"+fmtKey(end));
+    render(); };
+  document.querySelectorAll("button[data-del-rest-period]").forEach(function(b){
+    b.onclick=function(){ var i=+b.getAttribute("data-del-rest-period"), r=restPeriods()[i];
+      if(!r) return;
+      if(!confirm("確定刪除休息期間 "+fmtKey(r.start)+"～"+fmtKey(r.end)+(r.note?"（"+r.note+"）":"")+" 嗎？")) return;
+      removeRestPeriod(i); saveData(); viewDay=null; viewDayTouched=false;
+      toast("休息期間已刪除"); render(); };
+  });
+  document.querySelectorAll("input[data-week-rest-note]").forEach(function(inp){
+    inp.oninput=function(){ setWeekRestNote(inp.getAttribute("data-week-rest-note"),inp.value); saveData(); };
+  });
   document.querySelectorAll("select[data-week-override]").forEach(function(sel){
     sel.onchange=function(){ var dk=sel.getAttribute("data-week-override");
-      if(!data.settings.weekOverride||data.settings.weekOverride.week!==dateKey(mondayOf(new Date())))
-        data.settings.weekOverride={week:dateKey(mondayOf(new Date())),map:{}};
-      if(sel.value==="") delete data.settings.weekOverride.map[dk];
-      else data.settings.weekOverride.map[dk]=+sel.value;
-      saveData(); viewDay=null;
-      toast(sel.value===""?DAYS[dk].name+" 本週照固定排法":DAYS[dk].name+" 本週改週"+WEEK_CN[+sel.value]);
+      setWeekDayOverride(dk,sel.value);
+      saveData(); viewDay=null; viewDayTouched=false;
+      toast(sel.value===""?DAYS[dk].name+" 本週照固定排法"
+        :(sel.value==="rest"?DAYS[dk].name+" 本週休息，可填備註"
+        :DAYS[dk].name+" 本週改週"+WEEK_CN[+sel.value]));
       render(); };
   });
   document.querySelectorAll("select[data-weekday]").forEach(function(sel){
@@ -1466,7 +1664,7 @@ function renderPlan(){
   var ph=volumePhase();
   if(!planDay||MENU_DAYS.indexOf(planDay)<0) planDay=scheduledDay(new Date())||"A";
   var h='<div class="card"><h2>課表（唯讀看內容）</h2>'
-    +'<p class="small" style="margin:0">'+activeDays().map(function(dk){return '週'+WEEK_CN[weekdayOf(dk)]+' '+DAYS[dk].name;}).join('・')+'，不趕時間。'
+    +'<p class="small" style="margin:0">'+activeDays().map(function(dk){return '週'+WEEK_CN[weekdayOf(dk)]+' '+DAYS[dk].name+(isWeekRest(dk)?'（本週休息）':'');}).join('・')+'，不趕時間。'
     +'這裡只是看課表，不會改到任何紀錄；今天要練的在「今日」頁。'
     +'熱身：飛輪或快走 5 分鐘＋輕重量暖身組。次數先做到上限，再加重。蛋白質每天約 120 克。</p>'
     +'<div class="notice">漸進加量計畫・目前：<b>'+ph.label+'</b>'+(ph.total?'（三天全週 '+ph.total+' 正式組）':'（組數減半）')+'，'+ph.rir+'。<br>'
@@ -1478,7 +1676,7 @@ function renderPlan(){
     +safetyHTML();
   h+='<div class="dayswitch">'+MENU_DAYS.map(function(dk){
     return '<button data-plan-day="'+dk+'" class="'+(planDay===dk?"on":"")+'">'+DAYS[dk].name
-      +'<small>'+(dk==="RUN"?"臨時記":(dk==="D"&&!data.settings.fourDay?"未啟用":("週"+WEEK_CN[weekdayOf(dk)])))+'</small></button>';
+      +'<small>'+(dk==="RUN"?"臨時記":(dk==="D"&&!data.settings.fourDay?"未啟用":(isWeekRest(dk)?"本週休息":("週"+WEEK_CN[weekdayOf(dk)]))))+'</small></button>';
   }).join("")+'</div>';
   h+='<div class="card" style="padding-bottom:4px"><h2>'+DAYS[planDay].name+'（'+DAYS[planDay].focus+'）</h2></div>';
   DAYS[planDay].exercises.forEach(function(ex,i){ h+=exerciseHTML(ex,i,null,false); });
@@ -1805,7 +2003,9 @@ function backfillDayFor(dateK,currentDay){
   if(log&&log.day&&MENU_DAYS.indexOf(log.day)>=0) return {day:log.day,rest:false,existing:true};
   var sched=scheduledDay(parseKey(dateK));
   if(sched) return {day:sched,rest:false,existing:false};
-  return {day:(MENU_DAYS.indexOf(currentDay)>=0?currentDay:"A"),rest:true,existing:false};
+  var fixed=fixedScheduledDay(parseKey(dateK));
+  var note=(fixed&&isWeekRest(fixed,parseKey(dateK)))?weekRestNote(fixed,parseKey(dateK)):"";
+  return {day:(MENU_DAYS.indexOf(currentDay)>=0?currentDay:"A"),rest:true,existing:false,restNote:note};
 }
 function backfillHTML(){
   var yest=new Date(); yest.setDate(yest.getDate()-1);
@@ -1813,7 +2013,7 @@ function backfillHTML(){
   var d=backfill.date;
   var auto=backfillDayFor(d,backfill.day);
   var hint=auto.existing?("這天已有 "+DAYS[auto.day].name+" 紀錄，會直接編輯。")
-    :auto.rest?"這天原本休息，可自己選課表。"
+    :auto.rest?("這天原本休息"+(auto.restNote?"（備註："+auto.restNote+"）":"")+"，可自己選課表。")
     :("這天排 "+DAYS[auto.day].name+"，已自動選好，可自己改。");
   var h='<div class="card"><h2>補訓練紀錄</h2>'
     +'<p class="small muted" style="margin:0 0 10px">選日期就自動跳那天的課表，按「開始補」就能填那天的重量、打勾和打卡。已有紀錄的那天會直接編輯，不會清掉原本打勾。</p>'
@@ -1895,7 +2095,8 @@ function bindBackfill(){
 function renderHistory(){
   var keys=Object.keys(data.logs).sort().reverse();
   var h=volumeHTML()+backfillHTML()+'<div class="card"><h2>訓練歷史</h2>'
-    +'<p class="small muted" style="margin:0">紀錄往左或右滑才會出現刪除。 本週完成 '+weekDoneCount(mondayOf(new Date()))+' / '+activeDays().length+'，連續全完成 '+streakWeeks()+' 週。</p>';
+    +'<p class="small muted" style="margin:0">紀錄往左或右滑才會出現刪除。 本週完成 '+weekDoneText(mondayOf(new Date()))+'，連續全完成 '+streakWeeks()+' 週。</p>'
+    +restWeeksHTML();
   if(!keys.length) h+='<div class="empty">還沒有紀錄。去「今日訓練」完成第一練吧。</div>';
   keys.forEach(function(k){
     var log=data.logs[k]; if(!log) return;
@@ -2230,7 +2431,7 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="12/19-1";
+var APP_VERSION="12/21-1";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
