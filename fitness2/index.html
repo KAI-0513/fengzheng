@@ -316,7 +316,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/21-3</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/21-4</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -2284,10 +2284,12 @@ function bindCalendar(){
   document.querySelectorAll("[data-cal-cancel-rest]").forEach(function(b){
     b.onclick=function(){
       var k=b.getAttribute("data-cal-cancel-rest"), info=restInfoForDate(k);
-      var msg=fmtKey(k)+" 確定取消休息嗎？";
-      if(info&&info.period&&info.period.start!==info.period.end)
-        msg="這天在休息期間 "+fmtKey(info.period.start)+"～"+fmtKey(info.period.end)+" 裡，取消會整段取消，確定嗎？";
-      if(!confirm(msg)) return;
+      if(b.getAttribute("data-armed")!=="1"){
+        disarmAllRemoveButtons(b); b.setAttribute("data-armed","1");
+        b.textContent=(info&&info.period&&info.period.start!==info.period.end)
+          ? "確定取消休息？整段取消，再按一次" : "確定取消休息？再按一次";
+        b.style.color="#fff"; b.style.background="var(--bad,#c0392b)"; return;
+      }
       cancelCalRest(k);
       toast(fmtKey(k)+" 已取消休息");
       refresh();
@@ -2634,15 +2636,15 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="12/21-3";
+var APP_VERSION="12/21-4";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
-  b.textContent="刪除此動作";
+  b.textContent=b.hasAttribute&&b.hasAttribute("data-cal-cancel-rest")?"取消休息":"刪除此動作";
   if(b.style){ b.style.color=""; b.style.background=""; }
 }
 function disarmAllRemoveButtons(except){
-  document.querySelectorAll('button[data-remove-ex][data-armed="1"]').forEach(function(b){
+  document.querySelectorAll('button[data-remove-ex][data-armed="1"],button[data-cal-cancel-rest][data-armed="1"]').forEach(function(b){
     if(b!==except) disarmRemoveButton(b);
   });
 }
@@ -2715,7 +2717,7 @@ document.querySelectorAll("#tabs button").forEach(function(b){
     : '今天<span class="tag">休息</span>';
   document.addEventListener("click",function(e){
     var t=e.target;
-    if(t&&t.closest&&t.closest('button[data-remove-ex][data-armed="1"]')) return;
+    if(t&&t.closest&&t.closest('button[data-remove-ex][data-armed="1"],button[data-cal-cancel-rest][data-armed="1"]')) return;
     disarmAllRemoveButtons(null);
   },true);
   initTimer();
