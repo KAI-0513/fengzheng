@@ -290,7 +290,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/21-1</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/21-2</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -2481,7 +2481,14 @@ function checkForUpdate(){
 }
 
 /* ============ 分頁與啟動 ============ */
+function updateTitle(){
+  var now=new Date(), sched=scheduledDay(now);
+  document.getElementById("page-title").innerHTML=sched
+    ? '今天練 <span class="tag">'+DAYS[sched].name+'</span>'
+    : '今天<span class="tag">休息</span>';
+}
 function render(){
+  updateTitle();
   if(currentTab==="today") renderToday();
   else if(currentTab==="food") renderFood();
   else if(currentTab==="history") renderHistory();
