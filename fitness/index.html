@@ -266,6 +266,32 @@ table.ptable tr.total td{font-weight:900;border-top:2px solid var(--line)}
 #timerbar.collapsed .timer-btns button{min-height:42px}
 body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 
+.cal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.cal-head h2{flex:1;min-width:0;margin:0}
+.cal-nav{flex:none;min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-weight:900;font-size:17px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-wd{text-align:center;font-size:12.5px;font-weight:900;color:var(--muted);padding:2px 0}
+.cal-cell{min-width:0;min-height:54px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--ink);padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px}
+.cal-cell .cd{font-size:14.5px;font-weight:900;line-height:1.15}
+.cal-cell .cl{font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.1;white-space:nowrap}
+.cal-dot{width:9px;height:9px;border-radius:50%;background:transparent;flex:none}
+.cal-green{background:var(--good-soft);border-color:var(--good)} .cal-green .cal-dot{background:var(--good)}
+.cal-orange{background:var(--warn-soft);border-color:var(--warn)} .cal-orange .cal-dot{background:var(--warn)}
+.cal-gray{background:var(--chip);opacity:.75} .cal-gray .cal-dot{background:var(--muted)}
+.cal-red{background:var(--bad-soft);border-color:var(--bad)} .cal-red .cal-dot{background:var(--bad)}
+.cal-pending .cal-dot{background:transparent;border:2px solid var(--accent);width:7px;height:7px}
+.cal-none{opacity:.55}
+.cal-today{box-shadow:inset 0 0 0 2px var(--accent)}
+.cal-sel{outline:2px solid var(--ink);outline-offset:-2px}
+.cal-legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.cal-legend span{display:inline-flex;align-items:center;gap:5px}
+.cal-legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.cal-detail{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.cal-detail .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cal-detail .row button{flex:1 1 130px;min-height:46px}
+.cal-note{display:flex;gap:8px;margin-top:10px}
+.cal-note input{flex:1;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--input);padding:8px 12px;font-size:16px;box-sizing:border-box}
+.cal-note button{flex:none;min-height:46px;padding:0 14px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:900}
 .restday{text-align:center;padding:28px 16px}
 .restday .big{font-size:26px;font-weight:900}
 .datepick{display:flex;gap:8px;align-items:center;margin:12px 0 0;flex-wrap:wrap}
@@ -290,7 +316,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/21-2</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/21-3</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -873,19 +899,19 @@ function volumePhase(key){
   if(key<="2027-01-26") return {n:4,label:"滑雪前減量週",total:0,rir:"輕量，留 4 下以上",bonus:{},taper:true};
   return {n:3,label:"滑雪後恢復進階期",total:66,rir:"每組留 1–2 下",bonus:{a3:1,a5:1,b4:1,c4:1,a1:1,b2:1,c1:1,a6:1,b8:1}};
 }
-function setsFor(ex){
+function setsFor(ex,key){
   if(ex.cardio) return ex.sets;
-  var ph=volumePhase();
+  var ph=volumePhase(key);
   if(ph.taper) return Math.max(1,Math.round(ex.sets/2));
   return ex.sets+(ph.bonus[ex.id]||0);
 }
 /* 正式組數可自己調：log.setCount[exId] 覆寫處方（含漸進 bonus），範圍 1–8 */
-function formalSetsFor(ex,log){
+function formalSetsFor(ex,log,key){
   if(log&&log.setCount&&Object.prototype.hasOwnProperty.call(log.setCount,ex.id)){
     var v=+log.setCount[ex.id];
     if(v>0) return Math.max(1,Math.min(8,Math.round(v)));
   }
-  return setsFor(ex);
+  return setsFor(ex,key);
 }
 function stepWarmup(log,dayKey,exId,d){
   if(!log) return null;
@@ -2092,9 +2118,185 @@ function bindBackfill(){
     if(bc) bc.onclick=function(){ backfill.open=false; saveData(); renderHistory(); toast("補紀錄完成"); };
   }
 }
+
+/* ============ 月曆檢視 ============ */
+var calCursor=null; /* {y,m} m=0-11 */
+var calSelected=null;
+function prescribedSets(dayKey,log,key){
+  if(!DAYS[dayKey]||dayKey==="RUN") return 0;
+  var n=0;
+  logExercises(log||{},dayKey).forEach(function(ex){
+    if(ex.cardio||isRemovedEx(log,ex.id)) return;
+    n+=formalSetsFor(ex,log,key);
+  });
+  return n;
+}
+function restInfoForDate(key){
+  var dt=parseKey(key), period=restPeriodFor(key);
+  var sched=fixedScheduledDay(dt), ov=sched?dayOverride(sched,dt):null;
+  var weekRest=!!(ov&&typeof ov==="object"&&ov.rest);
+  if(!period&&!weekRest) return null;
+  return {period:period,weekRest:weekRest,sched:sched,
+    note:(weekRest&&ov.note)?ov.note:(period?(period.note||""):"")};
+}
+/* 燈號：綠=已練>=8組，或打卡且組數達處方一半；橘=有練(或打卡)但未達綠燈門檻；
+   灰=休息期間/單課表休息；紅=過去排程該練沒練也沒休息理由；未來不紅；今天未練=pending */
+function dayStatus(key){
+  var dt=parseKey(key), log=data.logs[key]||null;
+  var sched=fixedScheduledDay(dt);
+  var sets=log?doneSetCount(log):0;
+  var runDone=!!(log&&log.sets&&log.sets.run1&&(log.sets.run1||[]).some(function(st){return st&&st.done;}));
+  var dayKey=(log&&log.day)||sched||null;
+  var prescribed=prescribedSets(dayKey,log,key);
+  var rest=restInfoForDate(key);
+  var base={key:key,log:log,sched:sched,dayKey:dayKey,sets:sets,prescribed:prescribed,
+    rest:rest,note:rest?rest.note:"",future:key>todayKey(),today:key===todayKey()};
+  if(log&&(sets>=8||runDone||(log.done&&(prescribed===0||sets*2>=prescribed)))){ base.status="green"; return base; }
+  if(log&&(sets>0||log.done||runDone)){ base.status="orange"; return base; }
+  if(rest){ base.status="gray"; return base; }
+  if(base.future){ base.status=sched?"future":"none"; return base; }
+  if(sched&&key<todayKey()){ base.status="red"; return base; }
+  if(sched&&base.today){ base.status="pending"; return base; }
+  base.status="none"; return base;
+}
+function calShiftMonth(d){
+  var now=new Date();
+  if(!calCursor) calCursor={y:now.getFullYear(),m:now.getMonth()};
+  var dt=new Date(calCursor.y,calCursor.m+d,1);
+  calCursor={y:dt.getFullYear(),m:dt.getMonth()};
+  return calCursor;
+}
+function setCalRest(key,note){
+  var info=restInfoForDate(key);
+  if(info&&info.period){ info.period.note=String(note||"").trim(); return "period"; }
+  if(info&&info.weekRest){
+    var e=weekEntry(parseKey(key),true);
+    if(e[info.sched]&&typeof e[info.sched]==="object") e[info.sched].note=String(note||"").trim();
+    return "week";
+  }
+  return addRestPeriod(key,key,note)?"added":false;
+}
+function cancelCalRest(key){
+  var info=restInfoForDate(key), n=0;
+  if(!info) return 0;
+  if(info.period){
+    data.restPeriods=restPeriods().filter(function(r){ return !(r.start<=key&&key<=r.end); });
+    n++;
+  }
+  if(info.weekRest){
+    var e=weekEntry(parseKey(key),false);
+    if(e&&e[info.sched]&&typeof e[info.sched]==="object"&&e[info.sched].rest){ delete e[info.sched]; n++; }
+  }
+  return n;
+}
+function calToggleCheckin(key){
+  if(key>todayKey()) return false;
+  var log=data.logs[key];
+  if(!log){
+    var sched=fixedScheduledDay(parseKey(key));
+    log={day:sched||"A",sets:{},done:true,pain:{back:0,knee:0,note:""}};
+    data.logs[key]=log;
+    return true;
+  }
+  log.done=!log.done;
+  return log.done;
+}
+var CAL_STATUS_TXT={green:"綠燈・完成",orange:"橘燈・有練但沒做完",gray:"灰色・休息（出國／請假）",
+  red:"紅燈・該練沒練",pending:"今天排程・還沒練",future:"未來排程",none:"一般休息日"};
+function calendarHTML(){
+  var now=new Date();
+  if(!calCursor) calCursor={y:now.getFullYear(),m:now.getMonth()};
+  if(!calSelected) calSelected=todayKey();
+  var y=calCursor.y,m=calCursor.m;
+  var first=new Date(y,m,1), daysInMonth=new Date(y,m+1,0).getDate();
+  var offset=(first.getDay()+6)%7;
+  var h='<div class="card"><div class="cal-head"><h2>月曆・'+y+' 年 '+(m+1)+' 月</h2>'
+    +'<button class="cal-nav" data-cal-nav="-1" aria-label="上個月">‹</button>'
+    +'<button class="cal-nav" data-cal-nav="1" aria-label="下個月">›</button></div>'
+    +'<div class="cal-grid">'
+    +["一","二","三","四","五","六","日"].map(function(w){return '<div class="cal-wd">'+w+'</div>';}).join('');
+  for(var i=0;i<offset;i++) h+='<div></div>';
+  for(var d=1;d<=daysInMonth;d++){
+    var key=y+"-"+pad(m+1)+"-"+pad(d), st=dayStatus(key);
+    var letter=st.dayKey?(st.dayKey==="RUN"?"跑":st.dayKey):(st.status==="gray"?"休":"");
+    h+='<button class="cal-cell cal-'+st.status+(st.today?" cal-today":"")+(key===calSelected?" cal-sel":"")
+      +'" data-cal-day="'+key+'" aria-label="'+fmtKey(key)+' '+CAL_STATUS_TXT[st.status]+'">'
+      +'<span class="cd">'+d+'</span><span class="cal-dot"></span>'
+      +'<span class="cl">'+esc(letter)+'</span></button>';
+  }
+  h+='</div><div class="cal-legend">'
+    +'<span><i style="background:var(--good)"></i>綠・完成</span>'
+    +'<span><i style="background:var(--warn)"></i>橘・沒做完</span>'
+    +'<span><i style="background:var(--muted)"></i>灰・出國／請假</span>'
+    +'<span><i style="background:var(--bad)"></i>紅・該去沒去</span></div>';
+  /* 詳情 */
+  var sel=dayStatus(calSelected), log=sel.log;
+  h+='<div class="cal-detail"><h3>'+fmtKey(calSelected)+(sel.today?"（今天）":"")+'・'+CAL_STATUS_TXT[sel.status]+'</h3>'
+    +'<p class="small muted" style="margin:6px 0 0">'
+    +(sel.dayKey?("課表 "+esc(DAYS[sel.dayKey]?DAYS[sel.dayKey].name:sel.dayKey)):"無排程課表")
+    +(sel.prescribed?("・已打勾 "+sel.sets+" / 處方 "+sel.prescribed+" 組"):(log?"・已打勾 "+sel.sets+" 組":""))
+    +"・"+(log?(log.done?"已打卡":"未打卡"):"無紀錄")
+    +(sel.rest?("・休息備註："+esc(sel.note||"（未填）")):"")
+    +'</p>';
+  if(sel.rest&&sel.rest.period&&(sel.rest.period.start!==sel.rest.period.end))
+    h+='<p class="small muted" style="margin:4px 0 0">休息期間 '+fmtKey(sel.rest.period.start)+'～'+fmtKey(sel.rest.period.end)+'，取消休息會整段取消。</p>';
+  h+='<div class="row">';
+  if(!sel.future)
+    h+='<button class="ghostbtn" data-cal-checkin="'+calSelected+'">'+(log&&log.done?"取消打卡":"補打卡")+'</button>';
+  if(sel.rest)
+    h+='<button class="ghostbtn" data-cal-cancel-rest="'+calSelected+'">取消休息</button>';
+  h+='</div>'
+    +'<div class="cal-note"><input id="cal-rest-note" type="text" placeholder="休息備註：出國／請假／生病" value="'+esc(sel.note)+'">'
+    +'<button data-cal-set-rest="'+calSelected+'">'+(sel.rest?"更新備註":"設為休息")+'</button></div>'
+    +'</div></div>';
+  return h;
+}
+function bindCalendar(){
+  function refresh(){
+    var y=(typeof window!=="undefined"&&window.scrollY)||0;
+    saveData(); updateTitle(); renderHistory();
+    if(typeof window!=="undefined"&&window.scrollTo) window.scrollTo(0,y);
+  }
+  document.querySelectorAll("[data-cal-nav]").forEach(function(b){
+    b.onclick=function(){ calShiftMonth(+b.getAttribute("data-cal-nav")); renderHistory(); };
+  });
+  document.querySelectorAll("[data-cal-day]").forEach(function(b){
+    b.onclick=function(){ calSelected=b.getAttribute("data-cal-day"); renderHistory(); };
+  });
+  document.querySelectorAll("[data-cal-checkin]").forEach(function(b){
+    b.onclick=function(){
+      var k=b.getAttribute("data-cal-checkin");
+      if(!data.logs[k]&&!confirm(fmtKey(k)+" 還沒有紀錄，確定直接補打卡嗎？")) return;
+      var done=calToggleCheckin(k);
+      toast(fmtKey(k)+(done?" 已補打卡":" 已取消打卡"));
+      refresh();
+    };
+  });
+  document.querySelectorAll("[data-cal-set-rest]").forEach(function(b){
+    b.onclick=function(){
+      var k=b.getAttribute("data-cal-set-rest");
+      var inp=document.getElementById("cal-rest-note");
+      setCalRest(k,inp?inp.value:"");
+      toast(fmtKey(k)+" 已設為休息");
+      refresh();
+    };
+  });
+  document.querySelectorAll("[data-cal-cancel-rest]").forEach(function(b){
+    b.onclick=function(){
+      var k=b.getAttribute("data-cal-cancel-rest"), info=restInfoForDate(k);
+      var msg=fmtKey(k)+" 確定取消休息嗎？";
+      if(info&&info.period&&info.period.start!==info.period.end)
+        msg="這天在休息期間 "+fmtKey(info.period.start)+"～"+fmtKey(info.period.end)+" 裡，取消會整段取消，確定嗎？";
+      if(!confirm(msg)) return;
+      cancelCalRest(k);
+      toast(fmtKey(k)+" 已取消休息");
+      refresh();
+    };
+  });
+}
 function renderHistory(){
   var keys=Object.keys(data.logs).sort().reverse();
-  var h=volumeHTML()+backfillHTML()+'<div class="card"><h2>訓練歷史</h2>'
+  var h=volumeHTML()+backfillHTML()+calendarHTML()+'<div class="card"><h2>訓練歷史</h2>'
     +'<p class="small muted" style="margin:0">紀錄往左或右滑才會出現刪除。 本週完成 '+weekDoneText(mondayOf(new Date()))+'，連續全完成 '+streakWeeks()+' 週。</p>'
     +restWeeksHTML();
   if(!keys.length) h+='<div class="empty">還沒有紀錄。去「今日訓練」完成第一練吧。</div>';
@@ -2133,6 +2335,7 @@ function renderHistory(){
   h+='</div>'+inbodyHTML()+bodyHTML();
   document.getElementById("view").innerHTML=h;
   bindSwipe();
+  bindCalendar();
   bindBackfill();
   bindBody();
   document.querySelectorAll("[data-backfill-done]").forEach(function(b){
@@ -2431,7 +2634,7 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="12/21-2";
+var APP_VERSION="12/21-3";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
