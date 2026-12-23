@@ -280,6 +280,8 @@ body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0
 .cal-gray{background:var(--chip);opacity:.75} .cal-gray .cal-dot{background:var(--muted)}
 .cal-red{background:var(--bad-soft);border-color:var(--bad)} .cal-red .cal-dot{background:var(--bad)}
 .cal-pending .cal-dot{background:transparent;border:2px solid var(--accent);width:7px;height:7px}
+.cal-moved{background:var(--chip);opacity:.75} .cal-moved .cal-dot{background:var(--muted)}
+.cal-prestart{opacity:.55}
 .cal-none{opacity:.55}
 .cal-today{box-shadow:inset 0 0 0 2px var(--accent)}
 .cal-sel{outline:2px solid var(--ink);outline-offset:-2px}
@@ -316,7 +318,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/21-4</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/23-1</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -777,6 +779,15 @@ function weekdayOf(dk,dt){
   if(typeof o==="number"&&o>=0&&o<=6) return o;
   var w=(data.settings.weekdays||{})[dk];
   return (w>=0&&w<=6)?w:DAYS[dk].weekday;
+}
+function baseWeekdayOf(dk){
+  var w=(data.settings.weekdays||{})[dk];
+  return (w>=0&&w<=6)?w:DAYS[dk].weekday;
+}
+function baseScheduledDay(dt){
+  var days=activeDays();
+  for(var i=0;i<days.length;i++){ if(baseWeekdayOf(days[i])===dt.getDay()) return days[i]; }
+  return null;
 }
 function fixedScheduledDay(dt){
   var days=activeDays();
@@ -2140,20 +2151,69 @@ function restInfoForDate(key){
     note:(weekRest&&ov.note)?ov.note:(period?(period.note||""):"")};
 }
 /* 燈號：綠=已練>=8組，或打卡且組數達處方一半；橘=有練(或打卡)但未達綠燈門檻；
-   灰=休息期間/單課表休息；紅=過去排程該練沒練也沒休息理由；未來不紅；今天未練=pending */
+   灰=休息期間/單課表休息；紅=過去排程該練沒練也沒休息理由；未來不紅；今天未練=pending；
+   改=同週該課表已在其他天練（完成或有紀錄），或本週改天設定把課表移到其他天，原日不紅；
+   課表開始日 2026/12/14 之前的排程日不紅、淡色無燈（prestart） */
+var PROGRAM_START_KEY="2026-12-14";
+function logRunDone(log){
+  return !!(log&&log.sets&&log.sets.run1&&(log.sets.run1||[]).some(function(st){return st&&st.done;}));
+}
+function logHasRecord(log){
+  return !!(log&&(doneSetCount(log)>0||log.done||logRunDone(log)));
+}
+function logIsGreen(key,log){
+  if(!log) return false;
+  var sets=doneSetCount(log), prescribed=prescribedSets(log.day,log,key);
+  return sets>=8||logRunDone(log)||(log.done&&(prescribed===0||sets*2>=prescribed));
+}
+function weekWorkoutElsewhere(dayKey,key){
+  if(!dayKey) return null;
+  var monday=mondayOf(parseKey(key)), best=null;
+  for(var i=0;i<7;i++){
+    var d=new Date(monday); d.setDate(d.getDate()+i);
+    var k=dateKey(d); if(k===key) continue;
+    var log=data.logs[k];
+    if(!log||log.day!==dayKey||!logHasRecord(log)) continue;
+    var cand={day:dayKey,toKey:k,green:logIsGreen(k,log),record:true};
+    if(!best||(cand.green&&!best.green)) best=cand;
+    if(best.green) break;
+  }
+  return best;
+}
+function movedInfoForDate(key,sched,baseSched){
+  var dt=parseKey(key);
+  if(sched){
+    var doneElse=weekWorkoutElsewhere(sched,key);
+    if(doneElse) return doneElse;
+    return null;
+  }
+  if(baseSched){
+    var ov=dayOverride(baseSched,dt);
+    if(typeof ov==="number"&&ov>=0&&ov<=6&&ov!==baseWeekdayOf(baseSched)){
+      var actual=weekWorkoutElsewhere(baseSched,key);
+      if(actual) return actual;
+      return {day:baseSched,toKey:dateKey(scheduledDateOf(baseSched,dt)),green:false,record:false,override:true};
+    }
+  }
+  return null;
+}
 function dayStatus(key){
   var dt=parseKey(key), log=data.logs[key]||null;
-  var sched=fixedScheduledDay(dt);
+  var sched=fixedScheduledDay(dt), baseSched=baseScheduledDay(dt);
   var sets=log?doneSetCount(log):0;
-  var runDone=!!(log&&log.sets&&log.sets.run1&&(log.sets.run1||[]).some(function(st){return st&&st.done;}));
-  var dayKey=(log&&log.day)||sched||null;
+  var runDone=logRunDone(log);
+  var moved=movedInfoForDate(key,sched,baseSched);
+  var dayKey=(log&&log.day)||sched||(moved&&moved.day)||baseSched||null;
   var prescribed=prescribedSets(dayKey,log,key);
   var rest=restInfoForDate(key);
-  var base={key:key,log:log,sched:sched,dayKey:dayKey,sets:sets,prescribed:prescribed,
-    rest:rest,note:rest?rest.note:"",future:key>todayKey(),today:key===todayKey()};
+  var base={key:key,log:log,sched:sched,baseSched:baseSched,dayKey:dayKey,sets:sets,prescribed:prescribed,
+    rest:rest,moved:moved,note:rest?rest.note:"",future:key>todayKey(),today:key===todayKey(),
+    prestart:key<PROGRAM_START_KEY};
   if(log&&(sets>=8||runDone||(log.done&&(prescribed===0||sets*2>=prescribed)))){ base.status="green"; return base; }
   if(log&&(sets>0||log.done||runDone)){ base.status="orange"; return base; }
   if(rest){ base.status="gray"; return base; }
+  if(base.prestart&&(sched||baseSched)){ base.status="prestart"; return base; }
+  if(moved){ base.status="moved"; return base; }
   if(base.future){ base.status=sched?"future":"none"; return base; }
   if(sched&&key<todayKey()){ base.status="red"; return base; }
   if(sched&&base.today){ base.status="pending"; return base; }
@@ -2202,7 +2262,8 @@ function calToggleCheckin(key){
   return log.done;
 }
 var CAL_STATUS_TXT={green:"綠燈・完成",orange:"橘燈・有練但沒做完",gray:"灰色・休息（出國／請假）",
-  red:"紅燈・該練沒練",pending:"今天排程・還沒練",future:"未來排程",none:"一般休息日"};
+  red:"紅燈・該練沒練",pending:"今天排程・還沒練",future:"未來排程",none:"一般休息日",
+  moved:"淡灰・已改天",prestart:"課表開始前"};
 function calendarHTML(){
   var now=new Date();
   if(!calCursor) calCursor={y:now.getFullYear(),m:now.getMonth()};
@@ -2218,7 +2279,8 @@ function calendarHTML(){
   for(var i=0;i<offset;i++) h+='<div></div>';
   for(var d=1;d<=daysInMonth;d++){
     var key=y+"-"+pad(m+1)+"-"+pad(d), st=dayStatus(key);
-    var letter=st.dayKey?(st.dayKey==="RUN"?"跑":st.dayKey):(st.status==="gray"?"休":"");
+    var letter=st.status==="moved"?((st.moved&&st.moved.day?st.moved.day:st.dayKey)+"改")
+      :(st.dayKey?(st.dayKey==="RUN"?"跑":st.dayKey):(st.status==="gray"?"休":""));
     h+='<button class="cal-cell cal-'+st.status+(st.today?" cal-today":"")+(key===calSelected?" cal-sel":"")
       +'" data-cal-day="'+key+'" aria-label="'+fmtKey(key)+' '+CAL_STATUS_TXT[st.status]+'">'
       +'<span class="cd">'+d+'</span><span class="cal-dot"></span>'
@@ -2228,14 +2290,18 @@ function calendarHTML(){
     +'<span><i style="background:var(--good)"></i>綠・完成</span>'
     +'<span><i style="background:var(--warn)"></i>橘・沒做完</span>'
     +'<span><i style="background:var(--muted)"></i>灰・出國／請假</span>'
-    +'<span><i style="background:var(--bad)"></i>紅・該去沒去</span></div>';
+    +'<span><i style="background:var(--bad)"></i>紅・該去沒去</span>'
+    +'<span><i style="background:var(--muted)"></i>改・已改天練</span></div>';
   /* 詳情 */
   var sel=dayStatus(calSelected), log=sel.log;
   h+='<div class="cal-detail"><h3>'+fmtKey(calSelected)+(sel.today?"（今天）":"")+'・'+CAL_STATUS_TXT[sel.status]+'</h3>'
     +'<p class="small muted" style="margin:6px 0 0">'
     +(sel.dayKey?("課表 "+esc(DAYS[sel.dayKey]?DAYS[sel.dayKey].name:sel.dayKey)):"無排程課表")
-    +(sel.prescribed?("・已打勾 "+sel.sets+" / 處方 "+sel.prescribed+" 組"):(log?"・已打勾 "+sel.sets+" 組":""))
-    +"・"+(log?(log.done?"已打卡":"未打卡"):"無紀錄")
+    +(sel.status==="prestart" ? "・2026/12/14 才開始"
+      : sel.status==="moved"&&sel.moved
+      ? ("・已改到 "+fmtKey(sel.moved.toKey)+(sel.moved.record?" 練":""))
+      : ((sel.prescribed?("・已打勾 "+sel.sets+" / 處方 "+sel.prescribed+" 組"):(log?"・已打勾 "+sel.sets+" 組":""))
+        +"・"+(log?(log.done?"已打卡":"未打卡"):"無紀錄")))
     +(sel.rest?("・休息備註："+esc(sel.note||"（未填）")):"")
     +'</p>';
   if(sel.rest&&sel.rest.period&&(sel.rest.period.start!==sel.rest.period.end))
@@ -2636,7 +2702,7 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="12/21-4";
+var APP_VERSION="12/23-1";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
