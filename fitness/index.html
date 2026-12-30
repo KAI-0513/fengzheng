@@ -282,6 +282,8 @@ body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0
 .cal-pending .cal-dot{background:transparent;border:2px solid var(--accent);width:7px;height:7px}
 .cal-moved{background:var(--chip);opacity:.75} .cal-moved .cal-dot{background:var(--muted)}
 .cal-prestart{opacity:.55}
+.cal-other{border-style:dashed}
+.cal-other .cd{color:var(--muted);opacity:.65}
 .cal-none{opacity:.55}
 .cal-today{box-shadow:inset 0 0 0 2px var(--accent)}
 .cal-sel{outline:2px solid var(--ink);outline-offset:-2px}
@@ -318,7 +320,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/30-1</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/30-2</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -2226,6 +2228,12 @@ function calShiftMonth(d){
   calCursor={y:dt.getFullYear(),m:dt.getMonth()};
   return calCursor;
 }
+function calSelectDay(key){
+  calSelected=key;
+  var dt=parseKey(key);
+  calCursor={y:dt.getFullYear(),m:dt.getMonth()};
+  return calCursor;
+}
 function setCalRest(key,note){
   var info=restInfoForDate(key);
   if(info&&info.period){ info.period.note=String(note||"").trim(); return "period"; }
@@ -2276,12 +2284,16 @@ function calendarHTML(){
     +'<button class="cal-nav" data-cal-nav="1" aria-label="下個月">›</button></div>'
     +'<div class="cal-grid">'
     +["一","二","三","四","五","六","日"].map(function(w){return '<div class="cal-wd">'+w+'</div>';}).join('');
-  for(var i=0;i<offset;i++) h+='<div></div>';
-  for(var d=1;d<=daysInMonth;d++){
-    var key=y+"-"+pad(m+1)+"-"+pad(d), st=dayStatus(key);
+  /* 補滿整週：月初前顯示上個月最後幾天、月底後順著顯示下個月 1、2、3… */
+  var totalCells=Math.ceil((offset+daysInMonth)/7)*7;
+  var gridStart=new Date(y,m,1-offset);
+  for(var i=0;i<totalCells;i++){
+    var dt=new Date(gridStart); dt.setDate(gridStart.getDate()+i);
+    var key=dateKey(dt), d=dt.getDate(), st=dayStatus(key);
+    var other=dt.getMonth()!==m;
     var letter=st.status==="moved"?((st.moved&&st.moved.day?st.moved.day:st.dayKey)+"改")
       :(st.dayKey?(st.dayKey==="RUN"?"跑":st.dayKey):(st.status==="gray"?"休":""));
-    h+='<button class="cal-cell cal-'+st.status+(st.today?" cal-today":"")+(key===calSelected?" cal-sel":"")
+    h+='<button class="cal-cell cal-'+st.status+(other?" cal-other":"")+(st.today?" cal-today":"")+(key===calSelected?" cal-sel":"")
       +'" data-cal-day="'+key+'" aria-label="'+fmtKey(key)+' '+CAL_STATUS_TXT[st.status]+'">'
       +'<span class="cd">'+d+'</span><span class="cal-dot"></span>'
       +'<span class="cl">'+esc(letter)+'</span></button>';
@@ -2327,7 +2339,7 @@ function bindCalendar(){
     b.onclick=function(){ calShiftMonth(+b.getAttribute("data-cal-nav")); renderHistory(); };
   });
   document.querySelectorAll("[data-cal-day]").forEach(function(b){
-    b.onclick=function(){ calSelected=b.getAttribute("data-cal-day"); renderHistory(); };
+    b.onclick=function(){ calSelectDay(b.getAttribute("data-cal-day")); renderHistory(); };
   });
   document.querySelectorAll("[data-cal-checkin]").forEach(function(b){
     b.onclick=function(){
@@ -2702,7 +2714,7 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="12/30-1";
+var APP_VERSION="12/30-2";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
