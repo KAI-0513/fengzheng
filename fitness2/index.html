@@ -24,8 +24,8 @@
   --good:#1d7a4f; --good-soft:#e2f2e9; --warn:#9a5b00; --warn-soft:#fdf0d8;
   --bad:#b3261e; --bad-soft:#fbe9e7; --chip:#ecece4; --input:#fbfbf8;
   --shadow:0 1px 3px rgba(20,20,20,.08);
-  /* 字級階梯 12/13/15/17/20/24/30（輸入框16防iOS放大、計時器40為顯示例外） */
-  --fs-xs:12px; --fs-s:13px; --fs-m:15px; --fs-l:17px; --fs-xl:20px; --fs-2xl:24px; --fs-3xl:30px;
+  /* 字級階梯 11/12/13/15/17/20/24（輸入框16防iOS放大、計時器34為顯示例外） */
+  --fs-xs:11px; --fs-s:12px; --fs-m:13px; --fs-l:15px; --fs-xl:17px; --fs-2xl:20px; --fs-3xl:24px;
   /* 圓角三級（999膠囊、50%圓形除外） */
   --r-s:10px; --r-m:12px; --r-l:16px;
 }
@@ -42,7 +42,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);
   font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
-  font-size:16px;line-height:1.55;
+  font-size:15px;line-height:1.5;
   padding-bottom:calc(120px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{font-size:16px}
@@ -51,7 +51,7 @@ button{cursor:pointer}
 .wrap{max-width:760px;margin:0 auto;padding:0 14px}
 
 /* header */
-header{padding:20px 0 6px}
+header{padding:16px 0 4px}
 .date-line{color:var(--muted);font-size:var(--fs-m);font-weight:500}
 h1{margin:2px 0 0;font-size:var(--fs-3xl);font-weight:900;line-height:1.2}
 h1 .tag{color:var(--accent)}
@@ -60,16 +60,16 @@ h1 .tag{color:var(--accent)}
 /* tabs */
 nav.tabs{position:sticky;top:0;z-index:30;background:var(--bg);
   padding:10px 0 8px;display:flex;gap:8px}
-nav.tabs button{flex:1 1 0;min-width:0;min-height:48px;white-space:nowrap;padding:0 2px;border:1px solid var(--line);background:var(--card);
+nav.tabs button{flex:1 1 0;min-width:0;min-height:44px;white-space:nowrap;padding:0 2px;border:1px solid var(--line);background:var(--card);
   border-radius:var(--r-m);font-weight:700;font-size:var(--fs-m);color:var(--muted)}
 .weekswitch{display:flex;gap:6px;margin:12px 0 0}
-.weekswitch button{flex:1;min-height:44px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--card);font-weight:900;font-size:var(--fs-s);color:var(--muted);padding:0 2px}
+.weekswitch button{flex:1;min-width:0;white-space:nowrap;min-height:44px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--card);font-weight:900;font-size:var(--fs-s);color:var(--muted);padding:0 2px}
 .weekswitch button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 nav.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 /* cards & blocks */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);
-  padding:16px;margin:12px 0;box-shadow:var(--shadow)}
+  padding:14px;margin:12px 0;box-shadow:var(--shadow)}
 .card h2{margin:0 0 8px;font-size:var(--fs-xl);font-weight:900}
 .card h3{margin:0;font-size:var(--fs-l);font-weight:900}
 .muted{color:var(--muted)} .small{font-size:var(--fs-s)}
@@ -105,14 +105,14 @@ nav.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)
 
 /* day switch */
 .dayswitch{display:flex;gap:8px;margin:12px 0 0}
-.dayswitch button{flex:1;min-height:52px;border-radius:var(--r-m);border:1px solid var(--line);
+.dayswitch button{flex:1;min-width:0;min-height:48px;border-radius:var(--r-m);border:1px solid var(--line);
   background:var(--card);font-weight:900;font-size:var(--fs-m);line-height:1.25;padding:6px 2px}
 .dayswitch button small{display:block;font-size:var(--fs-xs);font-weight:500;color:var(--muted)}
 .dayswitch button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .dayswitch button.on small{color:var(--accent-ink);opacity:.85}
 
 /* exercise */
-.ex{padding:16px}
+.ex{padding:14px}
 .ex-head{display:flex;align-items:flex-start;gap:10px}
 .ex-no{flex:none;width:34px;height:34px;border-radius:var(--r-s);background:var(--accent-soft);
   color:var(--accent);font-weight:700;font-size:var(--fs-xl);display:flex;align-items:center;justify-content:center}
@@ -126,7 +126,7 @@ select.titleswap:focus-visible{outline:2px solid var(--accent);outline-offset:1p
 .titleswap-arrow{flex:none;color:var(--accent);font-size:var(--fs-s);font-weight:900;pointer-events:none}
 .ex-meta{color:var(--muted);font-size:var(--fs-s);font-weight:700;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ex-meta b{color:var(--accent)}
-.cue{margin-top:10px;background:var(--accent-soft);border-radius:var(--r-m);padding:10px 12px;font-size:var(--fs-m)}
+.cue{margin-top:8px;background:var(--accent-soft);border-radius:var(--r-m);padding:8px 10px;font-size:var(--fs-m)}
 .cue b{color:var(--accent)}
 details.more{margin-top:8px}
 details.more summary{min-height:40px;display:flex;align-items:center;gap:6px;
@@ -134,7 +134,7 @@ details.more summary{min-height:40px;display:flex;align-items:center;gap:6px;
 details.more summary::-webkit-details-marker{display:none}
 details.more summary::after{content:"▾";margin-left:auto}
 details.more[open] summary::after{content:"▴"}
-.mistake{font-size:var(--fs-m);background:var(--warn-soft);border-radius:var(--r-m);padding:10px 12px}
+.mistake{font-size:var(--fs-m);background:var(--warn-soft);border-radius:var(--r-m);padding:8px 10px}
 .mistake b{color:var(--warn)}
 .vlink{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin-top:8px;
   padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--input);
@@ -143,21 +143,21 @@ details.more[open] summary::after{content:"▴"}
 
 /* set rows */
 .sets{margin-top:12px;display:flex;flex-direction:column;gap:8px}
-.foodrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.foodrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
 .stepper{display:flex;align-items:center;gap:8px}
-.stepper button{min-width:44px;min-height:44px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:var(--fs-l);font-weight:900}
+.stepper button{min-width:40px;min-height:40px;position:relative;border-radius:var(--r-m);border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:var(--fs-l);font-weight:900}
 .stepper .num{font-size:var(--fs-xl);font-weight:900;min-width:28px;text-align:center}
 .cardiorow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
 .cardiorow .field input{padding:6px 46px 6px 8px;text-align:left}
-.setrow.cardio{grid-template-columns:52px 1fr 52px}
-.setrow{display:grid;grid-template-columns:52px 1fr 76px 52px;gap:8px;align-items:center}
+.setrow.cardio{grid-template-columns:48px 1fr 48px}
+.setrow{display:grid;grid-template-columns:48px 1fr 68px 48px;gap:6px;align-items:center}
 .setrow .sn{font-weight:900;color:var(--muted);font-size:var(--fs-m);text-align:center}
 .field{position:relative}
-.field input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:var(--r-m);
-  background:var(--input);color:var(--ink);padding:6px 62px 6px 8px;font-size:var(--fs-l);font-weight:700;text-align:center}
+.field input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:var(--r-m);
+  background:var(--input);color:var(--ink);padding:6px 54px 6px 8px;font-size:16px;font-weight:700;text-align:center}
 .field label{position:absolute;right:10px;top:50%;transform:translateY(-50%);
   font-size:var(--fs-xs);color:var(--muted);font-weight:700;pointer-events:none}
-.donebtn{min-height:48px;border-radius:var(--r-m);border:2px solid var(--line);background:var(--input);
+.donebtn{min-height:44px;border-radius:var(--r-m);border:2px solid var(--line);background:var(--input);
   font-size:var(--fs-xl);font-weight:900;color:var(--muted)}
 .donebtn.on{background:var(--good);border-color:var(--good);color:#fff}
 .setrow.finished{background:var(--good-soft);border-radius:var(--r-m);padding:6px;margin:-6px -6px}
@@ -177,7 +177,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .setrow.warmup .sn{color:var(--accent)}
 .swaprow{display:flex;gap:8px;align-items:center;margin-top:10px}
 .swaprow label{font-size:var(--fs-s);color:var(--muted);font-weight:700;white-space:nowrap}
-.altbtn{min-height:40px;padding:0 12px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--chip);color:var(--ink);font-weight:700;white-space:nowrap}
+.altbtn{min-height:36px;padding:0 10px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--chip);color:var(--ink);font-weight:700;white-space:nowrap}
 .swaprow select{flex:1;min-width:0;width:100%;min-height:44px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--input);color:var(--ink);font-weight:700;padding:0 10px}
 .videorow{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;margin-top:8px}
 .videorow .vlink{margin-top:0;min-height:34px;padding:4px 10px;white-space:nowrap;flex:none}
@@ -195,17 +195,19 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .cue-editor-row .cue-save{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .lasttime{font-size:var(--fs-s);color:var(--muted);margin-top:8px}
 .addex-form{margin-top:12px}
-.addex-form select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--input);color:var(--ink);font-weight:700;padding:6px 10px}
-.removedbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:var(--fs-m);font-weight:700}
+.addex-form select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--input);color:var(--ink);font-weight:700;padding:6px 10px}
+.removedbar{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;margin-top:10px;font-size:var(--fs-s);font-weight:700}
+.removedbar .removed-label{flex:none;white-space:nowrap}
+.removedbar .altbtn{flex:1 1 0;min-width:0;min-height:36px;padding:0 6px;font-size:var(--fs-s);overflow:hidden;text-overflow:ellipsis}
 .ex-delbtn{flex:none;align-self:flex-start;margin-top:1px;min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--bad);background:transparent;color:var(--bad);font-weight:700;font-size:var(--fs-s);white-space:nowrap}
 .lasttime b{color:var(--ink)}
 
 /* buttons */
-.bigbtn{display:block;width:100%;min-height:56px;border:none;border-radius:var(--r-l);
+.bigbtn{display:block;width:100%;min-height:52px;border:none;border-radius:var(--r-l);
   background:var(--accent);color:var(--accent-ink);font-size:var(--fs-l);font-weight:900;margin:16px 0}
 .bigbtn.done-state{background:var(--good);color:#fff}
-.ghostbtn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;
-  padding:8px 18px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--card);
+.ghostbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:6px 14px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--card);
   font-weight:700;font-size:var(--fs-m)}
 .ghostbtn.danger{color:var(--bad);border-color:var(--bad)}
 
@@ -225,7 +227,7 @@ textarea{width:100%;border:1px solid var(--line);border-radius:var(--r-m);backgr
 .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .formgrid .full{grid-column:1/-1}
 .flabel{font-size:var(--fs-s);font-weight:700;color:var(--muted);margin-bottom:4px;display:block}
-.finput{width:100%;min-height:48px;border:1px solid var(--line);border-radius:var(--r-m);
+.finput{width:100%;min-height:44px;border:1px solid var(--line);border-radius:var(--r-m);
   background:var(--input);padding:6px 12px;font-size:16px;font-weight:700}
 
 /* lists */
@@ -233,7 +235,7 @@ textarea{width:100%;border:1px solid var(--line);border-radius:var(--r-m);backgr
 .show-del .delbtn{display:inline-flex;align-items:center}
 .hist-item{border-top:1px solid var(--line);padding:12px 0}
 .hist-item:first-of-type{border-top:none}
-.hist-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hist-head{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap}
 .hist-head .d{font-weight:900}
 .hist-head .sp{flex:1}
 .delbtn{display:none;min-height:40px;padding:4px 12px;border-radius:var(--r-s);border:1px solid var(--line);
@@ -259,15 +261,15 @@ table.ptable tr.total td{font-weight:900;border-top:2px solid var(--line)}
   border-top:1px solid var(--line)}
 #timerbar .inner{max-width:760px;margin:0 auto}
 .timer-top{display:flex;align-items:center;gap:12px}
-#timer-clock{font-size:40px;font-weight:700;line-height:1;min-width:104px}
+#timer-clock{font-size:34px;font-weight:700;line-height:1;min-width:88px}
 #timer-clock.ringing{color:var(--good)}
 .timer-label{font-size:var(--fs-s);color:var(--muted);font-weight:700;line-height:1.3}
 .timer-btns{margin-left:auto;display:flex;gap:8px}
-.timer-btns button{min-height:48px;min-width:64px;border-radius:var(--r-m);border:none;
-  background:var(--accent);color:var(--accent-ink);font-weight:900;font-size:var(--fs-m);padding:0 14px}
+.timer-btns button{min-height:44px;min-width:56px;border-radius:var(--r-m);border:none;
+  background:var(--accent);color:var(--accent-ink);font-weight:900;font-size:var(--fs-m);padding:0 10px}
 .timer-btns button.alt{background:var(--chip);color:var(--ink)}
-.presets{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
-.presets button{min-height:40px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);
+.presets{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:nowrap}
+.presets button{flex:1 1 0;min-width:0;min-height:38px;padding:4px 2px;white-space:nowrap;border-radius:999px;border:1px solid var(--line);
   background:var(--input);font-weight:700;font-size:var(--fs-m)}
 .presets button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .presets .custom{display:flex;align-items:center;gap:6px;font-size:var(--fs-s);color:var(--muted);font-weight:700}
@@ -286,7 +288,7 @@ body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0
 .cal-nav{flex:none;min-width:44px;min-height:44px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--chip);color:var(--ink);font-weight:900;font-size:var(--fs-l)}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .cal-wd{text-align:center;font-size:var(--fs-xs);font-weight:900;color:var(--muted);padding:2px 0}
-.cal-cell{min-width:0;min-height:54px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--input);color:var(--ink);padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px}
+.cal-cell{min-width:0;min-height:50px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--input);color:var(--ink);padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px}
 .cal-cell .cd{font-size:var(--fs-m);font-weight:900;line-height:1.15}
 .cal-cell .cl{font-size:var(--fs-xs);font-weight:700;color:var(--muted);line-height:1.1;white-space:nowrap}
 .cal-dot{width:9px;height:9px;border-radius:50%;background:transparent;flex:none}
@@ -302,8 +304,8 @@ body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0
 .cal-none{opacity:.55}
 .cal-today{box-shadow:inset 0 0 0 2px var(--accent)}
 .cal-sel{outline:2px solid var(--ink);outline-offset:-2px}
-.cal-legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:var(--fs-xs);font-weight:700;color:var(--muted)}
-.cal-legend span{display:inline-flex;align-items:center;gap:5px}
+.cal-legend{display:flex;flex-wrap:nowrap;gap:4px 8px;margin-top:10px;font-size:var(--fs-xs);font-weight:700;color:var(--muted)}
+.cal-legend span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .cal-legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .cal-detail{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
 .cal-detail .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -314,9 +316,9 @@ body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0
 .restday{text-align:center;padding:28px 16px}
 .restday .big{font-size:var(--fs-2xl);font-weight:900}
 .datepick{display:flex;gap:8px;align-items:center;margin:12px 0 0;flex-wrap:wrap}
-.datepick button{flex:1;min-height:48px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--card);font-weight:900;font-size:var(--fs-m);color:var(--muted);padding:4px 2px}
+.datepick button{flex:1;min-width:0;min-height:44px;border-radius:var(--r-m);border:1px solid var(--line);background:var(--card);font-weight:900;font-size:var(--fs-m);color:var(--muted);padding:4px 2px}
 .datepick button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.datepick input[type=date]{flex:1.2;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--input);color:var(--ink);font-weight:700;padding:6px 8px;font-size:16px}
+.datepick input[type=date]{flex:1.2;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--input);color:var(--ink);font-weight:700;padding:6px 8px;font-size:16px}
 table.ptable tr[data-food-jump]{cursor:pointer}
 .notice{font-size:var(--fs-s);color:var(--muted);background:var(--chip);border-radius:var(--r-m);padding:10px 12px;margin:12px 0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -369,12 +371,18 @@ details.more summary::before{content:"";position:absolute;inset:-2px 0}
 .mb10{margin:0 0 10px}.mb12{margin:0 0 12px}.flex1{flex:1;min-width:0}.flexnone{flex:none}
 .nowrap{white-space:nowrap}.ink{color:var(--ink)}.xscroll{overflow-x:auto}
 .wfull900{width:100%;font-weight:900}.wfull52{width:100%;min-height:52px;font-weight:900}
-.quickbtn{width:auto;padding:0 8px;font-size:var(--fs-s);white-space:nowrap}
+.quickrow .quickstepper{flex:1;min-width:0;flex-wrap:nowrap;gap:6px}
+.quickbtn{flex:1 1 0;min-width:0;min-height:40px;padding:0 4px;font-size:var(--fs-s);font-weight:700;white-space:nowrap;border-radius:var(--r-s);border:1px solid var(--line);background:var(--chip);color:var(--ink)}
+.oneline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foodrow>div:first-child{min-width:0}
+.foodrow .small{white-space:nowrap}
+.stepper{flex:none}.quickrow .stepper{flex:1}
+.stepper button::after{content:"";position:absolute;inset:-2px}
 .numinput64{width:64px;min-height:44px;text-align:center}
 .wheyinput{width:52px;min-height:44px;text-align:center;border:1px solid var(--line);border-radius:var(--r-s);background:var(--input)}
 .rowstart{align-items:flex-start}.center{justify-content:center}
 /* 已完成動作收合 */
-.ex-done{padding:12px 16px}
+.ex-done{padding:10px 14px}
 .ex-expand{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;border:none;background:transparent;color:inherit;text-align:left}
 .ex-expand .ex-title{flex:1;min-width:0}
 .ex-done-title{display:block;font-size:var(--fs-l);font-weight:900;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -401,7 +409,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 2026.12.30-8</div>
+    <div class="sub">先加次數到上限，再加重・版 2026.12.30-9</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -510,14 +518,29 @@ var SWAPS={
  dl2:["臀橋／臀推","腿彎舉機"],dl3:["低階梯離心下踏","靠牆靜蹲"],
  dl4:["單腳站平衡（扶椅）","靠牆靜蹲"],dl5:["坐姿提踵","單腳提踵（扶牆）","腿推機提踵"]};
 var SWAP_INFO={"腹部訓練機": ["坐穩握把手，吐氣用腹肌把肋骨往骨盆捲、像蝦子捲起來，停1秒慢慢回；重量輕、動作慢，記插銷kg。腰提醒：捲腹是脊椎彎曲，你椎間盤稍膨出，寧輕勿重，腰酸就停，不要用手拉硬扯。", "用手臂拉；用髖屈肌代償整個人往下折；回放直接放掉；重量太重腰酸硬撐。"],"啞鈴側平舉": ["用手肘帶動往兩側抬，想像手肘往牆壁推、把水倒出來，抬到肩膀高度就好，肩膀下壓不要聳肩。重量記單邊。", "用身體晃甩；聳肩代償；抬太高超過肩膀。"],"器械三頭伸展機": ["坐穩背貼椅背、手肘靠在靠墊上對齊轉軸，只用前臂把把手往下壓到手臂打直，停1秒夾三頭，慢慢回放。重量記插銷數字。", "手肘離開靠墊用肩膀推；聳肩；用身體壓下去借力；回放直接放掉。"],"啞鈴臥推": ["肩胛後下壓貼椅，啞鈴下放到胸兩側、手肘約45度，想像往中間靠攏推起。重量記單邊。", "啞鈴撞在一起；下放太深拉肩膀；用腰拱借力。"], "器械胸推": ["肩胛後下壓貼椅背，用胸把把手往前推，推到底手肘不鎖死，慢慢回放感覺胸被拉開。", "聳肩往前捲；屁股離椅；放太快用彈的。"], "史密斯臥推": ["先架保護擋，肩胛後下壓、腳踩穩，槓下放到下胸輕觸推起，手肘45–75度。重量記槓片。", "沒架保護擋；用胸彈槓；大拱腰借力。"], "上斜器械胸推": ["椅背貼好、肩胛壓住，用上胸把把手往前上方推，慢慢回放。", "聳肩；腰往後凹；放太快。"], "上斜史密斯臥推": ["椅背30–45度、架保護擋，槓下放到上胸輕觸推起。重量記槓片。", "椅背太陡變肩推；手肘全開；用胸彈。"], "滑輪飛鳥": ["手肘微彎固定，想像抱大樹用胸把手往中間夾，停1秒，核心收好。", "手肘一直彎直變推；用身體甩；手開太後拉肩。"], "啞鈴飛鳥": ["躺椅上肘微彎固定，慢慢往兩側打開到胸有拉伸感，再用胸夾回來。重量輕。", "下放太深拉肩；肘彎太多變臥推；用彈的。"], "伏地挺身": ["身體一直線、肚子夾緊，手肘約45度，下到胸接近地面推起。撐不住膝蓋跪地。", "塌腰翹屁股；只做半程；聳肩。"], "坐姿啞鈴肩推": ["背貼椅背、肚子收緊，啞鈴從耳朵高度往上推，想像推開天花板。重量記單邊。", "腰往後凹借力；聳肩；下放太低。"], "史密斯肩推": ["背貼椅、架保護擋，槓從下巴高度往上推，肚子收緊不拱腰。", "腰凹借力；槓下放太低壓肩；聳肩。"], "滑輪肩推": ["背貼椅或站穩核心收緊，把手往上推到底不鎖肘，慢慢回放。", "用腰晃借力；聳肩；放太快。"], "滑輪側平舉": ["手肘帶動往側邊抬到肩高，想像手肘往牆推，肩膀下壓。", "聳肩；用身體甩；抬太高。"], "器械側平舉": ["背貼椅，手肘帶動往兩側抬到肩高停1秒，慢慢放下。", "聳肩用斜方肌；用彈的；重量太重。"], "繩索過頭三頭伸展": ["背對滑輪、手肘夾頭兩側固定，只伸前臂往前上方推直，停1秒。", "手肘亂晃；腰往後凹；用身體推。"], "啞鈴過頭三頭伸展": ["雙手握一支啞鈴舉過頭，手肘夾緊只彎前臂，伸直停1秒。", "手肘外開；腰凹借力；下放太快。"], "窄握臥推": ["握距約肩寬、架保護擋，槓下放到下胸，手肘貼身體往上推。重量記槓片。", "握太窄壓手腕；手肘外開；沒保護擋。"], "飛輪": ["座椅調到踩到底膝微彎，輕阻力踩到微喘能講話，膝蓋跟腳尖同方向。", "座椅太低壓膝；阻力太重用腰晃；膝內夾。"], "橢圓機": ["腳掌踩穩、扶手輕扶，微喘能講話的速度，膝蓋跟腳尖同方向。", "整個人掛扶手；膝內夾；速度快到喘不過氣。"], "划船機": ["先腿推、再身體後傾、最後手拉到肋骨；回程反順序。背打直不駝。", "彎腰駝背拉；只用手拉；腰往後凹。"], "滑輪下拉": ["肩膀先下壓，手肘往肋骨兩側壓下拉到上胸停1秒，回放手臂打直背拉長。", "身體後倒變划船；聳肩；拉到脖子後。"], "彈力帶引體向上": ["彈力帶套槓踩住或跪住，肩下壓、手肘往肋骨壓，下巴過槓慢慢放下。", "用腳蹬彈上去；聳肩；只拉一半。"], "坐姿滑輪划船": ["坐直胸挺肚子收緊，手肘貼身往後帶到腰側夾肩胛停1秒，回放腰不彎。", "前後搖晃借力；彎腰駝背；聳肩。"], "單臂滑輪划船": ["坐穩另一手扶大腿，手肘往後口袋拉夾肩胛停1秒，回放背拉長腰不扭。", "身體扭轉甩；彎腰；只用手拉。"], "器械划船": ["胸貼靠墊或背貼椅，手肘往後帶夾肩胛停1秒，慢慢回放。", "聳肩；用腰甩；放回直接放掉。"], "單臂啞鈴划船（胸靠斜椅）": ["胸貼斜椅靠墊（護腰），手肘往後口袋帶，夾肩胛停1秒慢慢放下。重量記單邊。", "聳肩；身體扭轉；用甩的。"], "輔助引體向上機": ["輔助調到能做6–10下，肩下壓手肘往肋骨壓，下巴過槓慢慢放下。記輔助重量。", "腳蹬借力；聳肩；只拉一半。"], "滑輪反向飛鳥": ["胸貼靠墊或站穩微前傾核心收，肘微彎往兩側打開夾肩胛，重量輕動作慢。", "用腰甩；聳肩；肘彎太多變划船。"], "蝴蝶機反向": ["胸貼靠墊，手肘微彎往兩側打開，想像肩胛往中間夾，停1秒慢慢回。", "聳肩；用彈的；重量太重。"], "臉拉（Face Pull）": ["滑輪調臉高，繩往額頭兩側拉，手肘高於手，夾肩胛停1秒。", "用腰後仰借力；聳肩；重量太重。"], "滑輪彎舉": ["手肘貼身體固定，只彎前臂往上，頂端停1秒慢慢放到底。", "手肘往前跑；身體晃；放太快。"], "啞鈴彎舉": ["手肘貼身體固定，掌心朝前往上舉停1秒，慢慢放下。重量記單邊。", "用腰甩；手肘後拉；手腕彎掉。"], "槓鈴彎舉": ["站穩肚子收緊，手肘貼身體，只彎前臂往上，慢慢放下。重量記槓片。", "用腰晃借力；手肘往前跑；放太快。"], "繩索錘式彎舉": ["掌心相對握繩，手肘貼身體固定往上舉停1秒慢慢放下。", "身體甩；手肘後拉；聳肩。"], "反握彎舉": ["掌心朝下握槓或啞鈴，手肘固定往上舉，慢慢放下，前臂痠是正常的。", "用腰晃；手腕彎掉；重量太重。"], "高腳杯箱式深蹲": ["啞鈴抱胸，身後放箱，屁股往後坐輕碰箱就站起，膝跟腳尖同向腳跟踩穩。", "膝內夾；腳跟浮起；彎腰駝背；坐下放鬆。"], "哈克深蹲機": ["背貼靠墊腳踩穩，慢慢蹲到大腿約平行，膝跟腳尖同向，用腳跟推起。", "膝內夾；蹲太深屁股捲；膝鎖死。"], "徒手扶牆分腿蹲": ["不拿啞鈴，扶牆保持軀幹直立，前後腳站穩，垂直往下蹲前腳跟踩穩膝跟腳尖同向，用前腳臀腿站起。腰酸就停。", "前膝內夾；身體前撲；蹲太深膝不適硬撐。"], "腿推機": ["腳跟踩穩踏板膝跟腳尖同向，想像推開地板，回放彎到約90度屁股不離椅。", "膝內夾；屁股捲起；膝鎖死；只用腳尖。"], "箱式深蹲（徒手）": ["屁股往後坐輕碰箱就站起，胸挺肚子收，膝跟腳尖同向腳跟踩穩。", "膝內夾；彎腰；坐下完全放鬆。"], "西班牙深蹲": ["彈力帶套膝後固定，腳往前站，身體往後坐蹲下小腿保持垂直，股四頭出力站起。", "膝內夾；彎腰駝背；帶子太鬆沒支撐。"], "靠牆靜蹲": ["背貼牆腳往前，滑下到大腿45–60度，膝跟腳尖同向腳跟踩穩呼吸保持。", "蹲太深膝痛硬撐；膝內夾；憋氣。"], "單腳腿彎舉機": ["骨盆壓好，一腳用大腿後側勾腳跟往屁股，停1秒慢慢放，弱邊先做。", "翹屁股塌腰；用甩的；放太快。"], "滑盤腿彎舉": ["躺地腳跟踩滑盤，臀橋姿勢慢慢把腳滑直再勾回，骨盆保持抬起。", "腰塌下；用腰代償；滑太快。"], "臀橋": ["躺地屈膝腳跟踩穩，用臀把骨盆推起頂端夾臀停1–2秒，肋骨收好不凹腰。", "用腰凹頂；膝內夾；推太快用彈的。"], "坐姿提踵": ["前腳掌踩穩，慢慢踮到最高停1秒，慢慢放到腳跟低於踏板。", "上下彈跳；範圍太小；身體晃。"], "單腳提踵（扶牆）": ["扶牆前腳掌踩穩，慢慢踮最高停1秒慢慢放，膝微彎固定不彈。", "彈跳借力；範圍太小；膝鎖死。"], "腿推機提踵": ["腳尖踩踏板下緣，慢慢踮到最高停1秒慢慢放，膝微彎不鎖死。", "膝鎖死；用彈的；範圍太小。"], "鳥狗式": ["四足跪姿腰背平，對側手腳慢慢伸直，骨盆不晃，停1秒收回換邊。", "腰塌或拱；身體晃；動作太快。"], "Pallof 抗旋轉推": ["滑輪胸高側站握把在胸前，肚子收緊骨盆朝前，慢慢推直抵抗轉動停1秒收回。", "身體跟著轉；聳肩；腰凹；太重站不穩。"], "手提箱走路": ["單手提重啞鈴像提行李箱，身體站直不歪，慢慢走，換邊。重量記單邊。", "身體往一邊倒；聳肩；走太快。"], "斜坡快走": ["坡度8–12快走到微喘能講話，扶手輕扶不要掛著。", "抓扶手太用力後仰；快到變跑步傷膝。"], "單腳站平衡（扶椅）": ["扶椅背單腳站，支撐膝微彎骨盆水平，眼睛看前方固定點，左右邊都做。", "骨盆一邊掉；支撐膝內夾；憋氣。"], "死蟲式": ["躺著腰貼緊地板，對側手腳慢慢伸出，腰不離地，吐氣伸吸氣回。", "腰浮起拱起；太快；憋氣。"], "側棒式": ["手肘在肩正下方身體一直線，屁股往前推，撐不住膝跪地，弱邊先做。", "屁股下沉後掉；聳肩；憋氣。"], "彈力帶側走": ["帶套膝上半蹲屁股後坐，往側跨步膝跟腳尖同向不內夾，腳踩穩再跨。", "膝內夾；身體搖晃；步太大骨盆晃。"], "臀橋／臀推": ["上背靠椅或躺地，腳跟踩穩用臀推骨盆起，頂端夾臀停1–2秒不凹腰。", "用腰凹頂；膝內夾；用彈的。"], "單腳羅馬尼亞式（徒手）": ["扶牆支撐膝微彎，另一腳後伸身體從髖折疊背打直小幅度，用臀拉回站直。", "彎腰駝背摸地；骨盆翻開；幅度太大。"], "保加利亞分腿蹲": ["後腳背放低椅，前腳站夠遠，垂直蹲下前膝跟腳尖同向，用前腳臀腿站起。", "前膝內夾；站太近；彎腰；後腳蹬地。"], "低階梯離心下踏": ["站低階梯邊，一腳3秒慢慢下點地，支撐膝跟腳尖同向骨盆水平，輕觸站回。", "膝內夾；骨盆掉；直接掉下去；階太高。"], "腿彎舉機": ["骨盆壓好，用大腿後側勾腳跟往屁股停1秒慢慢放，不翹屁股。", "翹屁股塌腰；用甩的；放太快。"], "站姿提踵": ["前腳掌踩穩慢慢踮最高停1秒，慢慢放到腳跟低於踏板，膝微彎不彈。", "彈跳借力；範圍太小；身體晃。"], "側向跨步蹲": ["往側跨大步，跨出腳屁股後坐蹲下膝跟腳尖同向，另一腳打直貼地，推回站直。", "膝內夾；彎腰；跨太小；腳跟浮起。"], "滑輪捲腹": ["跪姿握繩在頭兩側，吐氣用腹肌把肋骨往骨盆捲、像蝦子捲起來，停1秒慢慢回；手只是固定繩子不要拉。重量輕，腰有酸就停。", "用手臂拉繩；用髖屈肌往下折；回放直接放掉；重量太重腰酸硬撐。"]};
+/* 熱身組數以 log 實際記錄為準：明確設定（數字）優先；舊格式布林/無欄位時
+   從已存 sets 推斷（開頭 warmup 旗標數；無旗標舊格式用超出正式處方的列數），
+   絕不拿預設 2 組位移已記錄的組。預設只用於全新無紀錄 log。 */
 function warmupCount(ex,idx,log){
   if(ex.cardio) return 0;
+  var arr=(log&&log.sets&&Array.isArray(log.sets[ex.id]))?log.sets[ex.id]:[];
+  var hasRecord=arr.some(function(st){return st&&(st.done||st.w||st.r||st.wL||st.rL||st.wR||st.rR||st.km||st.kcal||st.incline||st.speed);});
   if(log&&log.warmups&&Object.prototype.hasOwnProperty.call(log.warmups,ex.id)){
     var v=log.warmups[ex.id];
     if(typeof v==="number") return Math.max(0,Math.min(4,v));
-    return v?2:0;
+    if(!v) return 0;
+    /* 舊格式 true：往下用實際記錄推斷，不直接給 2 */
+  }else if(!arr.length){
+    return idx===0?2:0;
   }
-  return idx===0?2:0;
+  var lead=0; while(lead<arr.length&&arr[lead]&&arr[lead].warmup) lead++;
+  if(lead>0||arr.some(function(st){return st&&st.warmup;})) return Math.min(4,lead);
+  if(hasRecord){
+    var excess=idx===0?arr.length-formalSetsFor(ex,log):0;
+    return excess>0?Math.min(4,excess):0;
+  }
+  /* 已補列但全空白（ensureSets 墊的列）：旗標已在上面處理；無旗標視為無熱身 */
+  return 0;
 }
 function modeOf(ex,log){
   if(log&&log.modes&&log.modes[ex.id]) return log.modes[ex.id];
@@ -1220,11 +1243,11 @@ function addExerciseHTML(log,dayKey){
       +exerciseNameCatalog().map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join('')
       +'</select><label class="flabel mt10">或自己打名稱</label>'
       +'<input class="finput" data-add-ex-name type="text" placeholder="例如：腿推機" aria-label="自訂動作名稱">'
-      +'<p class="small muted m8t">同名動作可以重複加，會另外記一份（例如再做一次腿推）。預設 3 組 × 10–12，熱身與正式組用卡片上的 −／＋ 調。</p>'
+      +'<p class="small muted m8t">同名可重複加、另外記一份。預設3組×10–12，組數用卡片−／＋調。</p>'
       +'<button class="bigbtn m12t" data-add-ex-confirm="1">加入清單</button></div>';
   }
   if(removed.length){
-    h+='<div class="removedbar"><span>已刪除 '+removed.length+' 個動作</span>'
+    h+='<div class="removedbar"><span class="removed-label">已刪'+removed.length+'個</span>'
       +removed.map(function(id){ var ex=exerciseById(log,dayKey,id);
           var nm=ex?((log.swaps&&log.swaps[id])||ex.name):id;
           return '<button class="altbtn" data-restore-ex="'+esc(id)+'">復原 '+esc(nm)+'</button>'; }).join('')
@@ -1472,11 +1495,27 @@ function formatSetShort(ex,s){
   if(s.w) return s.w+"kg";
   return "✓";
 }
+/* 收合摘要一行完整顯示：組數＋最重一組（有氧分鐘・坡度），不截斷 */
 function exDoneSummary(ex,idx,log){
   var disp=displaySets(ex,idx,log);
   var done=disp.sets.filter(function(st,i){ return i>=disp.warmup&&st&&st.done; });
-  var parts=done.map(function(st){ return formatSetShort(ex,st); });
-  return "✓ 完成 "+done.length+" 組"+(parts.length?"・"+parts.join("、"):"");
+  if(!done.length) return "✓ 完成 0 組";
+  if(ex.run){ var r0=done[0],rp=[]; if(r0.km)rp.push(r0.km+"km"); if(r0.w)rp.push(r0.w+"分鐘");
+    return "✓ "+done.length+"組"+(rp.length?"・"+rp.join("・"):""); }
+  if(ex.cardio){ var c0=done[0],cp=[]; if(c0.w)cp.push(c0.w+"分鐘"); if(c0.incline)cp.push("坡度"+c0.incline+"%");
+    return "✓ "+done.length+"組"+(cp.length?"・"+cp.join("・"):""); }
+  var best=done[0],bestW=-1;
+  done.forEach(function(st){
+    var w=Math.max(+st.w||0,+st.wL||0,+st.wR||0);
+    if(w>bestW||(w===bestW&&(+st.r||0)>(+best.r||0))){ bestW=w; best=st; }
+  });
+  var detail;
+  if(+best.wL>0||+best.wR>0){
+    detail="左"+((best.wL!=null?best.wL:best.w)||"")+"×"+((best.rL!=null?best.rL:best.r)||"")
+      +"／右"+(best.wR||"")+"×"+(best.rR||"")+"下";
+  }else if(best.w&&best.r) detail="最重 "+best.w+"kg×"+best.r+"下";
+  else detail=formatSetShort(ex,best);
+  return "✓ "+done.length+"組・"+detail;
 }
 function allExercisesComplete(log,dayKey){
   var vis=0,ok=true;
@@ -1686,23 +1725,23 @@ function foodHTML(){
     +'<button data-food-date="'+tk+'" class="'+(foodKey()===tk?"on":"")+'">今天</button>'
     +'<button data-food-date="'+yk+'" class="'+(foodKey()===yk?"on":"")+'">昨天</button>'
     +'<input type="date" id="food-date-input" value="'+foodKey()+'" max="'+tk+'" aria-label="選飲食日期"></div>'
-    +'<p class="small muted m6t">記的是 '+fmtKey(foodKey())+' 的飲食，選哪天記哪天。</p>'
+    +'<p class="small muted m6t">記 '+fmtKey(foodKey())+' 的飲食，選哪天記哪天</p>'
     +'<details class="card more mt12" open><summary>'+dlabel+'飲食・蛋白質 '+t.protein+' / 120 克</summary>'
     +row("chicken","雞胸肉（份）",f.chicken,FOOD.chicken.note)
     +row("egg","蛋（顆）",f.egg||0,"每顆蛋白質約6g・約70大卡")
     +'<div class="foodrow"><div><b>高蛋白（杯）</b><div class="small muted">每杯 <input id="whey-protein" type="number" inputmode="decimal" min="0" step="1" value="'+esc(f.wheyProtein)+'" aria-label="每杯高蛋白蛋白質克數" class="wheyinput"> 克・共 '+(f.wheyCount*(+f.wheyProtein||25))+' 克</div></div>'
     +'<div class="stepper"><button data-food="wheyCount" data-d="-1" aria-label="減少高蛋白">−</button>'
     +'<span class="num">'+f.wheyCount+'</span><button data-food="wheyCount" data-d="1" aria-label="增加高蛋白">＋</button></div></div>'
-    +'<div class="foodrow"><div><b>其他蛋白質</b><div class="small muted">三餐的肉魚豆漿，拍照給助理估或自己填克數</div></div>'
+    +'<div class="foodrow"><div><b>其他蛋白質</b><div class="small muted">拍照估或自己填克數</div></div>'
     +'<div class="stepper"><input id="other-protein" type="number" inputmode="decimal" min="0" step="1" value="'+esc(f.otherProtein||0)+'" aria-label="其他蛋白質克數" class="numinput64"><span class="small muted">克</span></div></div>'
-    +'<div class="foodrow"><div class="small muted nowrap">快速加</div><div class="stepper" style="flex-wrap:nowrap;gap:6px">'
+    +'<div class="foodrow quickrow"><div class="small muted nowrap">快速加</div><div class="stepper quickstepper">'
     +'<button data-quick-protein="10" class="quickbtn">豆漿 +10</button>'
     +'<button data-quick-protein="8" class="quickbtn">牛奶 +8</button>'
     +'<button data-quick-protein="25" class="quickbtn">便當主菜 +25</button></div></div>'
-    +row("popsicle","冰棒（支）",f.popsicle,FOOD.popsicle.note+"・本週已吃 "+popsicleWeekCount()+" / 配額 "+data.settings.popsicleQuota+" 支")
+    +row("popsicle","冰棒（支）",f.popsicle,"80g・145大卡・糖14.7g・本週"+popsicleWeekCount()+"/"+data.settings.popsicleQuota+"支")
     +'<div class="foodrow"><div class="small muted">冰棒每週配額（支）</div><input id="popsicle-quota" type="number" inputmode="numeric" min="0" step="1" value="'+data.settings.popsicleQuota+'" aria-label="冰棒每週配額" class="numinput64"></div>'
-    +'<p class="small muted m8t">'+dlabel+'合計：蛋白質 <b>'+t.protein+' 克</b>（目標 120）・熱量約 '+t.kcal+' 大卡（雞胸＋蛋＋冰棒，高蛋白熱量未計）。'
-    +(t.protein>=120?" 已達標。":" 還差 "+Math.round((120-t.protein)*10)/10+" 克。")+'</p></details>'
+    +'<p class="small muted m8t oneline">'+dlabel+'合計 蛋白質<b>'+t.protein+'/120克</b>・'+t.kcal+'大卡（未計高蛋白）'
+    +(t.protein>=120?"・已達標":"・差"+Math.round((120-t.protein)*10)/10+"克")+'</p></details>'
     +supplementsHTML(dlabel);
 }
 function supplementsHTML(dlabel){
@@ -1710,13 +1749,13 @@ function supplementsHTML(dlabel){
   return '<details class="card more mt12" open><summary>'+dlabel+'保健品</summary>'
     +SUPPLEMENTS.map(function(sp){
       return '<div class="foodrow"><div class="flex1"><b>'+sp.name+'（'+sp.unit+'）</b>'
-        +'<div class="small muted">'+sp.note+'・本週共 '+counts[sp.key].total+' '+sp.unit+'・吃了 '+counts[sp.key].days+' 天</div></div>'
+        +'<div class="small muted">'+sp.note+'・本週'+counts[sp.key].total+sp.unit+'・'+counts[sp.key].days+'天</div></div>'
         +'<div class="stepper flexnone"><button data-supplement="'+sp.key+'" data-d="-1" aria-label="減少'+sp.name+'">−</button>'
         +'<span class="num">'+sup[sp.key]+'</span>'
         +'<button data-supplement="'+sp.key+'" data-d="1" aria-label="增加'+sp.name+'">＋</button></div></div>';
     }).join("")
-    +'<p class="small muted m8t">本週（週一至週日）：'
-    +SUPPLEMENTS.map(function(sp){return sp.name+" 共 "+counts[sp.key].total+" "+sp.unit+"・"+counts[sp.key].days+" 天";}).join("；")+'。</p></details>';
+    +'<p class="small muted m8t oneline">本週：'
+    +SUPPLEMENTS.map(function(sp){return sp.name+counts[sp.key].total+sp.unit+"/"+counts[sp.key].days+"天";}).join("・")+'</p></details>';
 }
 function renderToday(){
   var now=new Date(), sched=scheduledDay(now);
@@ -1736,8 +1775,8 @@ function renderToday(){
           +(restNote?'・備註：<b class="ink">'+esc(restNote)+'</b>':"")+'</p>':"")
       +'<p class="muted m8t">下一個訓練日：<b class="ink">'
       +(nx?((dateKey(nx.date)===dateKey(new Date(now.getTime()+864e5))?"明天":fmtKey(dateKey(nx.date)))
-      +' '+DAYS[nx.day].name):"下週照固定排法")+'</b><br>睡眠只有 5–6 小時，休息日就好好睡，肌肉是休息時長的。</p>'
-      +'<p class="small muted">想補練或提前練，選一份開始；想看其他課表去「課表」頁，不會動到紀錄。</p>'
+      +' '+DAYS[nx.day].name):"下週照固定排法")+'</b><br>睡眠5–6小時，休息日好好睡</p>'
+      +'<p class="small muted">想補練選一份開始；看課表去「課表」頁</p>'
       +'<div class="swaprow center"><label>今天想練</label>'
       +'<select id="rest-day-select" style="flex:0 1 220px">'
       +MENU_DAYS.map(function(dk){return '<option value="'+dk+'">'+DAYS[dk].name+'</option>';}).join('')
@@ -1761,7 +1800,7 @@ function renderToday(){
   allEx.forEach(function(ex,i){ if(isRemovedEx(log,ex.id)) return; visNo++; h+=exerciseHTML(ex,i,log,true,visNo,todayKey()); });
   if(viewDay!=="RUN") h+=addExerciseHTML(log,viewDay);
   var p=log.pain||{back:0,knee:0,note:""};
-  h+='<div class="card"><h2>疼痛紀錄</h2><p class="small muted m0">練完填：0＝完全沒事，10＝很痛。連續痛超過 3 天，下次自動減量。</p>'
+  h+='<div class="card"><h2>疼痛紀錄</h2><p class="small muted m0">0沒事・10很痛・連痛逾3天自動減量</p>'
     +painRow("back","腰",p.back)+painRow("knee","左膝",p.knee)
     +'<textarea id="pain-note" placeholder="備註：哪個動作不舒服、睡眠、精神狀況…">'+esc(p.note)+'</textarea></div>';
   if(log.done){
@@ -2012,7 +2051,7 @@ function foodWeekHTML(){
       +'<div style="flex:1;height:12px;background:var(--line);border-radius:var(--r-s);overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+(t.protein>=120?"var(--good,#2e9e5b)":"var(--accent)")+'"></div></div>'
       +'<div class="num" style="min-width:64px;text-align:right">'+t.protein+' 克</div></div>'); }
   return '<div class="card"><h2>近 7 天蛋白質</h2>'+rows.join("")
-    +'<p class="small muted m8t">平均每天 <b>'+Math.round(sum/7*10)/10+' 克</b>（目標 120）・達標 '+hit+' / 7 天。只算有記錄的雞胸、蛋、高蛋白、冰棒。</p></div>';
+    +'<p class="small muted m8t">平均<b>'+Math.round(sum/7*10)/10+'克/天</b>（目標120）・達標'+hit+'/7天</p></div>';
 }
 function proteinWeekTableHTML(){
   var mon=mondayOf(new Date()), tk=todayKey();
@@ -2036,12 +2075,12 @@ function proteinWeekTableHTML(){
   sum=Math.round(sum*10)/10;
   var avg=elapsed?Math.round(sum/elapsed*10)/10:0;
   return '<div class="card"><h2>本週蛋白質記錄表</h2>'
-    +'<p class="small muted" style="margin:0 0 8px">單位：克。雞胸每份23、蛋每顆6、高蛋白照杯數×每杯克數、其他含冰棒每支1。目標每天120克。點某一天可跳去補那天飲食。</p>'
+    +'<p class="small muted" style="margin:0 0 8px">單位克：雞胸23・蛋6・其他含冰棒1・目標120/天・點日期補記</p>'
     +'<table class="ptable"><tr><th>日期</th><th>雞胸</th><th>蛋</th><th>高蛋白</th><th>其他</th><th>總蛋白</th></tr>'
     +rows
     +'<tr class="total"><td>本週合計</td><td>'+Math.round(colSum.chicken*10)/10+'</td><td>'+Math.round(colSum.egg*10)/10+'</td><td>'+Math.round(colSum.whey*10)/10+'</td><td>'+Math.round(colSum.other*10)/10+'</td><td>'+sum+'</td></tr>'
     +'</table>'
-    +'<p class="small m10t">這禮拜到今天共吃 <b>'+sum+' 克</b>，平均每天 <b>'+avg+' 克</b>（目標120），達標 '+hit+' / '+elapsed+' 天。整週目標 840 克，還差 '+Math.max(0,Math.round((840-sum)*10)/10)+' 克。</p></div>';
+    +'<p class="small m10t">本週共<b>'+sum+'克</b>・平均<b>'+avg+'克/天</b>・達標'+hit+'/'+elapsed+'天・整週差'+Math.max(0,Math.round((840-sum)*10)/10)+'克</p></div>';
 }
 function renderFood(){
   document.getElementById("view").innerHTML=statsHTML()+foodHTML()+proteinWeekTableHTML()+foodWeekHTML();
@@ -2059,8 +2098,8 @@ function bindFoodJump(){
   });
 }
 function weekdaySettingsHTML(){
-  return '<div class="card"><h2>訓練星期設定</h2><p class="small muted mb10">選各課表排星期幾，今日頁與本週完成會跟著改。提醒排程不會自動改，改了星期要跟助理說一聲。</p>'
-    +'<div class="foodrow rowstart"><div class="flex1"><b>第四天 '+DAYS.D.name+'</b><div class="small muted">開啟後本週完成變 x/4；D 是補強，不計入漸進加量總量（57/61/66 組是三天基準）。</div>'
+  return '<div class="card"><h2>訓練星期設定</h2><p class="small muted mb10">改星期同步今日頁；提醒排程要另跟助理說</p>'
+    +'<div class="foodrow rowstart"><div class="flex1"><b>第四天 '+DAYS.D.name+'</b><div class="small muted">開啟後本週x/4・D不計漸進總量</div>'
     +'<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span class="small muted">第四天練</span>'
     +'<select id="d-preset" style="min-height:44px;border-radius:var(--r-s);padding:0 10px;font-weight:700;max-width:100%">'
     +[["cardio","心肺日（草皮區）"],["arms","肩臂補強"],["upper","胸背弱點"],["legs","腿臀滑雪"]].map(function(o){
@@ -2071,14 +2110,14 @@ function weekdaySettingsHTML(){
       return '<div class="foodrow"><b>'+DAYS[dk].name+'</b><select data-weekday="'+dk+'" style="min-height:44px;border-radius:var(--r-s);padding:0 10px;font-weight:700">'
       +[1,2,3,4,5,6,0].map(function(w){return '<option value="'+w+'"'+(((data.settings.weekdays||{})[dk])===w?' selected':'')+'>週'+WEEK_CN[w]+'</option>';}).join('')
       +'</select></div>';}).join('')
-    +'<p class="small muted m12t">本週有事改天或休息（只影響這一週，下週自動恢復固定排法）：</p>'
+    +'<p class="small muted m12t">本週改天或休息（只影響本週）：</p>'
     +restPeriodsHTML()
     +activeDays().map(function(dk){ return weekOverrideRowHTML(dk); }).join('')+'</div>';
 }
 function restPeriodsHTML(){
   var today=new Date(), endD=new Date(today); endD.setDate(endD.getDate()+6);
   var h='<div class="foodrow rowstart"><div class="flex1"><b>休息期間</b>'
-    +'<div class="small muted">出國或生病用：選幾號到幾號，區間內的課表視為休息，不算未完成</div></div></div>';
+    +'<div class="small muted">選起訖日期，區間內視為休息不算未完成</div></div></div>';
   restPeriods().forEach(function(r,i){
     h+='<div class="restperiod-item"><div class="info"><b>'+fmtKey(r.start)+'～'+fmtKey(r.end)+'</b>'
       +(r.note?'<div class="small muted">備註：'+esc(r.note)+'</div>':'')+'</div>'
@@ -2181,7 +2220,7 @@ function renderPlan(){
     +weekdaySettingsHTML()
     +safetyHTML();
   h+='<div class="dayswitch">'+MENU_DAYS.map(function(dk){
-    return '<button data-plan-day="'+dk+'" class="'+(planDay===dk?"on":"")+'">'+DAYS[dk].name
+    return '<button data-plan-day="'+dk+'" class="'+(planDay===dk?"on":"")+'">'+(dk==="RUN"?"跑步":dk)
       +'<small>'+(dk==="RUN"?"臨時記":(dk==="D"&&!data.settings.fourDay?"未啟用":(isWeekRest(dk)?"本週休息":("週"+WEEK_CN[weekdayOf(dk)]))))+'</small></button>';
   }).join("")+'</div>';
   h+='<div class="card" style="padding-bottom:4px"><h2>'+DAYS[planDay].name+'（'+DAYS[planDay].focus+'）</h2></div>';
@@ -2381,7 +2420,7 @@ function skiHTML(){
   wk[skiDay].forEach(function(item,i){ h+=skiExerciseHTML(item,i,log,dateK); });
   var p=log.pain;
   h+='<div class="card"><h2>腰膝不適反應</h2>'
-    +'<p class="small muted m0">練完填：0＝完全沒事，10＝很痛；再填痛持續幾天。超過 3 天會跳降量提醒。</p>'
+    +'<p class="small muted m0">0沒事・10很痛・填持續天數・逾3天降量提醒</p>'
     +painRow("back","腰",p.back||0).replace('data-pain="back"','data-ski-pain="back"').replace('id="pv-back"','id="pv-ski-back"')
     +painRow("knee","左膝",p.knee||0).replace('data-pain="knee"','data-ski-pain="knee"').replace('id="pv-knee"','id="pv-ski-knee"')
     +'<div class="formgrid">'
@@ -2480,7 +2519,7 @@ function inbodyHTML(){
   if(last&&last.score) h+='<p class="small m10t"><b>最新 '+last.date+'：評分 '+last.score+'</b>・體脂肪重 '+last.fatKg+'kg・BMI '+last.bmi
     +'・腰臀圍比 '+last.whr+'・內臟脂肪級別 '+last.visceral+'・基礎代謝 '+last.bmr+'kcal・SMI '+last.smi+'<br>'
     +'部位別肌肉：'+esc(last.segMuscle)+'<br>部位別脂肪：'+esc(last.segFat)+'<br>'+esc(last.target)+'</p>';
-  h+='<p class="small muted m10t">之後量完 InBody 直接傳照片給我，我幫你輸入，不用自己填。</p></div>';
+  h+='<p class="small muted m10t">量完傳照片給我幫你輸入</p></div>';
   return h;
 }
 function bindSwipe(){
@@ -2948,7 +2987,7 @@ function exSearchResultsHTML(query){
 }
 function exSearchHTML(){
   return '<div class="card"><h2>動作搜尋</h2>'
-    +'<p class="small muted m0">查單一動作歷次做了多少，替代動作以實際做的名稱算。</p>'
+    +'<p class="small muted m0">替代動作以實際做的名稱算</p>'
     +'<div class="exsearch-row mt10"><input class="finput" id="ex-search-input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" list="ex-search-list" placeholder="例如：腿推" value="'+esc(exSearchQuery)+'" aria-label="搜尋動作名稱">'
     +'<button class="exsearch-clear" id="ex-search-clear" type="button">清除</button></div>'
     +'<datalist id="ex-search-list">'+exerciseNameCatalog().map(function(n){
@@ -2970,7 +3009,7 @@ function renderHistory(){
   var keys=allKeys.filter(function(k){ return k>=cutoff; });
   var hiddenCount=allKeys.length-keys.length;
   var h=volumeHTML()+backfillHTML()+calendarHTML()+exSearchHTML()+'<div class="card"><h2>訓練歷史</h2>'
-    +'<p class="small muted m0">紀錄往左或右滑才會出現刪除。 本週完成 '+weekDoneText(mondayOf(new Date()))+'，連續全完成 '+streakWeeks()+' 週。</p>'
+    +'<p class="small muted m0">左右滑出現刪除・本週完成'+weekDoneText(mondayOf(new Date()))+'・連續全完成'+streakWeeks()+'週</p>'
     +restWeeksHTML();
   if(!allKeys.length) h+='<div class="empty">還沒有紀錄。去「今日訓練」完成第一練吧。</div>';
   else if(!keys.length) h+='<div class="empty">最近 '+historyShowDays+' 天沒有訓練紀錄，較舊的紀錄在下面展開。</div>';
@@ -3010,7 +3049,7 @@ function renderHistory(){
   });
   if(hiddenCount>0){
     h+='<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'
-      +'<button class="ghostbtn" data-history-more="30" style="flex:1;min-width:0;min-height:48px;font-weight:900">顯示更多（再往前 30 天，還有 '+hiddenCount+' 天紀錄）</button>'
+      +'<button class="ghostbtn" data-history-more="30" style="flex:1;min-width:0;min-height:48px;font-weight:900">顯示更多30天（還有'+hiddenCount+'天）</button>'
       +'<button class="ghostbtn" data-history-more="all" style="min-height:48px;font-weight:900">顯示全部</button></div>';
   }else if(isFinite(historyShowDays)&&allKeys.length&&shownCount>0){
     h+='<p class="small muted m12t">已顯示最近 '+historyShowDays+' 天的全部紀錄。</p>';
@@ -3173,7 +3212,7 @@ function tokenExpiryNoticeHTML(now){
 }
 function backupStaleNoticeHTML(now){
   if(!backupStale(now)) return "";
-  return '<div class="notice m10t">超過 14 天沒匯出備份、也沒同步成功了，有空去設定頁匯出一次或同步一下。</div>';
+  return '<div class="notice m10t">逾14天沒備份/同步，去設定頁處理一下</div>';
 }
 function dataSafetyNoticesHTML(now){ return tokenExpiryNoticeHTML(now)+backupStaleNoticeHTML(now); }
 /* 還原／匯入覆蓋保護：先把本機 data 備份到 localStorage，再跳確認顯示兩邊天數，取消不覆蓋 */
@@ -3251,16 +3290,16 @@ function backupHTML(){
     +'<p class="small m0">這是公開網址版，<b>所有紀錄只存在這台手機的瀏覽器裡</b>（目前 '+nLogs+' 天訓練、'+data.body.length+' 筆身體紀錄）。'
     +'清瀏覽器快取、換手機、或用無痕模式打開，紀錄都會不見。建議每週匯出一次備份，存在手機檔案或雲端。</p></div>'
     +'<div class="card"><h2>同步到私人倉庫</h2><p class="small muted mb12">把紀錄上傳到你的私人 GitHub 倉庫 fitness-data，Muse 檢討時讀那邊。鑰匙只存在這台手機，不會出現在公開頁面程式裡。</p>'
-    +'<input id="sync-token" type="password" placeholder="貼上 GitHub 鑰匙（github_pat_ 開頭）" value="'+(syncToken()?"••••••••••••":"")+'" style="width:100%;min-height:48px;margin-bottom:10px">'
-    +'<label class="small checklabel" style="margin-bottom:12px"><input type="checkbox" id="sync-auto" '+(syncAuto()?"checked":"")+'> 記錄後自動同步（停止修改約 20 秒後合併上傳一次）</label>'
-    +'<button class="ghostbtn" id="sync-push" style="width:100%;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:900;min-height:52px;margin-bottom:10px">立即同步上傳</button>'
-    +'<button class="ghostbtn" id="sync-pull" style="width:100%;min-height:48px">從私人倉庫還原（覆蓋目前紀錄）</button>'
-    +'<div class="small muted mt10">同步權杖到期日：2027/3/14（到期後自動同步會失敗，要換新鑰匙）</div>'
+    +'<input id="sync-token" type="password" placeholder="貼上 GitHub 鑰匙（github_pat_ 開頭）" value="'+(syncToken()?"••••••••••••":"")+'" style="width:100%;min-height:44px;margin-bottom:10px">'
+    +'<label class="small checklabel" style="margin-bottom:12px"><input type="checkbox" id="sync-auto" '+(syncAuto()?"checked":"")+'> 記錄後自動同步（停改20秒後上傳）</label>'
+    +'<button class="ghostbtn" id="sync-push" style="width:100%;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:900;min-height:48px;margin-bottom:10px">立即同步上傳</button>'
+    +'<button class="ghostbtn" id="sync-pull" style="width:100%;min-height:44px">從私人倉庫還原（覆蓋目前紀錄）</button>'
+    +'<div class="small muted mt10">同步權杖到期日：2027/3/14・到期換鑰匙</div>'
     +'<div id="sync-last" class="small muted mt6">上次同步：'+fmtDateTime(lastSyncOkAt())+'</div>'
     +'<div id="backup-times" class="small muted mt6">'+backupTimesText()+'</div>'
     +'<div id="sync-msg" class="small mt6"></div></div>'
     +'<div class="card"><h2>匯出備份</h2><p class="small muted mb12">下載一個 JSON 檔，包含全部訓練、疼痛與 InBody 紀錄。</p>'
-    +'<button class="ghostbtn" id="export-btn" style="width:100%;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:900;min-height:52px">匯出備份（JSON）</button></div>'
+    +'<button class="ghostbtn" id="export-btn" style="width:100%;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:900;min-height:48px">匯出備份（JSON）</button></div>'
     +'<div class="card"><h2>匯入備份</h2><p class="small muted mb12">換手機或清完快取後，選之前匯出的 JSON 檔還原。匯入會覆蓋目前的紀錄。</p>'
     +'<label class="ghostbtn wfull52">選擇備份檔匯入<input type="file" id="import-file" accept=".json,application/json" style="display:none"></label>'
     +'<div id="import-msg" class="small mt10"></div></div>';
@@ -3452,7 +3491,7 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="2026.12.30-8";
+var APP_VERSION="2026.12.30-9";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
