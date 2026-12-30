@@ -323,7 +323,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/30-3</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/30-4</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -473,13 +473,13 @@ function tapFillSet(log,dayKey,ex,idx,i){
     var p=arr[j];
     if(p&&fields.some(function(f){return +setFieldVal(p,f)>0;})){ prev=p; break; }
   }
-  var last=ex.custom?lastPerformanceByName(ex.name,currentEditDate||todayKey())
-                     :lastPerformance(ex.id,currentEditDate||todayKey());
+  var dispName=exerciseDisplayName(ex,log);
+  var last=lastPerformanceByName(dispName,currentEditDate||todayKey());
   var lastSrc=null;
   if(last&&last.sets.length){
     if(isWarm){
       var base=+last.sets[0].w||0;
-      if(base){ var wv=Math.round(base*(ex.id==="b1"?(i===0?1.3:1.15):(i===0?0.5:0.7))*2)/2;
+      if(base){ var wv=Math.round(base*(dispName==="輔助引體向上機"?(i===0?1.3:1.15):(i===0?0.5:0.7))*2)/2;
         lastSrc={w:wv,r:10,wL:wv,rL:10,wR:wv,rR:10}; }
     }else{
       lastSrc=last.sets[Math.min(i-wc,last.sets.length-1)];
@@ -934,18 +934,6 @@ function trainingWeekNo(){
   var first=mondayOf(parseKey(keys[0])), now=mondayOf(new Date());
   return Math.max(1,Math.round((now-first)/(7*864e5))+1);
 }
-function lastPerformance(exId,beforeKey){
-  var keys=Object.keys(data.logs).sort().reverse();
-  for(var i=0;i<keys.length;i++){
-    if(keys[i]>=beforeKey) continue;
-    var log=data.logs[keys[i]];
-    if(log&&log.sets&&log.sets[exId]){
-      var done=log.sets[exId].filter(function(s){return s&&s.done&&!s.warmup&&(s.w||s.r);});
-      if(done.length) return {date:keys[i],sets:done};
-    }
-  }
-  return null;
-}
 /* ============ 狀態 ============ */
 var currentTab="today";
 var viewDay=null; /* 今日頁正在練的課表 */
@@ -1089,15 +1077,28 @@ function addExerciseHTML(log,dayKey){
   }
   return h+'</div>';
 }
+/* 顯示名稱：選了替代就是替代名，沒選是預設名；自訂動作就是它的名稱。
+   所有「上次」查詢（上次顯示/建議/placeholder/點圈帶入/PR）都以顯示名稱比對，
+   替代動作跟預設動作重量不能混比（例如滑輪三頭下壓 vs 器械三頭伸展機）。 */
+function exerciseDisplayName(ex,log){
+  if(ex.custom) return ex.name;
+  return (log&&log.swaps&&log.swaps[ex.id])||ex.name;
+}
+function defaultNameById(){
+  var map={};
+  ALL_DAYS.forEach(function(dk){ DAYS[dk].exercises.forEach(function(e){ map[e.id]=e.name; }); });
+  Object.keys(D_PRESETS).forEach(function(k){ D_PRESETS[k].exercises.forEach(function(e){ map[e.id]=e.name; }); });
+  return map;
+}
 function setsForNameInLog(log,name){
   var out=[];
   if(!log||!log.sets) return out;
-  var day=DAYS[log.day];
-  if(day) day.exercises.forEach(function(ex){
-    var nm=(log.swaps&&log.swaps[ex.id])||ex.name;
-    if(nm===name) out=out.concat(log.sets[ex.id]||[]);
+  var defaults=defaultNameById(), custom={};
+  customExList(log).forEach(function(e){ custom[e.id]=e.name; });
+  Object.keys(log.sets).forEach(function(id){
+    var nm=custom[id]||(log.swaps&&log.swaps[id])||defaults[id];
+    if(nm===name) out=out.concat(log.sets[id]||[]);
   });
-  customExList(log).forEach(function(e){ if(e.name===name) out=out.concat(log.sets[e.id]||[]); });
   return out;
 }
 function lastPerformanceByName(name,beforeKey){
@@ -1111,13 +1112,14 @@ function lastPerformanceByName(name,beforeKey){
   return null;
 }
 function bestBeforeByName(name,beforeKey){
-  var best=0;
+  var inv=name==="輔助引體向上機"; /* 輔助重量越小越進步，取最低 */
+  var best=inv?Infinity:0;
   Object.keys(data.logs).forEach(function(k){
     if(k>=beforeKey) return;
     setsForNameInLog(data.logs[k],name).forEach(function(st){
-      if(st&&st.done&&!st.warmup&&+st.w>best) best=+st.w; });
+      if(st&&st.done&&!st.warmup&&+st.w>0&&(inv?+st.w<best:+st.w>best)) best=+st.w; });
   });
-  return best;
+  return best===Infinity?0:best;
 }
 function ensureSets(log,dayKey){
   if(!log.sets) log.sets={};
@@ -1164,23 +1166,14 @@ function safetyHTML(){
     +'<div class="rule bad"><span class="ic">✕</span><span>訓練中腰、臀或腿出現<b>麻、刺痛</b>：立刻停該動作，不要硬撐；若持續或反覆出現，找醫生或物理治療師確認。今天課表不排硬舉、俯身划船、槓鈴深蹲、仰臥起坐。</span></div>'
     +'</details>';
 }
-function bestBefore(exId,beforeKey){
-  var best=exId==="b1"?Infinity:0;
-  Object.keys(data.logs).forEach(function(k){
-    if(k>=beforeKey) return;
-    var sets=(data.logs[k].sets||{})[exId]||[];
-    sets.forEach(function(st){ if(st&&st.done&&!st.warmup&&+st.w>0&&(exId==="b1"?+st.w<best:+st.w>best)) best=+st.w; });
-  });
-  return best===Infinity?0:best;
-}
-function suggestNext(ex,last){
+function suggestNext(ex,last,name){
   if(!last||!last.sets.length) return "";
   var m=String(ex.reps).match(/(\d+)\D+(\d+)/); if(!m) return "";
   var hi=+m[2];
   var allTop=last.sets.every(function(st){return +st.r>=hi;});
   if(!allTop) return "建議：同重量先把次數做到 "+hi+" 下";
   var w=Math.max.apply(null,last.sets.map(function(st){return +st.w||0;}));
-  if(ex.id==="b1") return "上次全做到上限，建議輔助重量降到 "+Math.max(0,w-2.5)+"kg";
+  if((name||ex.name)==="輔助引體向上機") return "上次全做到上限，建議輔助重量降到 "+Math.max(0,w-2.5)+"kg";
   return "上次全做到上限，建議加重到 "+(w+2.5)+"kg";
 }
 function titleSwapHTML(attr,id,origName,swapName,list){
@@ -1258,14 +1251,17 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
       +'<option value="separate"'+(md==="separate"?' selected':'')+'>分開練（記單邊）</option></select></div>';
   }
   if(editable&&log){
-    var last=ex.run?null:(ex.custom?lastPerformanceByName(ex.name,currentEditDate||todayKey()):lastPerformance(ex.id,currentEditDate||todayKey()));
+    var dispName=swapName||ex.name;
+    var last=ex.run?null:lastPerformanceByName(dispName,currentEditDate||todayKey());
     if(last){
       h+='<div class="lasttime">上次 '+fmtKey(last.date)+'：<b>'
       +last.sets.map(function(s){return (s.w?s.w+"kg":"")+(s.w&&s.r?"×":"")+(s.r?s.r+"下":"");}).join("、")+'</b>'
-      +'<br>'+esc(suggestNext(ex,last))+'</div>';
+      +'<br>'+esc(suggestNext(ex,last,dispName))+'</div>';
+    }else if(!ex.run){
+      h+='<div class="lasttime">第一次做這個動作，沒有上次紀錄</div>';
     }
-    var best=ex.run?0:(ex.custom?bestBeforeByName(ex.name,currentEditDate||todayKey()):bestBefore(ex.id,currentEditDate||todayKey()));
-    var prToday=best>0&&(log.sets[ex.id]||[]).some(function(st){return st&&st.done&&!st.warmup&&+st.w>0&&(ex.id==="b1"?+st.w<best:+st.w>best);});
+    var best=ex.run?0:bestBeforeByName(dispName,currentEditDate||todayKey());
+    var prToday=best>0&&(log.sets[ex.id]||[]).some(function(st){return st&&st.done&&!st.warmup&&+st.w>0&&(dispName==="輔助引體向上機"?+st.w<best:+st.w>best);});
     if(prToday) h+='<div class="notice" style="background:var(--good-soft,#e6f4ea)">🏆 破紀錄！今天重量超過之前最佳 '+best+'kg</div>';
     h+='<div class="sets">';
     var showSets=formalSetsFor(ex,log)+warmupCount(ex,idx,log);
@@ -1276,7 +1272,7 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
       if(last&&!s.done){
         var wc2=warmupCount(ex,idx,log);
         if(i<wc2){ var base2=+last.sets[0].w||0;
-          if(base2) phW=Math.round(base2*(ex.id==="b1"?(i===0?1.3:1.15):(i===0?0.5:0.7))*2)/2;
+          if(base2) phW=Math.round(base2*(dispName==="輔助引體向上機"?(i===0?1.3:1.15):(i===0?0.5:0.7))*2)/2;
           phR=10; phWL=phW; phWR=phW; phRL=10; phRR=10;
         }else{ var src2=last.sets[Math.min(i-wc2,last.sets.length-1)];
           if(src2){ phW=src2.w||"—"; phR=src2.r||"—";
@@ -1439,10 +1435,11 @@ function renderToday(){
   if(log.done){
     var tv=0,ts=0,prs=[];
     logExercises(log,viewDay).forEach(function(ex){
-      var best=ex.custom?bestBeforeByName(ex.name,todayKey()):bestBefore(ex.id,todayKey());
+      var exNm=exerciseDisplayName(ex,log);
+      var best=bestBeforeByName(exNm,todayKey());
       (log.sets[ex.id]||[]).forEach(function(st){
         if(st&&st.done&&!st.warmup){ ts++; if(+st.w>0&&+st.r>0) tv+=st.w*st.r;
-          var exNm=(log.swaps&&log.swaps[ex.id])||ex.name; if(best>0&&+st.w>0&&(ex.id==='b1'?+st.w<best:+st.w>best)&&prs.indexOf(exNm)<0) prs.push(exNm); } });
+          if(best>0&&+st.w>0&&(exNm==='輔助引體向上機'?+st.w<best:+st.w>best)&&prs.indexOf(exNm)<0) prs.push(exNm); } });
     });
     var ft2=foodTotals(todayKey());
     h+='<div class="card"><h2>今日完成摘要</h2><p class="small" style="margin:0">完成 '+ts+' 組・總訓練量 '+Math.round(tv)
@@ -1908,15 +1905,18 @@ function skiPainWarnHTML(p){
     +esc(over.join("、"))+'（超過 3 天）</b>：代表量太大了，先降量——下次訓練減重、減組數，不要硬撐。'
     +'若持續不退、加重或出現麻木，建議找原本的醫生或物理治療師確認。這裡不做診斷。</span></div>';
 }
-function skiLastPerformance(exId,beforeKey){
+function skiLastPerformance(exId,beforeKey,name){
   var keys=Object.keys((data.ski&&data.ski.logs)||{}).sort().reverse();
   for(var i=0;i<keys.length;i++){
     if(keys[i]>=beforeKey) continue;
     var log=data.ski.logs[keys[i]];
-    if(log&&log.sets&&log.sets[exId]){
-      var done=log.sets[exId].filter(function(s){return s&&s.done&&(s.w||s.r);});
-      if(done.length) return {date:keys[i],sets:done};
-    }
+    if(!log||!log.sets) continue;
+    var done=[];
+    Object.keys(log.sets).forEach(function(id){
+      var nm=(log.swaps&&log.swaps[id])||(SKI_EX[id]&&SKI_EX[id].name);
+      if(nm===name) done=done.concat((log.sets[id]||[]).filter(function(s){return s&&s.done&&(s.w||s.r);}));
+    });
+    if(done.length) return {date:keys[i],sets:done};
   }
   return null;
 }
@@ -1930,9 +1930,10 @@ function skiExerciseHTML(item,idx,log,dateK){
     +cueHTML("姿勢與發力","ski:"+item[0],swapName||ex.name,(swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][0]:ex.cue)
     +'<details class="more"><summary>常見錯誤</summary><div class="mistake"><b>注意</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][1]:ex.mistake)+'</div></details>'
     +'<div class="videorow">'+videoLinkHTML(item[0],swapName,ex.name)+'</div>';
-  var last=skiLastPerformance(item[0],dateK);
+  var last=skiLastPerformance(item[0],dateK,swapName||ex.name);
   if(last) h+='<div class="lasttime">上次 '+fmtKey(last.date)+'：<b>'
     +last.sets.map(function(s){return (s.w?s.w+(ex.wLabel||""):"")+(s.w&&s.r?"×":"")+(s.r?s.r+(ex.rLabel||""):"");}).join("、")+'</b></div>';
+  else h+='<div class="lasttime">第一次做這個動作，沒有上次紀錄</div>';
   if(!Array.isArray(log.sets[item[0]])) log.sets[item[0]]=[];
   while(log.sets[item[0]].length<sets) log.sets[item[0]].push({w:"",r:"",done:false});
   h+='<div class="sets">';
@@ -2776,7 +2777,7 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="12/30-3";
+var APP_VERSION="12/30-4";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
