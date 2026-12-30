@@ -1996,14 +1996,15 @@ function syMerge(L,R){
   o.water=w.water||L.water;o._wu=Math.max(L._wu||lt,R._wu||rt);o.stratNotes=n.stratNotes||{};o._su=Math.max(L._su||lt,R._su||rt);o._del=del;o._ts=Math.max(lt,rt);return o;
 }
 const syCanon=X=>{const m=syMap(X);return JSON.stringify([...SYK.map(k=>Object.entries(m[k]).sort()),m.w,m.s,Object.keys(X._del||{}).sort()]);};
+let SY_AL=[];   // 雲端現在的停損價
 function syAlerts(){   // 給中繼盤中檢查用：有固定價位的停損
-  return S.positions.filter(p=>p.code&&!noStop(p)&&!/^G/.test(stratKey(p.strat)||'')&&p.stop).map(p=>{const f=focusStop(p,SIG[p.code]);return{id:p.id,c:p.code,n:p.name,t:f.t,lv:f.lv?+f.lv.toFixed(2):0};}).filter(z=>z.lv);}
+  return S.positions.filter(p=>p.code&&!noStop(p)&&!/^G/.test(stratKey(p.strat)||'')&&p.stop).map(p=>{const f=focusStop(p,SIG[p.code]),o=SY_AL.find(z=>z.id===p.id&&z.t===f.t);return{id:p.id,c:p.code,n:p.name,t:f.t,lv:f.lv?+f.lv.toFixed(2):o?o.lv:0};}).filter(z=>z.lv);}
 let _pullP=null;
 function cloudPull(){return _pullP||(_pullP=cloudGo(0).finally(()=>{_pullP=null;}));}
 async function cloudGo(n){
   if(!API_URL||!API_KEY){cloudStatus('☁ 尚未設定密碼：按右上角 ⚙ 輸入一次，手機和電腦就會自動同步持股');return;}
   try{
-    const j=await api({a:'load',k:API_KEY}),d=j.data;SY_REV=j.rev==null?null:j.rev;
+    const j=await api({a:'load',k:API_KEY}),d=j.data;SY_REV=j.rev==null?null:j.rev;SY_AL=d&&d._alerts||[];
     syStampNow();
     let push=true;
     if(d&&d.positions){
@@ -2011,7 +2012,7 @@ async function cloudGo(n){
       const cm=syCanon(M);
       if(cm!==syCanon(S)){Object.assign(S,M);SY_BASE=syMap(S);applyQT();fillWaterInputs();renderCashLog();setTimeout(retrySellRows,3000);
         _origSave();renderPositions();renderStats();renderAlerts();calcWater();renderNotes();renderHistory();loadSignals();}
-      push=cm!==syCanon(d)||(SY_REV===0);
+      push=cm!==syCanon(d)||SY_REV===0||(SY_REV!=null&&JSON.stringify(syAlerts())!==JSON.stringify(SY_AL));
     }else if(!(S._ts>0)){cloudStatus('☁ 已同步 '+syncStamp());return;}
     _lastSig='1';
     if(push&&await cloudPush()==='again'&&n<3)return cloudGo(n+1);
@@ -4783,7 +4784,7 @@ setTimeout(async()=>{   // 持股同步、股價、K線同時抓，不互相等
   const had=S.positions.map(p=>p.code).join(),sg=loadSignals();
   if(API_URL){await Promise.all([cloudPull(),fetchAllPrices(true)]);
     if(S.positions.map(p=>p.code).join()!==had||S.positions.some(p=>p.code&&!qFresh(p.code)))await fetchAllPrices(true);}
-  await sg;await loadSignals();BOOT.px=true;renderOverview();loadEvents();
+  await sg;await loadSignals();BOOT.px=true;renderOverview();loadEvents();if(API_KEY)cloudPull();   // K線到齊，停損價才算得出來，補送給中繼
 },0);
 setTimeout(()=>{BOOT.on=false;renderOverview();},25000);
 setInterval(()=>{if(API_URL&&wdPhase()==='open'&&document.visibilityState==='visible')fetchAllPrices(true);},20000);
