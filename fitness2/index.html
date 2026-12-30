@@ -111,7 +111,7 @@ select.titleswap{flex:1 1 auto;min-width:0;max-width:100%;appearance:none;-webki
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 select.titleswap:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .titleswap-arrow{flex:none;color:var(--accent);font-size:13px;font-weight:900;pointer-events:none}
-.ex-meta{color:var(--muted);font-size:13.5px;font-weight:700;margin-top:1px}
+.ex-meta{color:var(--muted);font-size:13.5px;font-weight:700;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ex-meta b{color:var(--accent)}
 .cue{margin-top:10px;background:var(--accent-soft);border-radius:12px;padding:10px 12px;font-size:14.5px}
 .cue b{color:var(--accent)}
@@ -184,8 +184,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .addex-form{margin-top:12px}
 .addex-form select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--input);color:var(--ink);font-weight:700;padding:6px 10px}
 .removedbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:14px;font-weight:700}
-.ex-delrow{display:flex;justify-content:flex-end;margin-top:10px}
-.ex-delbtn{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--bad);font-weight:700;font-size:13px}
+.ex-delbtn{flex:none;align-self:flex-start;margin-top:1px;min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--bad);background:transparent;color:var(--bad);font-weight:700;font-size:13px;white-space:nowrap}
 .lasttime b{color:var(--ink)}
 
 /* buttons */
@@ -323,7 +322,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/30-5</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/30-6</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -1240,7 +1239,9 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
   var h='<div class="card ex"><div class="ex-head"><div class="ex-no num">'+(displayNo!=null?displayNo:idx+1)+'</div>'
     +'<div class="ex-title">'+titleSwapHTML('data-swap',ex.id,ex.name,swapName,(editable&&log)?SWAPS[ex.id]:null)
     +'<div class="ex-meta"><b>'+(ex.run?esc(ex.reps)+'・記距離/時間/卡路里':formalSetsFor(ex,log)+' 組 × '+esc(ex.reps))+'</b>'
-    +(ex.rest?'　休息約 '+ex.rest+' 秒':'')+'</div></div></div>'
+    +(ex.rest?'　休息約 '+ex.rest+' 秒':'')+'</div></div>'
+    +((editable&&log&&!ex.run)?'<button class="ex-delbtn" data-remove-ex="'+ex.id+'" aria-label="刪除此動作">刪</button>':'')
+    +'</div>'
     +cueHTML("發力提示",ex.id,swapName||ex.name,(swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][0]:ex.cue)
     +'<details class="more"><summary>常見錯誤</summary><div class="mistake"><b>注意</b>　'+esc((swapName&&SWAP_INFO[swapName])?SWAP_INFO[swapName][1]:ex.mistake)+'</div></details>';
   h+='<div class="videorow">'+videoLinkHTML(ex.id,swapName,ex.name);
@@ -1320,7 +1321,6 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
       }
     }
     h+='</div>';
-    if(!ex.run) h+='<div class="ex-delrow"><button class="ex-delbtn" data-remove-ex="'+ex.id+'">刪除此動作</button></div>';
   }
   return h+'</div>';
 }
@@ -1567,7 +1567,7 @@ function bindExercise(log,dayKey,rerender){
       var exId=b.getAttribute("data-remove-ex"), ex=exerciseById(log,dayKey,exId);
       var nm=ex?((log.swaps&&log.swaps[exId])||ex.name):exId;
       if(b.getAttribute("data-armed")!=="1"){ disarmAllRemoveButtons(b); b.setAttribute("data-armed","1");
-        b.textContent="確定刪除「"+nm+"」？再按一次（已打勾組數會保留，可復原）";
+        b.textContent="確定刪除？再按一次";
         b.style.color="#fff"; b.style.background="var(--bad,#c0392b)"; return; }
       removeExercise(log,exId); saveData(); rerender(); toast("已刪除 "+nm+"，可復原");
     };
@@ -2790,11 +2790,11 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="12/30-5";
+var APP_VERSION="12/30-6";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
-  b.textContent=b.hasAttribute&&b.hasAttribute("data-cal-cancel-rest")?"取消休息":"刪除此動作";
+  b.textContent=b.hasAttribute&&b.hasAttribute("data-cal-cancel-rest")?"取消休息":"刪";
   if(b.style){ b.style.color=""; b.style.background=""; }
 }
 function disarmAllRemoveButtons(except){
