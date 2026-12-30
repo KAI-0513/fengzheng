@@ -323,7 +323,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/30-4</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/30-5</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -460,13 +460,14 @@ function setFieldVal(st,f){
 }
 /* 點圈圈自動帶入：只補空白欄位。來源優先序：今天同動作上一組（熱身/正式分開算）
    →上次紀錄同組序（沒有該組序用上次最後一組）；熱身第1組用上次第一組減量（同 placeholder）。
-   無來源的欄位留空白，不帶入 0。有氧/跑步不套用。回傳是否有補到值。 */
+   無來源的欄位留空白，不帶入 0。有氧（非跑步）四格：分鐘/坡度/速度/卡路里；
+   跑步不套用。回傳是否有補到值。 */
 function tapFillSet(log,dayKey,ex,idx,i){
-  if(!ex||ex.cardio||ex.run||!log||!log.sets) return false;
+  if(!ex||ex.run||!log||!log.sets) return false;
   var arr=log.sets[ex.id]||[], s=arr[i];
   if(!s||s.done) return false;
   var sep=isSeparate(ex,log);
-  var fields=sep?["wL","rL","wR","rR"]:["w","r"];
+  var fields=ex.cardio?["w","incline","speed","kcal"]:(sep?["wL","rL","wR","rR"]:["w","r"]);
   var wc=warmupCount(ex,idx,log), isWarm=i<wc, groupStart=isWarm?0:wc;
   var prev=null;
   for(var j=i-1;j>=groupStart;j--){
@@ -1106,7 +1107,7 @@ function lastPerformanceByName(name,beforeKey){
   for(var i=0;i<keys.length;i++){
     if(keys[i]>=beforeKey) continue;
     var done=setsForNameInLog(data.logs[keys[i]],name)
-      .filter(function(s){ return s&&s.done&&!s.warmup&&(s.w||s.r); });
+      .filter(function(s){ return s&&s.done&&!s.warmup&&(s.w||s.r||s.incline||s.speed||s.kcal); });
     if(done.length) return {date:keys[i],sets:done};
   }
   return null;
@@ -1167,7 +1168,7 @@ function safetyHTML(){
     +'</details>';
 }
 function suggestNext(ex,last,name){
-  if(!last||!last.sets.length) return "";
+  if(!last||!last.sets.length||ex.cardio||ex.run) return "";
   var m=String(ex.reps).match(/(\d+)\D+(\d+)/); if(!m) return "";
   var hi=+m[2];
   var allTop=last.sets.every(function(st){return +st.r>=hi;});
@@ -1225,6 +1226,15 @@ function bindCueEdit(rerender){
       cueEditKey=null; saveData(); rerender(); toast("已還原預設提示"); };
   });
 }
+/* 有氧一組的完整顯示：分鐘・坡度%・速度km/h・大卡，有哪項顯示哪項。 */
+function formatCardioSet(s){
+  var parts=[];
+  if(s&&+s.w>0) parts.push(s.w+"分鐘");
+  if(s&&+s.incline>0) parts.push("坡度"+s.incline+"%");
+  if(s&&+s.speed>0) parts.push(s.speed+"km/h");
+  if(s&&+s.kcal>0) parts.push(s.kcal+"大卡");
+  return parts.join("・");
+}
 function exerciseHTML(ex,idx,log,editable,displayNo){
   var swapName=(editable&&log&&log.swaps&&log.swaps[ex.id])?log.swaps[ex.id]:"";
   var h='<div class="card ex"><div class="ex-head"><div class="ex-no num">'+(displayNo!=null?displayNo:idx+1)+'</div>'
@@ -1254,21 +1264,23 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
     var dispName=swapName||ex.name;
     var last=ex.run?null:lastPerformanceByName(dispName,currentEditDate||todayKey());
     if(last){
+      var sug=suggestNext(ex,last,dispName);
       h+='<div class="lasttime">上次 '+fmtKey(last.date)+'：<b>'
-      +last.sets.map(function(s){return (s.w?s.w+"kg":"")+(s.w&&s.r?"×":"")+(s.r?s.r+"下":"");}).join("、")+'</b>'
-      +'<br>'+esc(suggestNext(ex,last,dispName))+'</div>';
+      +last.sets.map(function(s){return ex.cardio?formatCardioSet(s):((s.w?s.w+"kg":"")+(s.w&&s.r?"×":"")+(s.r?s.r+"下":""));}).join("、")+'</b>'
+      +(sug?'<br>'+esc(sug):'')+'</div>';
     }else if(!ex.run){
       h+='<div class="lasttime">第一次做這個動作，沒有上次紀錄</div>';
     }
-    var best=ex.run?0:bestBeforeByName(dispName,currentEditDate||todayKey());
+    var best=(ex.run||ex.cardio)?0:bestBeforeByName(dispName,currentEditDate||todayKey());
     var prToday=best>0&&(log.sets[ex.id]||[]).some(function(st){return st&&st.done&&!st.warmup&&+st.w>0&&(dispName==="輔助引體向上機"?+st.w<best:+st.w>best);});
     if(prToday) h+='<div class="notice" style="background:var(--good-soft,#e6f4ea)">🏆 破紀錄！今天重量超過之前最佳 '+best+'kg</div>';
     h+='<div class="sets">';
     var showSets=formalSetsFor(ex,log)+warmupCount(ex,idx,log);
-    (log.sets[ex.id]||[]).forEach(function(st,i){ if(st&&(st.done||st.w||st.r||st.km||st.kcal||st.wL||st.rL||st.wR||st.rR)) showSets=Math.max(showSets,i+1); });
+    (log.sets[ex.id]||[]).forEach(function(st,i){ if(st&&(st.done||st.w||st.r||st.km||st.kcal||st.incline||st.speed||st.wL||st.rL||st.wR||st.rR)) showSets=Math.max(showSets,i+1); });
     for(var i=0;i<showSets;i++){
       var s=(log.sets[ex.id]||[])[i]||{w:"",r:"",done:false};
       var phW="—",phR="—",phWL="—",phRL="—",phWR="—",phRR="—";
+      var phIncline="—",phSpeed="—",phKcal="—";
       if(last&&!s.done){
         var wc2=warmupCount(ex,idx,log);
         if(i<wc2){ var base2=+last.sets[0].w||0;
@@ -1276,13 +1288,14 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
           phR=10; phWL=phW; phWR=phW; phRL=10; phRR=10;
         }else{ var src2=last.sets[Math.min(i-wc2,last.sets.length-1)];
           if(src2){ phW=src2.w||"—"; phR=src2.r||"—";
+            phIncline=src2.incline||"—"; phSpeed=src2.speed||"—"; phKcal=src2.kcal||"—";
             phWL=src2.wL!=null?src2.wL:phW; phRL=src2.rL!=null?src2.rL:phR;
             phWR=src2.wR!=null?src2.wR:"—"; phRR=src2.rR!=null?src2.rR:"—"; } }
       }
       var isWarm=i<warmupCount(ex,idx,log);
       var wLabel=ex.run?"km":(ex.cardio?"分鐘":(ex.core?"":(modeOf(ex,log)==="separate"?"單邊kg":(ex.id==="a1"?"槓片kg":(ex.id==="b1"?"輔助kg":(ex.wLabel&&ex.wLabel!=="單邊kg"?ex.wLabel:"總重kg"))))));
       var rLabel=ex.rLabel||(ex.cardio?"":(ex.core?"秒/下":"下"));
-      var hasVal=(+s.w>0||+s.r>0||+s.km>0||+s.kcal>0||+s.wL>0||+s.rL>0||+s.wR>0||+s.rR>0);
+      var hasVal=(+s.w>0||+s.r>0||+s.km>0||+s.kcal>0||+s.incline>0||+s.speed>0||+s.wL>0||+s.rL>0||+s.wR>0||+s.rR>0);
       h+='<div class="setrow'+(ex.cardio?" cardio":"")+(isSeparate(ex,log)?" sep":"")+(s.done?" finished":(hasVal?" filled":""))+(isWarm?" warmup":"")+'">'
         +'<div class="sn">'+(ex.run?"跑步":(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組"))+'</div>'
         +(modeOf(ex,log)==="separate"&&!ex.cardio&&!ex.core
@@ -1301,8 +1314,8 @@ function exerciseHTML(ex,idx,log,editable,displayNo){
         +'aria-label="完成'+(isWarm?"熱身 "+(i+1):"第 "+(i-warmupCount(ex,idx,log)+1)+" 組")+'">'+(s.done?"✓":"○")+'</button></div>';
       if(ex.cardio){
         h+='<div class="cardiorow">'
-        +(ex.run?[['w','分鐘'],['kcal','卡路里']]:[['incline','坡度%'],['speed','km/h'],['kcal','卡路里']]).map(function(f){
-          return '<div class="field"><input inputmode="decimal" type="number" min="0" step="0.1" placeholder="—" value="'+esc(s[f[0]]||"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="'+f[0]+'" aria-label="'+f[1]+'"><label>'+f[1]+'</label></div>';
+        +(ex.run?[['w','分鐘','—'],['kcal','卡路里','—']]:[['incline','坡度%',phIncline],['speed','km/h',phSpeed],['kcal','卡路里',phKcal]]).map(function(f){
+          return '<div class="field"><input inputmode="decimal" type="number" min="0" step="0.1" placeholder="'+esc(f[2])+'" value="'+esc(s[f[0]]||"")+'" data-ex="'+ex.id+'" data-set="'+i+'" data-f="'+f[0]+'" aria-label="'+f[1]+'"><label>'+f[1]+'</label></div>';
         }).join('')+'</div>';
       }
     }
@@ -1436,7 +1449,7 @@ function renderToday(){
     var tv=0,ts=0,prs=[];
     logExercises(log,viewDay).forEach(function(ex){
       var exNm=exerciseDisplayName(ex,log);
-      var best=bestBeforeByName(exNm,todayKey());
+      var best=(ex.cardio||ex.run)?0:bestBeforeByName(exNm,todayKey());
       (log.sets[ex.id]||[]).forEach(function(st){
         if(st&&st.done&&!st.warmup){ ts++; if(+st.w>0&&+st.r>0) tv+=st.w*st.r;
           if(best>0&&+st.w>0&&(exNm==='輔助引體向上機'?+st.w<best:+st.w>best)&&prs.indexOf(exNm)<0) prs.push(exNm); } });
@@ -1542,7 +1555,7 @@ function bindExercise(log,dayKey,rerender){
       var res=tapDoneSet(log,dayKey,ex,idx,i);
       if(res.state==="incomplete"){
         if(res.filled){ saveData(); rerender(); }
-        toast(ex&&ex.run?"先填距離或時間，再打勾":(isSeparate(ex,log)?"左右重量和下數都填好，再打勾":"先輸入重量和下數，再打勾")); return;
+        toast(ex&&ex.run?"先填距離或時間，再打勾":(ex&&ex.cardio?"先填分鐘，再打勾":(isSeparate(ex,log)?"左右重量和下數都填好，再打勾":"先輸入重量和下數，再打勾"))); return;
       }
       saveData();
       if(res.state==="done"&&ex&&ex.rest>0) presetTimer(ex.rest);
@@ -2452,7 +2465,7 @@ function renderHistory(){
       var done=sets.filter(function(s){return s&&s.done&&!s.warmup;});
       if(done.length) lines.push(((log.swaps&&log.swaps[ex.id])||ex.name)+"："+done.map(function(s){
         if(ex.run){ var rp=[]; if(s.km)rp.push(s.km+"km"); if(s.w)rp.push(s.w+"分鐘"); if(s.kcal)rp.push(s.kcal+"大卡"); return rp.join("・")||"✓"; }
-        if(ex.cardio){ var parts=[]; if(s.w)parts.push(s.w+"分"); if(s.incline)parts.push("坡度"+s.incline+"%"); if(s.speed)parts.push(s.speed+"km/h"); if(s.kcal)parts.push(s.kcal+"大卡"); return parts.join("・")||"✓"; }
+        if(ex.cardio){ var parts=[]; if(s.w)parts.push(s.w+"分鐘"); if(s.incline)parts.push("坡度"+s.incline+"%"); if(s.speed)parts.push(s.speed+"km/h"); if(s.kcal)parts.push(s.kcal+"大卡"); return parts.join("・")||"✓"; }
         return (s.w?s.w+"kg":"")+(s.w&&s.r?"×":"")+(s.r?s.r+"下":"")||"✓";
       }).join("、"));
     });
@@ -2777,7 +2790,7 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="12/30-4";
+var APP_VERSION="12/30-5";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
