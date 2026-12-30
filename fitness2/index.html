@@ -310,6 +310,14 @@ table.ptable tr[data-food-jump]{cursor:pointer}
   z-index:50;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;
   font-weight:700;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
+.undobar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  z-index:51;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);
+  padding:8px 8px 8px 18px;border-radius:999px;font-weight:700;font-size:15px;
+  opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.undobar.show{opacity:1;pointer-events:auto}
+.undobar span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.undobar button{flex:none;min-height:40px;padding:0 18px;border:none;border-radius:999px;
+  background:var(--accent);color:var(--accent-ink);font-weight:900;font-size:15px}
 @media (min-width:640px){ h1{font-size:36px} .cardiorow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
 .cardiorow .field input{padding:6px 46px 6px 8px;text-align:left}
 .setrow.cardio{grid-template-columns:52px 1fr 52px}
@@ -322,7 +330,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/30-6</div>
+    <div class="sub">不趕時間・先加次數到上限，再加重・版 12/30-7</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -354,6 +362,7 @@ main{padding-bottom:110px}
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="undobar" id="undobar"><span id="undobar-text"></span><button id="undobar-btn" type="button">復原</button></div>
 
 <script>
 "use strict";
@@ -869,6 +878,23 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
 var toastTimer=null;
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");
   clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2600);}
+/* 刪動作後 5 秒復原提示條：一下下就好，消失後仍可從加動作卡的復原列復原。
+   連續刪多個只顯示最新一個並重新計時，之前的從復原列逐個復原。 */
+var undoTimer=null, undoState=null;
+function hideUndoBar(){var u=document.getElementById("undobar"); if(u)u.classList.remove("show");
+  clearTimeout(undoTimer); undoState=null;}
+function showUndoBar(log,exId,nm,rerender){
+  var u=document.getElementById("undobar"); if(!u) return;
+  undoState={log:log,id:exId,name:nm,rerender:rerender};
+  document.getElementById("undobar-text").textContent="已刪除 "+nm;
+  document.getElementById("undobar-btn").onclick=function(){
+    if(!undoState) return; var st=undoState; hideUndoBar();
+    restoreExercise(st.log,st.id); saveData(); if(st.rerender)st.rerender();
+    toast("已復原 "+st.name);
+  };
+  u.classList.add("show");
+  clearTimeout(undoTimer); undoTimer=setTimeout(hideUndoBar,5000);
+}
 
 /* ============ 統計 ============ */
 function doneSetCount(log){
@@ -1569,14 +1595,14 @@ function bindExercise(log,dayKey,rerender){
       if(b.getAttribute("data-armed")!=="1"){ disarmAllRemoveButtons(b); b.setAttribute("data-armed","1");
         b.textContent="確定刪除？再按一次";
         b.style.color="#fff"; b.style.background="var(--bad,#c0392b)"; return; }
-      removeExercise(log,exId); saveData(); rerender(); toast("已刪除 "+nm+"，可復原");
+      removeExercise(log,exId); saveData(); rerender(); showUndoBar(log,exId,nm,rerender);
     };
   });
   document.querySelectorAll("button[data-restore-ex]").forEach(function(b){
-    b.onclick=function(){ restoreExercise(log,b.getAttribute("data-restore-ex")); saveData(); rerender(); };
+    b.onclick=function(){ hideUndoBar(); restoreExercise(log,b.getAttribute("data-restore-ex")); saveData(); rerender(); };
   });
   document.querySelectorAll("button[data-restore-all-ex]").forEach(function(b){
-    b.onclick=function(){ restoreAllExercises(log); saveData(); rerender(); toast("已復原全部動作"); };
+    b.onclick=function(){ hideUndoBar(); restoreAllExercises(log); saveData(); rerender(); toast("已復原全部動作"); };
   });
   document.querySelectorAll("button[data-add-ex-toggle]").forEach(function(b){
     b.onclick=function(){ addExOpen=!addExOpen; rerender(); };
@@ -2790,7 +2816,7 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="12/30-6";
+var APP_VERSION="12/30-7";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
@@ -2858,6 +2884,7 @@ function render(scrollTop){
 }
 document.querySelectorAll("#tabs button").forEach(function(b){
   b.onclick=function(){
+    hideUndoBar();
     currentTab=b.getAttribute("data-tab");
     document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x===b);});
     render(true);
