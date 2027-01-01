@@ -388,6 +388,7 @@ details.more summary::before{content:"";position:absolute;inset:-2px 0}
 .wheyinput{width:52px;min-height:44px;text-align:center;border:1px solid var(--line);border-radius:var(--r-s);background:var(--input)}
 .rowstart{align-items:flex-start}.center{justify-content:center}
 /* 已完成動作收合 */
+.card.ex,#finish-btn{scroll-margin-top:70px}
 .ex-done{padding:10px 14px}
 .ex-expand{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;border:none;background:transparent;color:inherit;text-align:left}
 .ex-expand .ex-title{flex:1;min-width:0}
@@ -415,7 +416,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">先加次數到上限，再加重・版 2027.1.6-1</div>
+    <div class="sub">先加次數到上限，再加重・版 2027.1.7-1</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -1766,6 +1767,60 @@ function allExercisesComplete(log,dayKey){
   });
   return vis>0&&ok;
 }
+/* 自動跳到目前動作（2027.1.7-1，KAI要求）：只在初次進今日、切回今日分頁、
+   休息日開始練、或某動作剛完成收合時跳到第一個未完成動作（全部完成跳打卡區）。
+   一般輸入/手動捲動不排程，保留既有保留捲動位置規則。 */
+var todayCurrentScrollPending=true;
+var todayCurrentScrollAfterId=null;
+var todayCurrentScrollToken=0;
+function queueTodayCurrentScroll(afterId){
+  todayCurrentScrollPending=true; todayCurrentScrollAfterId=afterId||null; todayCurrentScrollToken++;
+}
+function cancelTodayCurrentScroll(){
+  todayCurrentScrollPending=false; todayCurrentScrollAfterId=null; todayCurrentScrollToken++;
+}
+function firstIncompleteExerciseId(log,dayKey){
+  var found=null;
+  logExercises(log,dayKey).forEach(function(ex,i){
+    if(found||isRemovedEx(log,ex.id)) return;
+    if(!isExComplete(ex,i,log)) found=ex.id;
+  });
+  return found;
+}
+function todayScrollTarget(log,dayKey,afterId){
+  var exs=logExercises(log,dayKey), start=0;
+  if(afterId) exs.forEach(function(ex,i){ if(ex.id===afterId) start=i+1; });
+  for(var pass=0;pass<2;pass++){
+    for(var i=(pass?0:start);i<(pass?start:exs.length);i++){
+      if(!isRemovedEx(log,exs[i].id)&&!isExComplete(exs[i],i,log))
+        return {type:"exercise",id:exs[i].id};
+    }
+  }
+  return {type:"finish",id:null};
+}
+function queueTodayScrollIfCompleted(log,dayKey,ex,idx,wasComplete){
+  if(currentTab!=="today"||!ex||wasComplete||!isExComplete(ex,idx,log)) return false;
+  queueTodayCurrentScroll(ex.id); return true;
+}
+function scheduleTodayCurrentScroll(log,dayKey){
+  if(!todayCurrentScrollPending) return null;
+  todayCurrentScrollPending=false;
+  var target=todayScrollTarget(log,dayKey,todayCurrentScrollAfterId), token=todayCurrentScrollToken;
+  todayCurrentScrollAfterId=null;
+  var run=function(){
+    if(token!==todayCurrentScrollToken||currentTab!=="today") return;
+    var el=null;
+    if(target.type==="exercise"){
+      document.querySelectorAll("[data-ex-card]").forEach(function(x){
+        if(!el&&x.getAttribute("data-ex-card")===target.id) el=x;
+      });
+    }else el=document.getElementById("finish-btn");
+    if(el&&el.scrollIntoView) el.scrollIntoView({block:"start",behavior:"auto"});
+  };
+  if(typeof window!=="undefined"&&window.requestAnimationFrame) window.requestAnimationFrame(run);
+  else setTimeout(run,0);
+  return target;
+}
 /* 全部完成跳提示條一鍵打卡：同一次完成只跳一次（取消後不重跳，
    取消任一組再完成才再跳）；已打卡不跳；疼痛未填不擋、不檢查疼痛欄位。
    其他提示條（確認/復原）顯示中不蓋掉，下次 render 再問。 */
@@ -1867,14 +1922,15 @@ function muscleRowHTML(muscle,adviceName){
     +(adv?'<div class="ex-mode-advice">'+esc(adv)+'</div>':'')+'</div></div>';
 }
 function exerciseCardHeadHTML(o){
+  var cardAttr=o.cardId?' data-ex-card="'+esc(o.cardId)+'"':'';
   if(o.collapsed){
-    return '<div class="card ex ex-done"><button class="ex-expand" data-ex-expand="'+esc(o.collapseKey)+'" aria-expanded="false" aria-label="展開'+esc(o.swapName||o.name)+'">'
+    return '<div class="card ex ex-done"'+cardAttr+'><button class="ex-expand" data-ex-expand="'+esc(o.collapseKey)+'" aria-expanded="false" aria-label="展開'+esc(o.swapName||o.name)+'">'
       +'<span class="ex-no num">✓</span>'
       +'<span class="ex-title"><span class="ex-done-title">'+esc(o.swapName||o.name)+(o.swapName?'（替代）':'')+'</span>'
       +'<span class="ex-done-meta">'+esc(o.summary||"")+'</span></span>'
       +'<span class="ex-chevron" aria-hidden="true">▾</span></button>';
   }
-  return '<div class="card ex"><div class="ex-head"><div class="ex-no num">'+o.no+'</div>'
+  return '<div class="card ex"'+cardAttr+'><div class="ex-head"><div class="ex-no num">'+o.no+'</div>'
     +'<div class="ex-title">'+titleSwapHTML(o.swapAttr,o.id,o.name,o.swapName,o.swapList)
     +'<div class="ex-meta">'+o.metaHTML+'</div>'
     +(o.muscle?muscleRowHTML(o.muscle,o.adviceName):'')+'</div>'
@@ -1908,7 +1964,7 @@ function exerciseHTML(ex,idx,log,editable,displayNo,collapseDate){
   var ckey=collapseDate?exCollapseKey(collapseDate,ex.id):null;
   var exCollapsed=exComplete&&!exExpandedSession[ckey];
   var h=exerciseCardHeadHTML({no:(displayNo!=null?displayNo:idx+1),swapAttr:'data-swap',id:ex.id,
-    collapsed:exCollapsed,collapseKey:ckey,showCollapse:exComplete&&!exCollapsed,
+    collapsed:exCollapsed,collapseKey:ckey,showCollapse:exComplete&&!exCollapsed,cardId:(editable&&log)?ex.id:null,
     summary:exCollapsed?exDoneSummary(ex,idx,log):"", 
     name:ex.name,swapName:swapName,swapList:(editable&&log)?SWAPS[ex.id]:null,
     metaHTML:'<b>'+(ex.run?esc(ex.reps)+'・記距離/時間/卡路里':formalSetsFor(ex,log)+' 組 × '+esc(ex.reps))+'</b>'
@@ -2100,10 +2156,11 @@ function renderToday(){
       +MENU_DAYS.map(function(dk){return '<option value="'+dk+'">'+DAYS[dk].name+'</option>';}).join('')
       +'</select><button class="altbtn" id="rest-day-start">開始</button></div></div>';
     document.getElementById("view").innerHTML=h;
+    cancelTodayCurrentScroll();
     var rs=document.getElementById("rest-day-start");
     if(rs) rs.onclick=function(){
       viewDay=document.getElementById("rest-day-select").value; viewDayTouched=true;
-      var l=todayLog(true); l.day=viewDay; ensureSets(l,viewDay); saveData(); renderToday();
+      var l=todayLog(true); l.day=viewDay; ensureSets(l,viewDay); saveData(); queueTodayCurrentScroll(); renderToday();
     };
     return;
   }
@@ -2140,6 +2197,7 @@ function renderToday(){
   document.getElementById("view").innerHTML=h;
   bindToday(log,hasProgress);
   maybePromptAllDone(log,viewDay,todayKey());
+  scheduleTodayCurrentScroll(log,viewDay);
 }
 function painRow(key,label,val){
   return '<div class="painrow"><div class="pl">'+label+'</div>'
@@ -2243,7 +2301,9 @@ function bindExercise(log,dayKey,rerender,onEdit){
     b.onclick=function(){ exExpandedSession[b.getAttribute("data-ex-expand")]=true; rerender(); };
   });
   document.querySelectorAll("[data-ex-collapse]").forEach(function(b){
-    b.onclick=function(){ delete exExpandedSession[b.getAttribute("data-ex-collapse")]; rerender(); };
+    b.onclick=function(){ var ckey=b.getAttribute("data-ex-collapse");
+      delete exExpandedSession[ckey];
+      if(currentTab==="today") queueTodayCurrentScroll(ckey.split(":").slice(1).join(":")); rerender(); };
   });
   var prepared=false;
   var prepare=function(){
@@ -2272,7 +2332,11 @@ function bindExercise(log,dayKey,rerender,onEdit){
   document.querySelectorAll("button[data-formal-step]").forEach(function(b){
     b.onclick=function(){
       if(onEdit) onEdit();
-      if(stepFormal(log,dayKey,b.getAttribute("data-formal-step"),+b.getAttribute("data-d"))==null) return;
+      var fid=b.getAttribute("data-formal-step"), fex=exerciseById(log,dayKey,fid), fidx=-1;
+      logExercises(log,dayKey).forEach(function(e,k){ if(e.id===fid) fidx=k; });
+      var fwas=fex?isExComplete(fex,fidx,log):false;
+      if(stepFormal(log,dayKey,fid,+b.getAttribute("data-d"))==null) return;
+      queueTodayScrollIfCompleted(log,dayKey,fex,fidx,fwas);
       saveData(); rerender(); };
   });
   document.querySelectorAll("input[data-ex]").forEach(function(inp){
@@ -2300,11 +2364,12 @@ function bindExercise(log,dayKey,rerender,onEdit){
         flushSaveData();
         var ex=inp.getAttribute("data-ex"),i=+inp.getAttribute("data-set");
         if(!log.sets[ex]||!log.sets[ex][i]) return;
-        var st=log.sets[ex][i]; var exo=null;
-        logExercises(log,dayKey).forEach(function(e){if(e.id===ex)exo=e;});
+        var st=log.sets[ex][i]; var exo=null, exIdx=-1;
+        logExercises(log,dayKey).forEach(function(e,k){if(e.id===ex){exo=e;exIdx=k;}});
+        var wasComplete=exo?isExComplete(exo,exIdx,log):false;
         if(st.done&&!setComplete(exo,st,log)){ st.done=false; saveData(); rerender(); return; }
         if(!st.done&&setComplete(exo,st,log)){
-          st.done=true; saveData();
+          st.done=true; queueTodayScrollIfCompleted(log,dayKey,exo,exIdx,wasComplete); saveData();
           if(exo&&exo.rest>0) presetTimer(exo.rest);
           rerender();
         }
@@ -2323,11 +2388,13 @@ function bindExercise(log,dayKey,rerender,onEdit){
       var s=log.sets[exId][i];
       var ex=exerciseById(log,dayKey,exId), idx=-1;
       logExercises(log,dayKey).forEach(function(e,k){ if(e.id===exId) idx=k; });
+      var wasComplete=ex?isExComplete(ex,idx,log):false;
       var res=tapDoneSet(log,dayKey,ex,idx,i);
       if(res.state==="incomplete"){
         if(res.filled){ saveData(); rerender(); }
         toast(ex&&ex.run?"先填距離或時間，再打勾":(ex&&ex.cardio?"先填分鐘，再打勾":(isSeparate(ex,log)?"左右重量和下數都填好，再打勾":"先輸入重量和下數，再打勾"))); return;
       }
+      if(res.state==="done") queueTodayScrollIfCompleted(log,dayKey,ex,idx,wasComplete);
       saveData();
       if(res.state==="done"&&ex&&ex.rest>0) presetTimer(ex.rest);
       rerender();
@@ -3854,7 +3921,7 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="2027.1.6-1";
+var APP_VERSION="2027.1.7-1";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
@@ -3948,6 +4015,7 @@ function checkDateRollover(nowKey){
   renderedDateKey=k;
   viewDay=null; viewDayTouched=false; currentEditDate=null;
   if(calSelected===oldKey){ calSelected=k; var kd=parseKey(k); calCursor={y:kd.getFullYear(),m:kd.getMonth()}; }
+  if(currentTab==="today") queueTodayCurrentScroll();
   render();
   return true;
 }
@@ -3978,6 +4046,7 @@ document.querySelectorAll("#tabs button").forEach(function(b){
   b.onclick=function(){
     hideUndoBar(); hideConfirmBar();
     currentTab=b.getAttribute("data-tab");
+    if(currentTab==="today") queueTodayCurrentScroll(); else cancelTodayCurrentScroll();
     document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x===b);});
     render(true);
   };
