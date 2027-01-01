@@ -415,7 +415,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">先加次數到上限，再加重・版 2027.1.4-1</div>
+    <div class="sub">先加次數到上限，再加重・版 2027.1.4-2</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -2206,11 +2206,10 @@ function prepareLogForEdit(log,dayKey,onEdit){
   if(onEdit) onEdit();
   ensureSets(log,dayKey);
 }
-/* 輸入自動跳格（2027.1.4-1，KAI要求）：器材重量/下數打滿2位直接跳下一格，不會有三位數。
+/* 輸入自動跳格（2027.1.4-2，KAI要求）：器材重量/下數打滿2位直接跳下一格，不會有三位數。
    小數（如13.5）：整數滿2位先等一拍讓他按小數點，按了就等小數後1位才跳；失焦照舊。
-   腿推機/雪橇推/哈克等可能破百：重量3位才跳。有氧分鐘/坡度/速度/卡路里、跑步不套用。
+   所有重量一律2位跳（腿推破百還遠，不留3位例外）。有氧分鐘/坡度/速度/卡路里、跑步不套用。
    只在字數變多時觸發，刪除/改數字不亂跳。 */
-var HEAVY_WEIGHT_RE=/腿推|雪橇|哈克/;
 function shouldAutoAdvance(value,field,name,isCardio,grew){
   if(!grew||isCardio) return false;
   value=String(value==null?"":value);
@@ -2218,7 +2217,7 @@ function shouldAutoAdvance(value,field,name,isCardio,grew){
   if(field!=="w"&&field!=="wL"&&field!=="wR") return false;
   if(value.indexOf(".")>=0) return /^\d+\.\d$/.test(value);
   if(!/^\d+$/.test(value)) return false;
-  return value.length>=(HEAVY_WEIGHT_RE.test(name||"")?3:2);
+  return value.length>=2;
 }
 function autoAdvanceNext(inp){
   var row=inp.closest?inp.closest(".setrow"):null; if(!row) return;
@@ -3855,7 +3854,7 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="2027.1.4-1";
+var APP_VERSION="2027.1.4-2";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
