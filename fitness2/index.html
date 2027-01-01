@@ -415,7 +415,7 @@ main{padding-bottom:110px}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">先加次數到上限，再加重・版 2027.1.3-1</div>
+    <div class="sub">先加次數到上限，再加重・版 2027.1.4-1</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -634,6 +634,49 @@ function modeAdviceKind(name){
   if(a.indexOf("建議一起練")===0) return "together";
   return "either";
 }
+function suggestedModeOfName(name){
+  var k=modeAdviceKind(name);
+  return (k==="separate"||k==="together")?k:null;
+}
+/* 練法來源：log.modes 有值但不是系統自動套用的（modeAuto），視為使用者手動改過，
+   換替代動作時不覆蓋。舊紀錄沒有 modeAuto 欄位，一律當手動，保守不動。 */
+function isManualMode(log,id){
+  return !!(log&&log.modes&&log.modes[id]&&!(log.modeAuto&&log.modeAuto[id]));
+}
+function setManualMode(log,id,mode){
+  if(!log.modes)log.modes={};
+  log.modes[id]=mode;
+  if(log.modeAuto) delete log.modeAuto[id];
+}
+/* 換替代動作：若目前練法還是舊動作的預設/建議練法（使用者未手動改過），
+   自動套用新動作的建議練法，再由呼叫端跑重複警告檢查。
+   例：坐姿滑輪划船（一起練）換單臂滑輪划船 → 自動改分開練，
+   才會和胸靠單邊撞闊背跳警告；手動改過練法的不覆蓋。 */
+function applySwapExercise(log,dayKey,sid,newName){
+  if(!log.swaps)log.swaps={};
+  var ex=exerciseById(log,dayKey,sid);
+  var oldName=ex?exerciseDisplayName(ex,log):null;
+  var oldMode=ex?modeOf(ex,log):null;
+  var oldDefault=suggestedModeOfName(oldName)||(ex?defaultModeOfEx(ex):null);
+  var manual=isManualMode(log,sid);
+  if(newName) log.swaps[sid]=newName;
+  else delete log.swaps[sid];
+  var effectiveName=newName||(ex?exerciseDisplayName(ex,log):null);
+  var sug=suggestedModeOfName(effectiveName);
+  if(ex&&!ex.cardio&&!ex.core&&!manual&&oldMode===oldDefault){
+    if(sug){
+      if(!log.modes)log.modes={};
+      log.modes[sid]=sug;
+      if(!log.modeAuto)log.modeAuto={};
+      log.modeAuto[sid]=true;
+    }else if(log.modeAuto&&log.modeAuto[sid]){
+      /* 新動作建議「都可以」：清掉先前自動套用的練法，回到預設。 */
+      delete log.modeAuto[sid];
+      if(log.modes) delete log.modes[sid];
+    }
+  }
+  return effectiveName;
+}
 /* 重複警告（保守規則，避免誤報刻意安排）：
    只在使用者切換練法/換替代動作當下檢查「被改的動作」與同日其他動作：
    1) 兩邊都分開練、主練肌群重疊 → 警告（例：胸靠單邊＋單臂滑輪都單邊練闊背；
@@ -722,6 +765,8 @@ function showModeDupWarning(log,dayKey,changedId,rerender){
       else log.swaps[sug.target.id]=sug.name; }
     if(!log.modes)log.modes={};
     log.modes[sug.target.id]=sug.mode;
+    if(!log.modeAuto)log.modeAuto={};
+    log.modeAuto[sug.target.id]=true;
     saveData(); if(rerender)rerender();
     toast(sug.name?("已換成 "+sug.name):"已改練法");
   });
@@ -2161,6 +2206,38 @@ function prepareLogForEdit(log,dayKey,onEdit){
   if(onEdit) onEdit();
   ensureSets(log,dayKey);
 }
+/* 輸入自動跳格（2027.1.4-1，KAI要求）：器材重量/下數打滿2位直接跳下一格，不會有三位數。
+   小數（如13.5）：整數滿2位先等一拍讓他按小數點，按了就等小數後1位才跳；失焦照舊。
+   腿推機/雪橇推/哈克等可能破百：重量3位才跳。有氧分鐘/坡度/速度/卡路里、跑步不套用。
+   只在字數變多時觸發，刪除/改數字不亂跳。 */
+var HEAVY_WEIGHT_RE=/腿推|雪橇|哈克/;
+function shouldAutoAdvance(value,field,name,isCardio,grew){
+  if(!grew||isCardio) return false;
+  value=String(value==null?"":value);
+  if(field==="r"||field==="rL"||field==="rR") return /^\d{2}$/.test(value);
+  if(field!=="w"&&field!=="wL"&&field!=="wR") return false;
+  if(value.indexOf(".")>=0) return /^\d+\.\d$/.test(value);
+  if(!/^\d+$/.test(value)) return false;
+  return value.length>=(HEAVY_WEIGHT_RE.test(name||"")?3:2);
+}
+function autoAdvanceNext(inp){
+  var row=inp.closest?inp.closest(".setrow"):null; if(!row) return;
+  var inputs=[].slice.call(row.querySelectorAll("input[data-ex],input[data-ski-ex]"));
+  var idx=inputs.indexOf(inp);
+  if(idx>=0&&idx<inputs.length-1){ inputs[idx+1].focus(); if(inputs[idx+1].select)inputs[idx+1].select(); return; }
+  var card=inp.closest?inp.closest(".card.ex"):null;
+  var all=card?[].slice.call(card.querySelectorAll(".setrow input[data-ex],.setrow input[data-ski-ex]")):[];
+  var pos=all.indexOf(inp);
+  if(pos>=0&&pos<all.length-1){ all[pos+1].focus(); if(all[pos+1].select)all[pos+1].select(); }
+  else inp.blur();
+}
+function maybeAutoAdvance(inp,field,name,isCardio,prevLen){
+  var grew=String(inp.value).length>prevLen;
+  clearTimeout(inp._advT);
+  if(!shouldAutoAdvance(inp.value,field,name,isCardio,grew)) return;
+  var delay=String(inp.value).indexOf(".")>=0?0:500;
+  inp._advT=setTimeout(function(){ if(document.activeElement===inp) autoAdvanceNext(inp); },delay);
+}
 function bindExercise(log,dayKey,rerender,onEdit){
   bindCueEdit(rerender);
   document.querySelectorAll("[data-ex-expand]").forEach(function(b){
@@ -2175,17 +2252,16 @@ function bindExercise(log,dayKey,rerender,onEdit){
     prepared=true; prepareLogForEdit(log,dayKey,onEdit);
   };
   document.querySelectorAll("select[data-swap]").forEach(function(sel){
-    sel.onchange=function(){ prepare(); if(!log.swaps)log.swaps={};
+    sel.onchange=function(){ prepare();
       var sid=sel.getAttribute("data-swap");
-      if(sel.value) log.swaps[sid]=sel.value;
-      else delete log.swaps[sid];
+      applySwapExercise(log,dayKey,sid,sel.value);
       saveData(); rerender();
       showModeDupWarning(log,dayKey,sid,rerender); };
   });
   document.querySelectorAll("select[data-mode]").forEach(function(sel){
     sel.onchange=function(){ prepare(); if(!log.modes)log.modes={};
       var mid=sel.getAttribute("data-mode");
-      log.modes[mid]=sel.value; saveData(); rerender();
+      setManualMode(log,mid,sel.value); saveData(); rerender();
       showModeDupWarning(log,dayKey,mid,rerender); };
   });
   document.querySelectorAll("button[data-warmup-step]").forEach(function(b){
@@ -2210,6 +2286,9 @@ function bindExercise(log,dayKey,rerender,onEdit){
       if(f==="wL"||f==="wR"){ var st0=log.sets[ex][i]; st0.w=Math.max(+st0.wL||0,+st0.wR||0)||""; }
       if(f==="rL"||f==="rR"){ var st1=log.sets[ex][i]; st1.r=Math.max(+st1.rL||0,+st1.rR||0)||""; }
       saveData({debounce:true});
+      var exoAdv=exerciseById(log,dayKey,ex);
+      maybeAutoAdvance(inp,f,exoAdv?exerciseDisplayName(exoAdv,log):"",!!(exoAdv&&(exoAdv.cardio||exoAdv.run)),inp._prevLen||0);
+      inp._prevLen=String(inp.value).length;
       clearTimeout(inp._autoT);
       inp._autoT=setTimeout(function(){ if(inp.onchange) inp.onchange(); },700);
     };
@@ -2232,7 +2311,8 @@ function bindExercise(log,dayKey,rerender,onEdit){
         }
       },exKey); },0);
     };
-    inp.onblur=function(){ flushSaveData(); };
+    inp.onfocus=function(){ inp._prevLen=String(inp.value).length; };
+    inp.onblur=function(){ clearTimeout(inp._advT); flushSaveData(); };
   });
   document.querySelectorAll("button[data-done]").forEach(function(b){
     b.onclick=function(){
@@ -2751,8 +2831,12 @@ function bindSki(){
       attachSki(); if(!skiPrepared){ skiPrepared=true; ensureSkiSets(log,skiCtx.items); }
       log.sets[inp.getAttribute("data-ski-ex")][+inp.getAttribute("data-set")][inp.getAttribute("data-f")]=inp.value;
       saveData({debounce:true});
+      var sxAdv=SKI_EX[inp.getAttribute("data-ski-ex")];
+      maybeAutoAdvance(inp,inp.getAttribute("data-f"),sxAdv?sxAdv.name:"",false,inp._prevLen||0);
+      inp._prevLen=String(inp.value).length;
     };
-    inp.onblur=function(){ flushSaveData(); };
+    inp.onfocus=function(){ inp._prevLen=String(inp.value).length; };
+    inp.onblur=function(){ clearTimeout(inp._advT); flushSaveData(); };
   });
   document.querySelectorAll("button[data-ski-done]").forEach(function(b){
     b.onclick=function(){
@@ -3771,7 +3855,7 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="2027.1.3-1";
+var APP_VERSION="2027.1.4-1";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
