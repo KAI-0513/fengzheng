@@ -286,10 +286,15 @@ table.ptable tr.total td{font-weight:900;border-top:2px solid var(--line)}
 .progress{height:6px;border-radius:999px;background:var(--chip);margin-top:10px;overflow:hidden}
 .progress i{display:block;height:100%;background:var(--accent);width:0%;transition:width .25s linear}
 #timer-collapse{min-width:48px!important}
-#timerbar.collapsed .presets,#timerbar.collapsed .progress,#timerbar.collapsed .timer-label,#timerbar.collapsed #timer-reset{display:none}
-#timerbar.collapsed #timer-clock{font-size:var(--fs-2xl);min-width:72px}
-#timerbar.collapsed .timer-btns button{min-height:42px}
-body.timer-collapsed{padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+/* 收合＝右下角小浮動鈕（KAI 2027/1/1：不佔整條底部、不擋版面），只顯示時間，點開展開 */
+#timerbar.collapsed{left:auto;right:14px;bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  width:64px;height:36px;padding:0;border:1px solid var(--line);border-radius:999px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+#timerbar.collapsed .inner{margin:0}
+#timerbar.collapsed .timer-top{gap:0}
+#timerbar.collapsed .presets,#timerbar.collapsed .progress,#timerbar.collapsed .timer-label,#timerbar.collapsed .timer-btns{display:none}
+#timerbar.collapsed #timer-clock{font-size:var(--fs-m);min-width:0;text-align:center}
+body.timer-collapsed{padding-bottom:calc(56px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 
 .cal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .cal-head h2{flex:1;min-width:0;margin:0}
@@ -426,7 +431,7 @@ select{max-width:100%}
   <header>
     <div class="date-line" id="date-line"></div>
     <h1 id="page-title">健身訓練區</h1>
-    <div class="sub">先加次數到上限，再加重・版 2027.1.8-1</div>
+    <div class="sub">先加次數到上限，再加重・版 2027.1.8-2</div>
   </header>
 
   <nav class="tabs" id="tabs">
@@ -2395,7 +2400,7 @@ function prepareLogForEdit(log,dayKey,onEdit){
   ensureSets(log,dayKey);
 }
 /* 輸入自動跳格（2027.1.4-2，KAI要求）：器材重量/下數打滿2位直接跳下一格，不會有三位數。
-   小數（如13.5）：整數滿2位先等一拍讓他按小數點，按了就等小數後1位才跳；失焦照舊。
+   小數（如13.5）：整數滿2位等500ms讓他按小數點，一位小數再等500ms跳；期間續打第二位小數取消跳格。
    所有重量一律2位跳（腿推破百還遠，不留3位例外）。有氧分鐘/坡度/速度/卡路里、跑步不套用。
    只在字數變多時觸發，刪除/改數字不亂跳。 */
 function shouldAutoAdvance(value,field,name,isCardio,grew){
@@ -2403,7 +2408,7 @@ function shouldAutoAdvance(value,field,name,isCardio,grew){
   value=String(value==null?"":value);
   if(field==="r"||field==="rL"||field==="rR") return /^\d{2}$/.test(value);
   if(field!=="w"&&field!=="wL"&&field!=="wR") return false;
-  if(value.indexOf(".")>=0) return /^\d+\.\d{2}$/.test(value);
+  if(value.indexOf(".")>=0) return /^\d+\.\d$/.test(value);
   if(!/^\d+$/.test(value)) return false;
   return value.length>=2;
 }
@@ -2425,7 +2430,7 @@ function maybeAutoAdvance(inp,field,name,isCardio,prevLen){
   var grew=String(inp.value).length>prevLen;
   clearTimeout(inp._advT);
   if(!shouldAutoAdvance(inp.value,field,name,isCardio,grew)) return;
-  var delay=String(inp.value).indexOf(".")>=0?0:900;
+  var delay=500; /* 整數2位/一位小數都等500ms（KAI：等半秒就好），期間續打小數第二位會取消跳格 */
   inp._advT=setTimeout(function(){ if(document.activeElement===inp) autoAdvanceNext(inp); },delay);
 }
 function bindExercise(log,dayKey,rerender,onEdit){
@@ -4072,7 +4077,7 @@ function tick(){
   }
   drawTimer();
 }
-function setTimerCollapsed(c){ var bar=document.getElementById("timerbar"); bar.classList.toggle("collapsed",c); document.body.classList.toggle("timer-collapsed",c); document.getElementById("timer-collapse").textContent=c?"展開":"收合"; try{localStorage.setItem("kai-fitness-timer-collapsed",c?"1":"0");}catch(e){} }
+function setTimerCollapsed(c){ var bar=document.getElementById("timerbar"); bar.classList.toggle("collapsed",c); document.body.classList.toggle("timer-collapsed",c); var cb=document.getElementById("timer-collapse"); cb.textContent=c?"展開":"收合"; cb.setAttribute("aria-label",c?"展開計時器":"收合計時器"); bar.setAttribute("aria-label",c?"休息計時器，點開展開":"休息計時器"); try{localStorage.setItem("kai-fitness-timer-collapsed",c?"1":"0");}catch(e){} }
 function presetTimer(sec){
   if(timer.running){ /* 計時中打勾不殺計時器 */
     document.getElementById("timer-label").textContent="休息中…（下一組建議 "+sec+" 秒）";
@@ -4124,7 +4129,8 @@ function initTimer(){
     }else startTimer(timer.total);
   };
   document.getElementById("timer-collapse").onclick=function(){ setTimerCollapsed(!document.getElementById("timerbar").classList.contains("collapsed")); };
-  try{ setTimerCollapsed(localStorage.getItem("kai-fitness-timer-collapsed")!=="0"); }catch(e){ setTimerCollapsed(true); } /* 預設收合成小條，展開過才記住展開（KAI 2027/1/1） */
+  document.getElementById("timerbar").onclick=function(){ if(document.getElementById("timerbar").classList.contains("collapsed")) setTimerCollapsed(false); }; /* 點小浮動鈕展開 */
+  try{ setTimerCollapsed(localStorage.getItem("kai-fitness-timer-collapsed")!=="0"); }catch(e){ setTimerCollapsed(true); } /* 預設收合成右下小浮動鈕，展開過才記住展開（KAI 2027/1/1） */
   document.getElementById("timer-reset").onclick=function(){
     stopInterval(); timer.running=false; timer.left=timer.total; timer.endAt=0; clearTimerState();
     document.getElementById("timer-label").textContent="休息計時器｜打勾只設定秒數，按開始才計時";
@@ -4135,7 +4141,7 @@ function initTimer(){
 
 
 /* ============ 刪動作取消確認／自動更新 ============ */
-var APP_VERSION="2027.1.8-1";
+var APP_VERSION="2027.1.8-2";
 function disarmRemoveButton(b){
   if(!b) return;
   if(b.removeAttribute) b.removeAttribute("data-armed");
